@@ -349,34 +349,31 @@ public class VPrompt extends FContainer {
     protected void doLayout(float width, float height) {
         boolean showUndo = undoShown;
         btnUndo.setVisible(showUndo);
-        float undoSpace = showUndo ? UNDO_SIZE + 2 * UNDO_GAP : 0;
 
-        float labelLeft = BTN_WIDTH;
-        float undoX;
-        if (Forge.reversedPrompt) { //End Turn on the left
-            btnOk.setCorner(Corner.BottomRight);
-            btnCancel.setCorner(Corner.BottomLeft);
-            btnCancel.setLeft(0);
-            btnOk.setLeft(width - BTN_WIDTH);
-            undoX = BTN_WIDTH + UNDO_GAP;
-            labelLeft = BTN_WIDTH + undoSpace;
-        } else { //End Turn on the right
-            btnOk.setCorner(Corner.BottomLeft);
-            btnCancel.setCorner(Corner.BottomRight);
-            btnOk.setLeft(0);
-            btnCancel.setLeft(width - BTN_WIDTH);
-            undoX = width - BTN_WIDTH - UNDO_GAP - UNDO_SIZE;
+        // Custom layout: every action button is grouped at the right end of the bar, so OK and Cancel/End Turn are
+        // next to each other instead of in opposite corners. Order from the right: OK, Cancel, Undo, Menu
+        // (reversed prompt swaps OK and Cancel). The message gets the rest of the bar on the left.
+        final FButton outer = Forge.reversedPrompt ? btnCancel : btnOk;
+        final FButton inner = Forge.reversedPrompt ? btnOk : btnCancel;
+        outer.setCorner(Corner.BottomRight);
+        inner.setCorner(Corner.BottomMiddle);
+        outer.setLeft(width - BTN_WIDTH);
+        inner.setLeft(width - 2 * BTN_WIDTH);
+        float clusterLeft = width - 2 * BTN_WIDTH;
+        if (showUndo) {
+            clusterLeft -= UNDO_GAP + UNDO_SIZE;
+            btnUndo.setBounds(clusterLeft, (height - UNDO_SIZE) / 2, UNDO_SIZE, UNDO_SIZE);
+            clusterLeft -= UNDO_GAP;
         }
         final boolean showMenu = menuShown;
         btnMenu.setVisible(showMenu);
-        final float menuSpace = showMenu ? UNDO_SIZE + 2 * UNDO_GAP : 0;
-        float menuX;
-        if (Forge.reversedPrompt) { menuX = width - BTN_WIDTH - UNDO_GAP - UNDO_SIZE; }
-        else { menuX = BTN_WIDTH + UNDO_GAP; labelLeft += menuSpace; }
-        btnMenu.setBounds(menuX, (height - UNDO_SIZE) / 2, UNDO_SIZE, UNDO_SIZE);
-        lblMessage.setLeft(labelLeft);
-        lblMessage.setWidth(width - 2 * BTN_WIDTH - undoSpace - menuSpace);
-        btnUndo.setBounds(undoX, (height - UNDO_SIZE) / 2, UNDO_SIZE, UNDO_SIZE);
+        if (showMenu) {
+            clusterLeft -= UNDO_GAP + UNDO_SIZE;
+            btnMenu.setBounds(clusterLeft, (height - UNDO_SIZE) / 2, UNDO_SIZE, UNDO_SIZE);
+            clusterLeft -= UNDO_GAP;
+        }
+        lblMessage.setLeft(0);
+        lblMessage.setWidth(Math.max(0, clusterLeft));
     }
 
     @Override

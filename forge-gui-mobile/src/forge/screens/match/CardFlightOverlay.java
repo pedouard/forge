@@ -40,9 +40,10 @@ import static forge.assets.FSkin.getDefaultSkinFile;
  * All methods are expected to be called from the render thread, so no locking is used.
  */
 public final class CardFlightOverlay {
-    private static final float ENTER_NANOS = 450_000_000f;
-    private static final float LEAVE_GLITCH_NANOS = 700_000_000f; // graveyard: shake, then fly
-    private static final float LEAVE_MOVE_NANOS = 420_000_000f;   // other zones: just fly
+    // custom: roughly 45% faster than stock (was 450 / 700 / 420 ms)
+    private static final float ENTER_NANOS = 250_000_000f;
+    private static final float LEAVE_GLITCH_NANOS = 400_000_000f; // graveyard: shake, then fly
+    private static final float LEAVE_MOVE_NANOS = 240_000_000f;   // other zones: just fly
     private static final float GLITCH_FRACTION = 0.3f;            // share of the glitch flight spent shaking in place
     private static final boolean LEAVE_SHAKE = false; // shake in place before a destroyed card flies off
     private static final boolean LEAVE_TINT = false;  // flash a color over a destroyed card (see TINT below)

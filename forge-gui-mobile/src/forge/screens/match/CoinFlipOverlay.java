@@ -21,8 +21,9 @@ import forge.toolbox.FOverlay;
 
 
 public class CoinFlipOverlay extends FOverlay {
-    private static final float FLIP_TIME = 1.5f;
-    private static final float HOLD_TIME = 1.2f;
+    // custom: faster coin toss (was 1.5s flip + 1.2s hold)
+    private static final float FLIP_TIME = 0.8f;
+    private static final float HOLD_TIME = 0.7f;
     private static final int   SPINS = 3;
 
     private static final Color HEADS_FALLBACK = new Color(0.95f, 0.80f, 0.25f, 1f);

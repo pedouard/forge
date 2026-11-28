@@ -18,9 +18,9 @@ import com.github.tommyettinger.textra.Font;
  */
 public final class AdventureFonts {
     /** Virtual pixel size of body text; the old pixel font had a 13px line height. */
-    public static final float TEXT_SIZE = 12f;
+    public static final float TEXT_SIZE = 11f;
     /** Virtual pixel size of title text. */
-    public static final float TITLE_SIZE = 14f;
+    public static final float TITLE_SIZE = 13f;
     public static final String TEXT_FONT = "skin/fonts/AlegreyaSans-Bold.ttf";
     public static final String TITLE_FONT = "skin/fonts/AlegreyaSC-Bold.ttf";
 

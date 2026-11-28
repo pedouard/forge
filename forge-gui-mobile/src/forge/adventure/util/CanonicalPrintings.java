@@ -2,6 +2,7 @@ package forge.adventure.util;
 
 import forge.adventure.data.ConfigData;
 import forge.card.CardDb;
+import forge.card.CardEdition;
 import forge.deck.CardPool;
 import forge.deck.Deck;
 import forge.deck.DeckSection;
@@ -12,6 +13,9 @@ import forge.util.ItemPool;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +33,11 @@ import java.util.stream.Collectors;
 public final class CanonicalPrintings {
     private CanonicalPrintings() {
     }
+
+    /** Set types whose printings make a good default art: regular paper releases. */
+    private static final Set<CardEdition.Type> REGULAR_SET_TYPES = EnumSet.of(CardEdition.Type.CORE,
+            CardEdition.Type.EXPANSION, CardEdition.Type.REPRINT, CardEdition.Type.COMMANDER,
+            CardEdition.Type.STARTER, CardEdition.Type.DUEL_DECK);
 
     /** Unfoiled, flagless canonical printing per card name. */
     private static final Map<String, PaperCard> cache = new ConcurrentHashMap<>();
@@ -106,6 +115,26 @@ public final class CanonicalPrintings {
                 && (allowedEditions.isEmpty() ? !restrictedEditions.contains(p.getEdition()) : allowedEditions.contains(p.getEdition()));
         // the player's own print exclusions count too; neither check depends on where the player is
         Predicate<PaperCard> allowed = planeEdition.and(p -> !db.isPrintExcluded(p));
+
+        // b1. custom: a nice-looking default. The latest released printing from a regular paper set (core, expansion,
+        // reprint, commander, starter/duel decks), in that set's standard art. Promos, collector/Secret Lair style sets,
+        // online-only and funny sets are skipped: they are often niche frames, and online-only ones often have no image.
+        CardEdition.Collection editions = FModel.getMagicDb().getEditions();
+        Date now = new Date();
+        Predicate<PaperCard> regular = p -> {
+            CardEdition e = editions.get(p.getEdition());
+            return e != null && REGULAR_SET_TYPES.contains(e.getType()) && e.getDate() != null && !e.getDate().after(now);
+        };
+        List<PaperCard> nice = prints.stream().filter(allowed.and(regular)).collect(Collectors.toList());
+        if (nice.isEmpty())
+            nice = prints.stream().filter(planeEdition.and(regular)).collect(Collectors.toList());
+        if (!nice.isEmpty()) {
+            nice.sort(Comparator.comparing((PaperCard p) -> editions.get(p.getEdition()).getDate()).reversed()
+                    .thenComparingInt(PaperCard::getArtIndex));
+            return nice.get(0).getUnFoiled();
+        }
+
+        // b2. otherwise Forge's own pick by the Card Art Preference
         List<Predicate<PaperCard>> tiers = List.of(allowed, planeEdition, p -> true);
         for (Predicate<PaperCard> tier : tiers) {
             List<PaperCard> candidates = prints.stream().filter(tier).collect(Collectors.toList());

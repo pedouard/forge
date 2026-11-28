@@ -12,6 +12,7 @@ import forge.adventure.stage.GameHUD;
 import forge.adventure.stage.MapStage;
 import forge.adventure.util.AdventureQuestController;
 import forge.adventure.util.AdventureQuestEvent;
+import forge.adventure.util.AdventureQuestEventType;
 import forge.adventure.util.Current;
 import forge.util.Aggregates;
 
@@ -432,19 +433,52 @@ public class AdventureQuestData implements Serializable {
         //todo: handle any necessary cleanup or reputation loss
     }
 
+    /**
+     * QuestFlag stages only react to the flag changing while they are active. In story quests a flag
+     * can already be set before its stage starts (e.g. castles cleared before "The Enemy of My Enemy"
+     * was accepted), which would leave the stage stuck forever. Complete such stages from the flag's
+     * current value.
+     */
+    private boolean catchUpQuestFlagStages() {
+        if (!storyQuest || Current.player() == null)
+            return false;
+        boolean progressed = false;
+        for (AdventureQuestStage s : stages) {
+            if (s.getStatus() != ACTIVE || s.objective != AdventureQuestController.ObjectiveTypes.QuestFlag
+                    || s.mapFlag == null || s.mapFlag.isEmpty())
+                continue;
+            int value = Current.player().getQuestFlag(s.mapFlag);
+            if (value <= 0 || value < s.mapFlagValue)
+                continue;
+            AdventureQuestEvent event = new AdventureQuestEvent();
+            event.type = AdventureQuestEventType.QUESTFLAG;
+            event.flagName = s.mapFlag;
+            event.flagValue = value;
+            updateStages(event);
+            progressed |= s.getStatus() == COMPLETE;
+        }
+        return progressed;
+    }
+
     public void activateNextStages() {
         boolean showNotification = false;
-        for (AdventureQuestStage s : stages) {
-            if (s.getStatus() == INACTIVE){
-                s.checkPrerequisites(getCompletedStageIDs());
-                if (s.getStatus() == ACTIVE) {
-                    if (s.hasRequiredFetchItems()) {
-                        s.handleEvent(new AdventureQuestEvent());
+        for (int pass = 0; pass <= stages.length; pass++) {
+            boolean progressed = catchUpQuestFlagStages();
+            for (AdventureQuestStage s : stages) {
+                if (s.getStatus() == INACTIVE){
+                    s.checkPrerequisites(getCompletedStageIDs());
+                    if (s.getStatus() == ACTIVE) {
+                        if (s.hasRequiredFetchItems()) {
+                            s.handleEvent(new AdventureQuestEvent());
+                        }
+                        AdventureQuestController.instance().addQuestSprites(s);
+                        showNotification = true;
+                        progressed = true;
                     }
-                    AdventureQuestController.instance().addQuestSprites(s);
-                    showNotification = true;
                 }
             }
+            if (!progressed)
+                break;
         }
         if (showNotification) {
             StringBuilder description = new StringBuilder();

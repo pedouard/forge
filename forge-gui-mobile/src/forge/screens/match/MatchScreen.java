@@ -1579,6 +1579,19 @@ public class MatchScreen extends FScreen {
                 y = bottomPlayerPanel.getTop() + bottomPlayerPanel.getField().getHeight();
                 g.drawLine(1, getBorderColor(), x, y, w, y);
             }
+
+            //custom addition: draw-only phase progress bar on the line between the top and bottom battlefields
+            if (Forge.isLandscapeMode() && playerPanelsList.size() >= 2) {
+                final VPlayerPanel lower = playerPanelsList.get(playerPanelsList.size() / 2);
+                final VPlayerPanel upper = playerPanelsList.get(playerPanelsList.size() / 2 - 1);
+                final float centerX = (fieldCenterX(upper) + fieldCenterX(lower)) / 2;
+                VPhaseProgress.draw(g, centerX, lower.getTop(), liveBottom().getPlayer());
+            }
+        }
+
+        private float fieldCenterX(VPlayerPanel panel) {
+            final VField field = panel.getField();
+            return panel.getLeft() + field.getLeft() + field.getWidth() / 2;
         }
 
         protected ScrollBounds layoutAndGetScrollBounds(float visibleWidth, float visibleHeight) {

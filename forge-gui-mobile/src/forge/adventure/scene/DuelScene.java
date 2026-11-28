@@ -1017,10 +1017,15 @@ public class DuelScene extends ForgeScene {
                 default -> ""; //User settings.
             };
         }
-        if (AI.isEmpty() && boss) {
-            AI = "Hardest";
-        }
+        // custom: enemies without their own AI play the Hard profile; bosses and arena opponents the Hardest one
+        if (AI.isEmpty())
+            AI = boss || isArena ? "Hardest" : "Hard";
         return AI;
+    }
+
+    /** Whether the current duel is an arena duel. */
+    public boolean isArenaDuel() {
+        return isArena;
     }
 
     private FBufferedImage getFBEnemyAvatar() {

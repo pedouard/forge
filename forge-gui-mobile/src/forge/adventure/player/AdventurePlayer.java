@@ -1882,19 +1882,25 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         return events;
     }
 
+    /**
+     * Custom: enemies use their strongest deck when this returns true (arena duels; later also challenge items).
+     */
+    public boolean wantsStrongestEnemyDecks() {
+        return forge.adventure.scene.DuelScene.instance().isArenaDuel();
+    }
+
     public int getEnemyDeckNumber(String enemyName, int maxDecks) {
+        if (maxDecks <= 1)
+            return 0;
+        if (wantsStrongestEnemyDecks())
+            return maxDecks - 1;
+        // custom: faster progression, every net win against this enemy unlocks its next (harder) deck
         int deckNumber = 0;
         if (statistic.getWinLossRecord().get(enemyName) != null) {
             int playerWins = statistic.getWinLossRecord().get(enemyName).getKey();
             int enemyWins = statistic.getWinLossRecord().get(enemyName).getValue();
-            if (playerWins > enemyWins) {
-                int deckNumberAfterAlgorithmOutput = (int) ((playerWins - enemyWins) * (difficultyData.enemyLifeFactor / 3));
-                if (deckNumberAfterAlgorithmOutput < maxDecks) {
-                    deckNumber = deckNumberAfterAlgorithmOutput;
-                } else {
-                    deckNumber = maxDecks - 1;
-                }
-            }
+            if (playerWins > enemyWins)
+                deckNumber = Math.min(playerWins - enemyWins, maxDecks - 1);
         }
         return deckNumber;
     }

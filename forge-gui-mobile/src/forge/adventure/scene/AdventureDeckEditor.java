@@ -42,6 +42,7 @@ import forge.util.ItemPool;
 import forge.util.Localizer;
 import forge.util.Utils;
 
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -963,6 +964,132 @@ public class AdventureDeckEditor extends FDeckEditor {
         }
     }
 
+    /** Most basic lands one "Add more copies" can add; copies beyond the collection are made as unsellable ones. */
+    private static final int MAX_BASIC_LANDS_AT_ONCE = 40;
+    /** How long the copy counts shown in the deck lists are reused before being counted again. */
+    private static final long COPY_COUNTS_LIFETIME_MS = 250;
+
+    private final Map<String, Integer> ownedByName = new HashMap<>();
+    private final Map<String, Integer> collectionByName = new HashMap<>();
+    private final Map<DeckSection, Map<String, String>> copySuffixes = new HashMap<>();
+    private long copyCountsTime = -1;
+
+    private static boolean isBasicLand(PaperCard card) {
+        return card.getRules().getType().isBasicLand();
+    }
+
+    private static int countCopies(List<Map.Entry<PaperCard, Integer>> copies) {
+        int total = 0;
+        for (Map.Entry<PaperCard, Integer> copy : copies)
+            total += copy.getValue();
+        return total;
+    }
+
+    /** @return the copies of the card's name in the pool, every printing, the card's own printing first */
+    private static List<Map.Entry<PaperCard, Integer>> copiesByName(Iterable<Map.Entry<PaperCard, Integer>> pool, PaperCard card) {
+        List<Map.Entry<PaperCard, Integer>> copies = new ArrayList<>();
+        if (pool == null)
+            return copies;
+        String name = card.getName();
+        for (Map.Entry<PaperCard, Integer> entry : pool) {
+            if (entry.getValue() <= 0 || !entry.getKey().getName().equals(name))
+                continue;
+            Map.Entry<PaperCard, Integer> copy = new AbstractMap.SimpleEntry<>(entry.getKey(), entry.getValue());
+            if (entry.getKey().equals(card))
+                copies.add(0, copy);
+            else
+                copies.add(copy);
+        }
+        return copies;
+    }
+
+    /**
+     * @return the collection copies of the card's name this deck can still take: the ones the collection page lists,
+     * which are the owned copies minus the ones in this deck and in auto-sell. Copies in other decks count, the
+     * collection being shared between decks.
+     */
+    private List<Map.Entry<PaperCard, Integer>> collectionCopies(PaperCard card) {
+        return copiesByName(getCatalogPage().getCardPool(), card);
+    }
+
+    private List<Map.Entry<PaperCard, Integer>> sideboardCopies(PaperCard card) {
+        return copiesByName(getDeck().get(DeckSection.Sideboard), card);
+    }
+
+    private int countInSection(DeckSection section, String name) {
+        CardPool pool = getDeck().get(section);
+        return pool == null ? 0 : pool.countByName(name);
+    }
+
+    private static int countOwned(String name) {
+        int owned = 0;
+        for (Map.Entry<PaperCard, Integer> entry : Current.player().getCards()) {
+            if (entry.getKey().getName().equals(name))
+                owned += entry.getValue();
+        }
+        return owned;
+    }
+
+    /** @return whether the deck page shows the copy counts and adds copies from the collection and the sideboard */
+    private boolean showsCopyTools(DeckSection section) {
+        return (section == DeckSection.Main || section == DeckSection.Sideboard) && editsRunDeck()
+                && getEditorConfig().usePlayerInventory() && getCatalogPage() != null && getMainDeckPage() != null
+                && getDeck() != null;
+    }
+
+    /** Adds the disabled line on top of the card menu that counts the copies of the card's name. */
+    private void addCopiesHeader(FDropDownMenu menu, PaperCard card) {
+        String name = card.getName();
+        int canAdd = getMaxMovable(card, getCatalogPage(), getMainDeckPage(), countCopies(collectionCopies(card)));
+        String text = Forge.getLocalizer().getMessage("lblCopiesSummary", countOwned(name),
+                countInSection(DeckSection.Main, name), countInSection(DeckSection.Sideboard, name), canAdd);
+        FMenuItem header = new FMenuItem(text, FSkinImage.HDLIBRARY, e -> {
+        });
+        header.setEnabled(false);
+        menu.addItem(header);
+    }
+
+    /** Called after this editor moved copies, so the counts are fresh at once. */
+    private void copiesChanged() {
+        copyCountsTime = -1;
+        rebuildDecksUsingMyCards();
+    }
+
+    /** @return the text after the card name in the main deck and sideboard lists, e.g. " (4 owned, 1 in SB, +1 available)" */
+    private String listCopiesSuffix(PaperCard card, DeckSectionPage page) {
+        if (card == null || isBasicLand(card) || !showsCopyTools(page.deckSection))
+            return null;
+        long now = System.currentTimeMillis();
+        if (copyCountsTime < 0 || now - copyCountsTime > COPY_COUNTS_LIFETIME_MS) {
+            copyCountsTime = now;
+            ownedByName.clear();
+            collectionByName.clear();
+            copySuffixes.clear();
+            for (Map.Entry<PaperCard, Integer> entry : Current.player().getCards())
+                ownedByName.merge(entry.getKey().getName(), entry.getValue(), Integer::sum);
+            for (Map.Entry<PaperCard, Integer> entry : getCatalogPage().getCardPool())
+                collectionByName.merge(entry.getKey().getName(), entry.getValue(), Integer::sum);
+        }
+        String name = card.getName();
+        Map<String, String> suffixes = copySuffixes.computeIfAbsent(page.deckSection, section -> new HashMap<>());
+        String suffix = suffixes.get(name);
+        if (suffix != null)
+            return suffix;
+        Localizer localizer = Forge.getLocalizer();
+        List<String> parts = new ArrayList<>();
+        parts.add(localizer.getMessage("lblCopiesOwned", ownedByName.getOrDefault(name, 0)));
+        DeckSection other = page.deckSection == DeckSection.Main ? DeckSection.Sideboard : DeckSection.Main;
+        int inOther = countInSection(other, name);
+        if (inOther > 0)
+            parts.add(localizer.getMessage(other == DeckSection.Main ? "lblCopiesInDeck" : "lblCopiesInSideboard", inOther));
+        int canAdd = getMaxMovable(card, getCatalogPage(), page, collectionByName.getOrDefault(name, 0));
+        if (canAdd > 0)
+            parts.add(localizer.getMessage("lblCopiesCanAdd", canAdd));
+        suffix = " (" + String.join(", ", parts) + ")";
+        suffixes.put(name, suffix);
+        return suffix;
+    }
+
     /**
      * Adds the item that picks the printing of a card. The choice is global: it becomes the preferred art of the card
      * name, and every copy in the collection and the decks switches to it.
@@ -1243,6 +1370,13 @@ public class AdventureDeckEditor extends FDeckEditor {
             this.addFilter(new CardTypeFilter(this));
         }
 
+        /** Extra text after the card name, e.g. the copy counts in the deck lists. */
+        private Function<PaperCard, String> infoSuffix;
+
+        public void setInfoSuffix(Function<PaperCard, String> infoSuffix) {
+            this.infoSuffix = infoSuffix;
+        }
+
         @Override
         protected String getItemSuffix(Map.Entry<PaperCard, Integer> item) {
             PaperCard card = item.getKey();
@@ -1250,10 +1384,14 @@ public class AdventureDeckEditor extends FDeckEditor {
             if (card.hasNoSellValue()) {
                 String valueText = " [NO VALUE]";
                 if (parentSuffix == null)
-                    return valueText;
-                return String.join(" ", valueText, parentSuffix);
+                    parentSuffix = valueText;
+                else
+                    parentSuffix = String.join(" ", valueText, parentSuffix);
             }
-            return parentSuffix;
+            String info = infoSuffix == null ? null : infoSuffix.apply(card);
+            if (info == null)
+                return parentSuffix;
+            return parentSuffix == null ? info : parentSuffix + info;
         }
 
         @Override
@@ -1370,7 +1508,19 @@ public class AdventureDeckEditor extends FDeckEditor {
         }
 
         @Override
+        protected void initialize() {
+            super.initialize();
+            if (cardManager instanceof AdventureCardManager adventureCardManager)
+                adventureCardManager.setInfoSuffix(card -> parentScreen instanceof AdventureDeckEditor editor ? editor.listCopiesSuffix(card, this) : null);
+        }
+
+        @Override
         protected void buildMenu(final FDropDownMenu menu, final PaperCard card) {
+            if (card != null && parentScreen instanceof AdventureDeckEditor editor && editor.showsCopyTools(deckSection)) {
+                buildRunDeckMenu(menu, card, editor);
+                editor.addPreferredPrintingItem(menu, card);
+                return;
+            }
             super.buildMenu(menu, card);
             if (parentScreen instanceof AdventureDeckEditor adventureEditor)
                 adventureEditor.addPreferredPrintingItem(menu, card);
@@ -1381,6 +1531,93 @@ public class AdventureDeckEditor extends FDeckEditor {
                 editor.getCatalogPage().refresh();
                 editor.setSelectedPage(editor.getCatalogPage());
             });
+        }
+
+        /**
+         * Card menu of the run deck's main deck and sideboard: copy counts on top, then adding copies by card name
+         * from the collection or the sideboard, so no trip to the other pages is needed.
+         */
+        private void buildRunDeckMenu(FDropDownMenu menu, PaperCard card, AdventureDeckEditor editor) {
+            editor.addCopiesHeader(menu, card);
+            CardManagerPage cardSourcePage = getCardSourcePage();
+            DeckSectionPage sideboardPage = editor.getSideboardPage();
+            boolean belongsInMain = DeckSection.matchingSection(card) == DeckSection.Main;
+            if (deckSection == DeckSection.Main) {
+                if (belongsInMain)
+                    addFromCollectionItem(menu, card, editor);
+                if (belongsInMain && sideboardPage != null)
+                    addFromSideboardItem(menu, card, editor, sideboardPage);
+                addMoveCardMenuItem(menu, card, this, cardSourcePage);
+                if (sideboardPage != null && canSideboard(card))
+                    addMoveCardMenuItem(menu, card, this, sideboardPage);
+            } else {
+                DeckSectionPage destinationPage = editor.getPageForSection(DeckSection.matchingSection(card));
+                if (destinationPage != null)
+                    addMoveCardMenuItem(menu, card, this, destinationPage);
+                if (canSideboard(card))
+                    addFromCollectionItem(menu, card, editor);
+                addMoveCardMenuItem(menu, card, this, cardSourcePage);
+            }
+            addReplaceVariantItems(menu, card);
+            addCommanderItems(menu, card);
+            addPerCardItems(menu, card);
+        }
+
+        private void addFromCollectionItem(FDropDownMenu menu, PaperCard card, AdventureDeckEditor editor) {
+            Localizer localizer = Forge.getLocalizer();
+            CatalogPage catalog = editor.getCatalogPage();
+            int inCollection = countCopies(editor.collectionCopies(card));
+            boolean extraBasics = deckSection == DeckSection.Main && isBasicLand(card) && editor.allowAddBasic();
+            //basic lands are unlimited: copies the collection lacks are made as unsellable copies
+            int max = editor.getMaxMovable(card, catalog, this, extraBasics ? MAX_BASIC_LANDS_AT_ONCE : inCollection);
+            if (max <= 0)
+                return;
+            String label = extraBasics ? localizer.getMessage("lblAddBasicLandCopies") : localizer.getMessage("lblAddFromCollection", max);
+            String prompt = String.format("%s - %s %s", card, label, localizer.getMessage("lblHowMany"));
+            menu.addItem(new FMenuItem(label, Forge.hdbuttons ? FSkinImage.HDPLUS : FSkinImage.PLUS,
+                    new MoveQuantityPrompt(prompt, max, amount -> addFromCollection(card, editor, amount, extraBasics))));
+        }
+
+        private void addFromCollection(PaperCard card, AdventureDeckEditor editor, int amount, boolean extraBasics) {
+            CatalogPage catalog = editor.getCatalogPage();
+            List<Map.Entry<PaperCard, Integer>> copies = editor.collectionCopies(card);
+            //checked again: the collection or the deck may have changed while the quantity prompt was open
+            int left = Math.min(amount, editor.getMaxMovable(card, catalog, this, extraBasics ? amount : countCopies(copies)));
+            for (Map.Entry<PaperCard, Integer> copy : copies) {
+                if (left <= 0)
+                    break;
+                int moved = Math.min(left, copy.getValue());
+                addCard(copy.getKey(), moved);
+                left -= moved;
+            }
+            catalog.refresh();
+            if (left > 0 && extraBasics) {
+                CardPool lands = new CardPool();
+                lands.add(card, left);
+                editor.addChosenBasicLands(lands);
+            }
+            editor.copiesChanged();
+        }
+
+        private void addFromSideboardItem(FDropDownMenu menu, PaperCard card, AdventureDeckEditor editor, DeckSectionPage sideboardPage) {
+            int max = editor.getMaxMovable(card, sideboardPage, this, countCopies(editor.sideboardCopies(card)));
+            if (max <= 0)
+                return;
+            Localizer localizer = Forge.getLocalizer();
+            String label = localizer.getMessage("lblAddFromSideboardCount", max);
+            String prompt = String.format("%s - %s %s", card, label, localizer.getMessage("lblHowMany"));
+            menu.addItem(new FMenuItem(label, SIDEBOARD_ICON, new MoveQuantityPrompt(prompt, max, amount -> {
+                List<Map.Entry<PaperCard, Integer>> copies = editor.sideboardCopies(card);
+                int left = Math.min(amount, editor.getMaxMovable(card, sideboardPage, this, countCopies(copies)));
+                for (Map.Entry<PaperCard, Integer> copy : copies) {
+                    if (left <= 0)
+                        break;
+                    int moved = Math.min(left, copy.getValue());
+                    sideboardPage.moveCard(copy.getKey(), this, moved);
+                    left -= moved;
+                }
+                editor.copiesChanged();
+            })));
         }
 
         @Override

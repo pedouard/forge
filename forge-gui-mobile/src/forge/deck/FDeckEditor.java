@@ -2286,7 +2286,7 @@ public class FDeckEditor extends TabPageScreen<FDeckEditor> {
             }
         }
 
-        private void addReplaceVariantItems(FDropDownMenu menu, PaperCard card) {
+        protected void addReplaceVariantItems(FDropDownMenu menu, PaperCard card) {
             //Determine if we're allowed to replace cards, and if there are any cards to substitute in.
             if (!parentScreen.isAllowedReplacement())
                 return;

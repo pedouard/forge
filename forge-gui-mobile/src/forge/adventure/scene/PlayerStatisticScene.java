@@ -204,7 +204,7 @@ public class PlayerStatisticScene extends UIScene {
         scrollContainer.clear();
 
         if (playerName != null) {
-            String gender = Current.player().isFemale() ? "{GRADIENT=MAGENTA;MAUVE;1;1}\u2640{ENDGRADIENT}[BLACK] " : "{GRADIENT=CYAN;BLUE;1;1}\u2642{ENDGRADIENT}[BLACK] ";
+            String gender = Current.player().isFemale() ? "[BLACK]" : "[BLACK]";
             playerName.setText(gender + GamePlayerUtil.getGuiPlayer().getName());
             playerName.skipToTheEnd();
         }

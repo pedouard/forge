@@ -436,12 +436,12 @@ public class GameHUD extends Stage {
 
     void updateKeys() {
         String keys = "";
-        keys += AdventurePlayer.current().hasItem("Red Key") ? "[+RedKey]\n" : "[+Dot]\n";
-        keys += AdventurePlayer.current().hasItem("Green Key") ? "[+GreenKey]\n" : "[+Dot]\n";
-        keys += AdventurePlayer.current().hasItem("Blue Key") ? "[+BlueKey]\n" : "[+Dot]\n";
-        keys += AdventurePlayer.current().hasItem("Black Key") ? "[+BlackKey]\n" : "[+Dot]\n";
-        keys += AdventurePlayer.current().hasItem("White Key") ? "[+WhiteKey]\n" : "[+Dot]\n";
-        keys += AdventurePlayer.current().hasItem("Strange Key") ? "[+StrangeKey]" : "[+Dot]";
+        keys += AdventurePlayer.current().hasItem("Red Key") ? "[+RedKey]\n" : " \n";
+        keys += AdventurePlayer.current().hasItem("Green Key") ? "[+GreenKey]\n" : " \n";
+        keys += AdventurePlayer.current().hasItem("Blue Key") ? "[+BlueKey]\n" : " \n";
+        keys += AdventurePlayer.current().hasItem("Black Key") ? "[+BlackKey]\n" : " \n";
+        keys += AdventurePlayer.current().hasItem("White Key") ? "[+WhiteKey]\n" : " \n";
+        keys += AdventurePlayer.current().hasItem("Strange Key") ? "[+StrangeKey]" : " ";
         keyCollection.setText(keys);
     }
 
@@ -867,8 +867,8 @@ public class GameHUD extends Stage {
         setAlpha(menuGroup, visible);
         setAlpha(avatarGroup, visible);
 
-        setDisabled(exitToWorldMapActor, !MapStage.getInstance().isInMap(), "[%120][+ExitToWorldMap]", "\u2613");
-        setDisabled(bookmarkActor, !MapStage.getInstance().isInMap(), "[%120][+Bookmark]", "\u2613");
+        setDisabled(exitToWorldMapActor, !MapStage.getInstance().isInMap(), "[%120][+ExitToWorldMap]", "[%120][GRAY][+ExitToWorldMap]");
+        setDisabled(bookmarkActor, !MapStage.getInstance().isInMap(), "[%120][+Bookmark]", "[%120][GRAY][+Bookmark]");
 
         for (TextraButton button : abilityButtonMap) {
             setAlpha(button, visible);
@@ -1036,8 +1036,8 @@ public class GameHUD extends Stage {
             public boolean act(float v) {
                 if (exitDungeon) {
                     MapStage.getInstance().exitDungeon(false, false);
-                    setDisabled(exitToWorldMapActor, true, "[%120][+ExitToWorldMap]", "\u2613");
-                    setDisabled(bookmarkActor, true, "[%120][+Bookmark]", "\u2613");
+                    setDisabled(exitToWorldMapActor, true, "[%120][+ExitToWorldMap]", "[%120][GRAY][+ExitToWorldMap]");
+                    setDisabled(bookmarkActor, true, "[%120][+Bookmark]", "[%120][GRAY][+Bookmark]");
                 }
                 return true;
             }

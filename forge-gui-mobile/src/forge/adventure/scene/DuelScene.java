@@ -67,6 +67,8 @@ import java.util.*;
  * Forge screen scene that contains the duel screen
  */
 public class DuelScene extends ForgeScene {
+    /** Custom tweak: starting life for both sides in every adventure encounter. */
+    private static final int FIXED_STARTING_LIFE = 20;
     private static DuelScene object;
 
     public static DuelScene instance() {
@@ -555,7 +557,7 @@ public class DuelScene extends ForgeScene {
         playerObject.setAvatarIndex(playerAvatarKey);
         humanPlayer.setPlayer(playerObject);
         humanPlayer.setTeamNumber(0);
-        humanPlayer.setStartingLife(eventData != null ? eventData.eventRules.startingLife : advPlayer.getLife());
+        humanPlayer.setStartingLife(FIXED_STARTING_LIFE); // custom: every encounter starts at 20 (items/blessings still apply on top)
         if (eventData == null || eventData.eventRules.allowsShards)
             humanPlayer.setManaShards(advPlayer.getShards());
 
@@ -623,7 +625,7 @@ public class DuelScene extends ForgeScene {
             enemyPlayer.setAvatarIndex(enemyAvatarKey + i);
             aiPlayer.setPlayer(enemyPlayer);
             aiPlayer.setTeamNumber(currentEnemy.teamNumber);
-            aiPlayer.setStartingLife(eventData != null ? eventData.eventRules.startingLife : Math.round((float) currentEnemy.life * advPlayer.getDifficulty().enemyLifeFactor));
+            aiPlayer.setStartingLife(FIXED_STARTING_LIFE); // custom: every encounter starts at 20 (items/blessings still apply on top)
 
             Array<EffectData> equipmentEffects = new Array<>();
             if (eventData != null && eventData.eventRules.allowsItems) {

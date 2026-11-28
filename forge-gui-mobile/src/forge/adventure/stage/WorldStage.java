@@ -371,6 +371,19 @@ public class WorldStage extends GameStage implements SaveFileContent {
 
     }
 
+    /** Console "duel": puts the enemy right on the player, so the fight starts on the next frame (testing aid). */
+    public boolean spawnAtPlayer(String enemy) {
+        EnemyData data = WorldData.getEnemy(enemy);
+        if (data == null)
+            return false;
+        EnemySprite sprite = new EnemySprite(data);
+        sprite.setX(player.getX());
+        sprite.setY(player.getY());
+        enemies.add(Pair.of(globalTimer, sprite));
+        foregroundSprites.addActor(sprite);
+        return true;
+    }
+
     private boolean spawnQuestSprite(EnemySprite sprite, float distanceMultiplier){
         if (sprite == null)
             return false;

@@ -355,11 +355,22 @@ public class VPrompt extends FContainer {
         // (reversed prompt swaps OK and Cancel). The message gets the rest of the bar on the left.
         final FButton outer = Forge.reversedPrompt ? btnCancel : btnOk;
         final FButton inner = Forge.reversedPrompt ? btnOk : btnCancel;
-        outer.setCorner(Corner.BottomRight);
-        inner.setCorner(Corner.BottomMiddle);
-        outer.setLeft(width - BTN_WIDTH);
-        inner.setLeft(width - 2 * BTN_WIDTH);
-        float clusterLeft = width - 2 * BTN_WIDTH;
+        float clusterLeft;
+        if (forge.toolbox.Lamplight.on()) {
+            //Adventure: whole buttons with a margin, instead of corner art that runs off the screen edge
+            final float gap = Utils.scale(4), inset = Utils.scale(3);
+            outer.setCorner(Corner.None);
+            inner.setCorner(Corner.None);
+            outer.setBounds(width - BTN_WIDTH - gap, inset, BTN_WIDTH, height - 2 * inset);
+            inner.setBounds(width - 2 * BTN_WIDTH - 2 * gap, inset, BTN_WIDTH, height - 2 * inset);
+            clusterLeft = width - 2 * BTN_WIDTH - 2 * gap;
+        } else {
+            outer.setCorner(Corner.BottomRight);
+            inner.setCorner(Corner.BottomMiddle);
+            outer.setLeft(width - BTN_WIDTH);
+            inner.setLeft(width - 2 * BTN_WIDTH);
+            clusterLeft = width - 2 * BTN_WIDTH;
+        }
         if (showUndo) {
             clusterLeft -= UNDO_GAP + UNDO_SIZE;
             btnUndo.setBounds(clusterLeft, (height - UNDO_SIZE) / 2, UNDO_SIZE, UNDO_SIZE);

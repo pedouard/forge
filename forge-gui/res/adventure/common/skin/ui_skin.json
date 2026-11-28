@@ -12,19 +12,22 @@
 		"hex": "000000ff"
 	},
 	"RGBA_0_216_255_255": {
-		"hex": "00d8ffff"
+		"hex": "e9a83cff"
 	},
 	"RGBA_204_200_200_255": {
-		"hex": "ccc8c8ff"
+		"hex": "9a8b73ff"
 	},
 	"RGBA_255_255_255_255": {
 		"hex": "ffffffff"
 	},
 	"RGBA_38_23_3_50": {
-		"hex": "b06a0e5a"
+		"hex": "1d1712d9"
+	},
+	"LAMP_INK": {
+		"hex": "f4e8cfff"
 	},
 	"RGBA_74_84_98_AA": {
-		"hex": "4a5462aa"
+		"hex": "5d4528cc"
 	}
 },
 "com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable": {
@@ -523,7 +526,7 @@
 	"default": {
 		"font": "default",
 		"fontColorSelected": "RGBA_0_216_255_255",
-		"fontColorUnselected": "RGBA_255_255_255_255",
+		"fontColorUnselected": "LAMP_INK",
 		"selection": "select",
 		"background": "thinwindow10Patch"
 	}
@@ -558,9 +561,9 @@
 "SelectBoxStyle": {
 	"default": {
 		"font": "default",
-		"fontColor": "RGBA_255_255_255_255",
+		"fontColor": "LAMP_INK",
 		"overFontColor": "RGBA_0_216_255_255",
-		"disabledFontColor": "RGBA_255_255_255_255",
+		"disabledFontColor": "LAMP_INK",
 		"background": "unpressedSB10patch",
 		"scrollStyle": "default",
 		"listStyle": "default",
@@ -591,15 +594,15 @@
 	"default": {
 		"parent": "default",
 		"font": "default",
-		"fontColor": "RGBA_255_255_255_255",
-		"downFontColor": "RGBA_255_255_255_255",
-		"overFontColor": "RGBA_255_255_255_255",
-		"focusedFontColor": "RGBA_255_255_255_255",
+		"fontColor": "LAMP_INK",
+		"downFontColor": "LAMP_INK",
+		"overFontColor": "LAMP_INK",
+		"focusedFontColor": "LAMP_INK",
 		"disabledFontColor": "RGBA_204_200_200_255",
-		"checkedFontColor": "RGBA_255_255_255_255",
-		"checkedDownFontColor": "RGBA_255_255_255_255",
-		"checkedOverFontColor": "RGBA_255_255_255_255",
-		"checkedFocusedFontColor": "RGBA_255_255_255_255",
+		"checkedFontColor": "LAMP_INK",
+		"checkedDownFontColor": "LAMP_INK",
+		"checkedOverFontColor": "LAMP_INK",
+		"checkedFocusedFontColor": "LAMP_INK",
 		"pressedOffsetY": -2
 	},
 	"gold": {
@@ -630,7 +633,7 @@
 "TextFieldStyle": {
 	"default": {
 		"font": "default",
-		"fontColor": "RGBA_255_255_255_255",
+		"fontColor": "LAMP_INK",
 		"focusedFontColor": "RGBA_0_216_255_255",
 		"background": "thinwindow10Patch",
 		"cursor": "cursor",
@@ -658,7 +661,7 @@
 	"default": {
 		"background": "windowMain10Patch",
 		"titleFont": "default",
-		"titleFontColor": "RGBA_255_255_255_255"
+		"titleFontColor": "LAMP_INK"
 	},
 	"paper": {
 		"parent": "default",

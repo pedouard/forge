@@ -364,8 +364,20 @@ public class FButton extends FDisplayObject implements IButton {
             if (corner == Corner.BottomLeft || corner == Corner.BottomRight) {
                 displayText = displayText.replaceFirst(" ", "\n"); //allow second word to wrap if corner button
             }
-            g.drawText(displayText, font, foreColor, x, y, w, h, false, Align.center, true);
+            g.drawText(displayText, font, getTextColor(), x, y, w, h, false, Align.center, true);
         }
+    }
+
+    //Lamplight adventure skin: toggled buttons are gold, so their text needs dark ink; disabled text is dimmed
+    private static final FSkinColor ADV_TOGGLED_TEXT = FSkinColor.getStandardColor(36, 24, 10);
+    private static final FSkinColor ADV_DISABLED_TEXT = FSkinColor.getStandardColor(154, 139, 115);
+    private FSkinColor getTextColor() {
+        if (!Forge.isMobileAdventureMode || foreColor != FSkinColor.get(Colors.ADV_CLR_TEXT)) {
+            return foreColor;
+        }
+        if (!isEnabled()) { return ADV_DISABLED_TEXT; }
+        if (isToggled()) { return ADV_TOGGLED_TEXT; }
+        return foreColor;
     }
 
     @Override

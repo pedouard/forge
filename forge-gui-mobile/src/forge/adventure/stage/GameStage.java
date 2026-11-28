@@ -222,6 +222,8 @@ public abstract class GameStage extends Stage {
     /** Adds the dialog's text last, scrolling with a more-arrow when the rest of the dialog leaves too little room. */
     public void addScrollingText(TypingLabel label, float width) {
         label.setWrap(true);
+        // pin the text to the top of its area: centred, the extra room for later lines pushed the text down past the edge
+        label.setAlignment(com.badlogic.gdx.utils.Align.topLeft);
         label.setWidth(width);
         label.layout();
         float room = GameHUD.getInstance().getHeight() - dialog.getPrefHeight() - 30;
@@ -232,12 +234,12 @@ public abstract class GameStage extends Stage {
             // 6 gap + 2 scroll bar + 5 right margin keeps the dialog at the same width
             label.setWidth(width - 13);
             label.layout();
-            text.add(label).width(width - 13).height(fullTextHeight(label, width - 13)).padRight(6);
+            text.add(label).width(width - 13).height(fullTextHeight(label, width - 13)).top().left().padRight(6);
             // typing would carry on below the visible part, so show it all at once
             label.skipToTheEnd();
         } else {
             // size the text area for the whole message up front, so lines typed later are not clipped
-            text.add(label).width(width).height(fullHeight);
+            text.add(label).width(width).height(fullHeight).top().left();
         }
         ScrollPane pane = new ScrollPane(text, RewardScene.thinScrollBarStyle());
         pane.setName(SCROLLING_TEXT);

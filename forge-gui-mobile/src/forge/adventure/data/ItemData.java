@@ -66,8 +66,12 @@ public class ItemData implements Serializable, Cloneable {
             result += baseDescription + "\n";
         if(this.equipmentSlot != null && !this.equipmentSlot.isEmpty())
             result += "Slot: " + this.equipmentSlot + "\n";
-        if(effect != null)
+        if(effect != null) {
             result += effect.getDescription();
+            // custom: fair duels make the duel part of an item inert, say so instead of promising it
+            if (Config.instance().getSettingData().fairDuels && effect.hasDuelEffects())
+                result += effect.hasNonDuelEffects() ? "(Duel effects off in fair duels)\n" : "(No effect in fair duels)\n";
+        }
         if(shardsNeeded != 0)
             result +=  shardsNeeded+" [+Shards]";
         return result;

@@ -327,6 +327,14 @@ public class SettingsScene extends UIScene {
                 Config.instance().saveSettings();
             }
         });
+        // custom: fair duels, the player's items and blessings don't change the match
+        addSettingField(localizer.getMessageorUseDefault("lblFairDuels", "Fair duels: items do not affect matches"), Config.instance().getSettingData().fairDuels, new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                Config.instance().getSettingData().fairDuels = ((CheckBox) actor).isChecked();
+                Config.instance().saveSettings();
+            }
+        });
         addSettingField(localizer.getMessage("lblBindEquipmentLoadoutsToDecks"), Config.instance().getSettingData().bindEquipmentLoadoutsToDecks, new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {

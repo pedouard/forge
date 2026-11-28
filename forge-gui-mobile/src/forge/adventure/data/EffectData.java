@@ -17,6 +17,8 @@ import java.util.stream.Collectors;
 public class EffectData implements Serializable {
     //Saves store items with their EffectData. Keep this value so saves made before a field was added still load.
     private static final long serialVersionUID = -1350202758899129612L;
+    /** Seconds of walking on the world map per walkHeal tick. */
+    public static final float WALK_HEAL_INTERVAL = 15f;
     public String name = null;           //Effect name. Can be checked for.
     public String description;           //Shown in place of the generic intro line in effect dialogs and on the Statistics screen.
 
@@ -35,6 +37,16 @@ public class EffectData implements Serializable {
     public int cardRewardBonus = 0;    //Bonus "DeckCard" drops. Max 3.
     public int extraManaShards = 0; //Mana Shard tokens available to spend in battle
 
+    //Custom "fair" effects: they never change a duel. 0/false means none, so items saved before a field
+    //existed (Java serialization leaves new fields at their defaults) are unaffected.
+    public float stealth = 0f;           //Multiplier (0..1) on how fast enemies chase you and how far they notice you. 0.8 = 20% less.
+    public int walkHeal = 0;             //Life regained per walking interval on the world map (never above max life).
+    public float sellBonus = 0f;         //Extra card sell value, as a fraction (0.15 = +15%).
+    public int goldPerWin = 0;           //Extra gold after each won duel.
+    public int shopReroll = 0;           //Gold fee of one extra shop restock per visit (paid with gold instead of shards).
+    public boolean scouting = false;     //Shows the enemy's deck colors and main cards before a duel.
+    public boolean challenge = false;    //Enemies use their strongest deck and the hardest AI, rewards are better.
+
     //Opponent field.
     public EffectData opponent;          //Effects to be applied to the opponent's side.
 
@@ -49,6 +61,34 @@ public class EffectData implements Serializable {
         colorView=effect.colorView;
         opponent = (effect.opponent == null) ? null : new EffectData(effect.opponent);
         extraManaShards = effect.extraManaShards;
+        startBattleWithCardInCommandZone = effect.startBattleWithCardInCommandZone;
+        allowIllegalCommander = effect.allowIllegalCommander;
+        moveSpeed = effect.moveSpeed;
+        goldModifier = effect.goldModifier;
+        cardRewardBonus = effect.cardRewardBonus;
+        stealth = effect.stealth;
+        walkHeal = effect.walkHeal;
+        sellBonus = effect.sellBonus;
+        goldPerWin = effect.goldPerWin;
+        shopReroll = effect.shopReroll;
+        scouting = effect.scouting;
+        challenge = effect.challenge;
+    }
+
+    /** True when this effect changes a duel: extra cards, life, hand size, scripts, shards, commander rules or an opponent block. */
+    public boolean hasDuelEffects() {
+        return lifeModifier != 0 || changeStartCards != 0 || extraManaShards != 0 || allowIllegalCommander
+                || (startBattleWithCard != null && startBattleWithCard.length > 0)
+                || (startBattleWithCardInCommandZone != null && startBattleWithCardInCommandZone.length > 0)
+                || (startBattleScript != null && startBattleScript.length > 0)
+                || opponent != null;
+    }
+
+    /** True when this effect does something outside of the duel itself (map, economy, information, challenge). */
+    public boolean hasNonDuelEffects() {
+        return colorView || (moveSpeed > 0 && moveSpeed != 1f) || goldModifier > 0 || cardRewardBonus > 0
+                || (stealth > 0 && stealth != 1f) || walkHeal > 0 || sellBonus > 0 || goldPerWin > 0
+                || shopReroll > 0 || scouting || challenge;
     }
 
     public Array<IPaperCard> startBattleWithCards() {
@@ -140,6 +180,20 @@ public class EffectData implements Serializable {
             description+="Shop discount: x" + (goldModifier) + "\n";
         if(cardRewardBonus > 0)
             description += Forge.getLocalizer().getMessage("advBonusEnemyDeckRewards", cardRewardBonus);
+        if(stealth > 0 && stealth < 1)
+            description += "Stealth: enemies chase and notice you " + Math.round((1f - stealth) * 100) + "% less\n";
+        if(walkHeal > 0)
+            description += "Walking heals " + walkHeal + " life every " + Math.round(WALK_HEAL_INTERVAL) + "s on the world map\n";
+        if(sellBonus > 0)
+            description += "Card sell prices: +" + Math.round(sellBonus * 100) + "%\n";
+        if(goldPerWin > 0)
+            description += "Gold per won duel: +" + goldPerWin + "\n";
+        if(shopReroll > 0)
+            description += "Restock a shop once per visit for " + shopReroll + " gold\n";
+        if(scouting)
+            description += "Scouting: see the enemy's deck before a duel\n";
+        if(challenge)
+            description += "Challenge: enemies play their strongest deck with the hardest AI; +50% win gold, +1 deck card reward\n";
         if(ownHeader != null && !description.isEmpty())
             description = ownHeader + "\n" + description;
         if(this.opponent != null) {

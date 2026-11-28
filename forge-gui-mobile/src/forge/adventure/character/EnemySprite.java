@@ -272,7 +272,9 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
     private void applySteering(float delta) {
         if(!steerOutput.linear.isZero()) {
             Vector2 force = steerOutput.linear.scl(delta);
-            force.setLength(Math.min(speed() * delta, force.len()));
+            // custom: stealth items also slow down enemies that are chasing the player
+            float chaseFactor = aggro ? Current.player().stealthFactor() : 1f;
+            force.setLength(Math.min(speed() * chaseFactor * delta, force.len()));
             moveBy(force.x, force.y);
         }
     }
@@ -362,6 +364,10 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
         NavigationVertex targetPoint = null;
         if (threatRange > 0 || fleeRange > 0){
             float spriteToPlayerLenSq = spriteToPlayerVec.len2();
+            // custom: stealth items shorten how far enemies notice and keep following the player
+            float stealth = Current.player().stealthFactor();
+            float threatRange = this.threatRange * stealth;
+            float pursueRange = this.pursueRange * stealth;
 
             if (spriteToPlayerVec.len() <= threatRange || (aggro && spriteToPlayerVec.len() <= pursueRange))
             {
@@ -489,7 +495,23 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
         return data.getBossIntro();
     }
     public Array<Reward> getRewards() {
-        return ignoreExcludedSets ? Config.instance().withExclusionsLifted(this::collectRewards) : collectRewards();
+        Array<Reward> rewards = ignoreExcludedSets ? Config.instance().withExclusionsLifted(this::collectRewards) : collectRewards();
+        addWinGoldBonus(rewards);
+        return rewards;
+    }
+
+    /** Custom: bounty items add flat gold to a won duel, a challenge item adds half of the gold the enemy dropped. */
+    private static void addWinGoldBonus(Array<Reward> rewards) {
+        int bonus = Current.player().goldPerWinBonus();
+        if (Current.player().hasChallenge()) {
+            int gold = 0;
+            for (Reward reward : rewards)
+                if (reward.getType() == Reward.Type.Gold)
+                    gold += reward.getCount();
+            bonus += Math.max(gold / 2, 25);
+        }
+        if (bonus > 0)
+            rewards.add(new Reward(bonus));
     }
 
     private Array<Reward> collectRewards() {

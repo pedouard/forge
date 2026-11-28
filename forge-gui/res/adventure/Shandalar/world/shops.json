@@ -638,6 +638,8 @@
 "spriteAtlas":"maps/tileset/buildings.atlas",   
 "sprite":"ItemShop",   
   "rewards": [ 
+    { "type": "item","count":1, "itemName": "Guild Seal"  },
+    { "type": "item","count":1, "itemName": "Pilgrim's Talisman"  },
     { "type": "item","count":1, "itemName": "White rune"  },
     { "type": "item","count":1, "itemName": "White Staff"  },
 	{ "type": "item","count":1, "itemName": "Cursed Treasure"  },
@@ -668,6 +670,8 @@
 "spriteAtlas":"maps/tileset/buildings.atlas",    
 "sprite":"ItemShop",   
   "rewards": [ 
+    { "type": "item","count":1, "itemName": "Merchant's Ring"  },
+    { "type": "item","count":1, "itemName": "Haggler's Purse"  },
     { "type": "item","count":1, "itemName": "Red rune"  },
     { "type": "item","count":1, "itemName": "Red Staff"  },
 	{ "type": "item","count":1, "itemName": "Cursed Treasure"  },
@@ -697,6 +701,8 @@
 "spriteAtlas":"maps/tileset/buildings.atlas",    
 "sprite":"ItemShop",   
   "rewards": [ 
+    { "type": "item","count":1, "itemName": "Scout's Lens"  },
+    { "type": "item","count":1, "itemName": "Oracle's Eye"  },
     { "type": "item","count":1, "itemName": "Blue rune"  },
     { "type": "item","count":1, "itemName": "Blue Staff"  },
 	{ "type": "item","count":1, "itemName": "Cursed Treasure"  },
@@ -728,6 +734,8 @@
 "spriteAtlas":"maps/tileset/buildings.atlas",    
 "sprite":"ItemShop",   
   "rewards": [ 
+    { "type": "item","count":1, "itemName": "Crown of Challenge"  },
+    { "type": "item","count":1, "itemName": "Bounty Charm"  },
     { "type": "item","count":1, "itemName": "Black rune"  },
     { "type": "item","count":1, "itemName": "Black Staff"  },
 	{ "type": "item","count":1, "itemName": "Cursed Treasure"  },
@@ -759,6 +767,8 @@
 "spriteAtlas":"maps/tileset/buildings.atlas",    
 "sprite":"ItemShop",   
   "rewards": [ 
+    { "type": "item","count":1, "itemName": "Treasure Hunter's Map"  },
+    { "type": "item","count":1, "itemName": "Pilgrim's Talisman"  },
     { "type": "item","count":1, "itemName": "Green rune"  },
     { "type": "item","count":1, "itemName": "Green Staff"  },
 	{ "type": "item","count":1, "itemName": "Cursed Treasure"  },
@@ -775,6 +785,10 @@
 "spriteAtlas":"maps/tileset/buildings.atlas",   
 "sprite":"EquipmentShop",   
   "rewards": [ 
+    { "type": "item","count":1, "itemName": "Wanderer's Boots"  },
+    { "type": "item","count":1, "itemName": "Silent Slippers"  },
+    { "type": "item","count":1, "itemName": "Shadowweave Cloak"  },
+    { "type": "item","count":1, "itemName": "Healer's Robes"  },
     { "type": "item","count":1, "itemName": "Steel Boots"  },
     { "type": "item","count":1, "itemName": "Steel Shield"  },
     { "type": "item","count":1, "itemName": "Steel Armor"  },

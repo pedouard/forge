@@ -58,6 +58,17 @@ public class ImageView<T extends InventoryItem> extends ItemView<T> {
     }
 
     private static final FSkinFont GROUP_HEADER_FONT = LABEL_FONT;
+    private static final FSkinFont LAMPLIGHT_GROUP_FONT = FSkinFont.get(13);
+
+    /** Card selection highlight: the Lamplight gold in Adventure, green elsewhere. */
+    private static Color getSelectionColor() {
+        return Lamplight.on() ? Lamplight.C_GOLD : Color.GREEN;
+    }
+
+    /** Thickness of the selection highlight around a card; a little bolder in Adventure, like the mockup's ring. */
+    private static float getSelBorderSize() {
+        return Lamplight.on() ? Utils.scale(2) : SEL_BORDER_SIZE;
+    }
     private static final float GROUP_HEADER_HEIGHT = Utils.scale(19);
     private static final float GROUP_HEADER_GLYPH_WIDTH = Utils.scale(6);
     private static final float GROUP_HEADER_LINE_THICKNESS = Utils.scale(1);
@@ -181,6 +192,18 @@ public class ImageView<T extends InventoryItem> extends ItemView<T> {
         }
 
         @Override
+        public void draw(Graphics g) {
+            if (!itemManager.isLamplightLayout()) {
+                super.draw(g);
+                return;
+            }
+            float w = getWidth();
+            float h = getHeight();
+            Lamplight.drawButton(g, 0, 0, w, h, isPressed(), isHovered());
+            drawContent(g, w, h, isPressed());
+        }
+
+        @Override
         protected void drawContent(Graphics g, float w, float h, final boolean pressed) {
             float lineThickness = Utils.scale(1);
             float offset = 2 * lineThickness;
@@ -230,12 +253,18 @@ public class ImageView<T extends InventoryItem> extends ItemView<T> {
             } else {
                 setGroupBy(null);
             }
+            if (itemManager.isLamplightLayout()) {
+                itemManager.revalidate(); //the chip is as wide as its text
+            }
         });
         cbPileByOptions.setChangedHandler(e -> {
             if (cbPileByOptions.getSelectedIndex() > 0) {
                 setPileBy((ColumnDef) cbPileByOptions.getSelectedItem());
             } else {
                 setPileBy(null);
+            }
+            if (itemManager.isLamplightLayout()) {
+                itemManager.revalidate();
             }
         });
 
@@ -496,8 +525,47 @@ public class ImageView<T extends InventoryItem> extends ItemView<T> {
         return item instanceof PaperCard && itemManager.getAllowGroupIdentical() && FModel.getPreferences().getPrefBoolean(FPref.UI_GROUP_IDENTICAL_CARDS);
     }
 
+    private void applyLamplightStyle(boolean lamplight) {
+        if (cbGroupByOptions.isLamplightStyle() == (lamplight && Lamplight.on())) {
+            return;
+        }
+        FSkinFont font = lamplight ? Lamplight.chipFont() : LABEL_FONT;
+        cbGroupByOptions.setLamplightStyle(lamplight);
+        cbPileByOptions.setLamplightStyle(lamplight);
+        cbGroupByOptions.setFont(font);
+        cbPileByOptions.setFont(font);
+    }
+
+    private boolean showPileByOption() {
+        return !(itemManager instanceof DeckManager); //piles are unusable for decks
+    }
+
+    @Override
+    public float getCompactOptionsWidth(float height) {
+        applyLamplightStyle(true);
+        float padding = ItemFilter.PADDING;
+        float width = height + padding + cbGroupByOptions.getChipWidth();
+        if (showPileByOption()) {
+            width += padding + cbPileByOptions.getChipWidth();
+        }
+        return width;
+    }
+
     @Override
     protected void layoutOptionsPanel(float width, float height) {
+        if (itemManager.isLamplightLayout()) {
+            //one compact row: expand/collapse button, then the group and pile chips sized to their text
+            float padding = ItemFilter.PADDING;
+            float x = 0;
+            btnExpandCollapseAll.setBounds(x, 0, height, height);
+            x += height + padding;
+            float groupByWidth = cbGroupByOptions.getChipWidth();
+            cbGroupByOptions.setBounds(x, 0, groupByWidth, height);
+            x += groupByWidth + padding;
+            cbPileByOptions.setVisible(showPileByOption());
+            cbPileByOptions.setBounds(x, 0, showPileByOption() ? cbPileByOptions.getChipWidth() : 0, height);
+            return;
+        }
         float padding = ItemFilter.PADDING;
         float x = 0;
         float h = FTextField.getDefaultHeight(ItemFilter.DEFAULT_FONT);
@@ -998,7 +1066,12 @@ public class ImageView<T extends InventoryItem> extends ItemView<T> {
                 return;
             }
 
-            if (groupBy != null) {
+            if (groupBy != null && itemManager.isLamplightLayout()) {
+                drawLamplightHeader(g);
+                if (isCollapsed) {
+                    return;
+                }
+            } else if (groupBy != null) {
                 //draw group name and horizontal line
                 float x = GROUP_HEADER_GLYPH_WIDTH + PADDING + 1;
                 float y = 0;
@@ -1042,6 +1115,26 @@ public class ImageView<T extends InventoryItem> extends ItemView<T> {
                     break;
                 }
                 pile.draw(g);
+            }
+        }
+
+        /** Lamplight group header: the name in gold, the count dim, then a thin brass rule ("Blue 13 ----"). */
+        private void drawLamplightHeader(Graphics g) {
+            float glyph = GROUP_HEADER_GLYPH_WIDTH / 2 + 1;
+            float y = GROUP_HEADER_HEIGHT / 2;
+            if (isCollapsed) {
+                g.fillTriangle(Lamplight.C_BRASS, glyph - glyph / 2, y - glyph, glyph + glyph / 2, y, glyph - glyph / 2, y + glyph);
+            } else {
+                g.fillTriangle(Lamplight.C_BRASS, glyph - glyph, y - glyph / 2, glyph + glyph, y - glyph / 2, glyph, y + glyph / 2);
+            }
+            float x = GROUP_HEADER_GLYPH_WIDTH + PADDING + 1;
+            g.drawText(name, LAMPLIGHT_GROUP_FONT, Lamplight.C_GOLD, x, 0, getWidth() - x, GROUP_HEADER_HEIGHT, false, Align.left, true);
+            x += LAMPLIGHT_GROUP_FONT.getBounds(name).width + PADDING * 1.5f;
+            String count = String.valueOf(items.size());
+            g.drawText(count, GROUP_HEADER_FONT, Lamplight.C_INK_DIM, x, 0, getWidth() - x, GROUP_HEADER_HEIGHT, false, Align.left, true);
+            x += GROUP_HEADER_FONT.getBounds(count).width + PADDING * 1.5f;
+            if (x < getWidth()) {
+                g.fillRect(Lamplight.C_BRASS_DIM, x, Math.round(y), getWidth() - x, Lamplight.line());
             }
         }
 
@@ -1241,13 +1334,15 @@ public class ImageView<T extends InventoryItem> extends ItemView<T> {
             if (selected) {
                 if (!deckSelectMode) {
                     //if round border is enabled, the select highlight is also rounded..
+                    final Color selColor = getSelectionColor();
+                    final float sel = getSelBorderSize();
                     if (Forge.enableUIMask.equals("Full")) {
                         //fillroundrect has rough/aliased corner
-                        g.fillRoundRect(Color.GREEN, x - SEL_BORDER_SIZE, y - SEL_BORDER_SIZE, w + 2 * SEL_BORDER_SIZE, h + 2 * SEL_BORDER_SIZE, (h - w) / 10);
+                        g.fillRoundRect(selColor, x - sel, y - sel, w + 2 * sel, h + 2 * sel, (h - w) / 10);
                         //drawroundrect has GL_SMOOTH to `smoothen/faux` the aliased corner
-                        g.drawRoundRect(1f, Color.GREEN, x - SEL_BORDER_SIZE, y - SEL_BORDER_SIZE, w + 1.5f * SEL_BORDER_SIZE, h + 1.5f * SEL_BORDER_SIZE, (h - w) / 10);
+                        g.drawRoundRect(1f, selColor, x - sel, y - sel, w + 1.5f * sel, h + 1.5f * sel, (h - w) / 10);
                     } else //default rectangle highlight
-                        g.fillRect(Color.GREEN, x - SEL_BORDER_SIZE, y - SEL_BORDER_SIZE, w + 2 * SEL_BORDER_SIZE, h + 2 * SEL_BORDER_SIZE);
+                        g.fillRect(selColor, x - sel, y - sel, w + 2 * sel, h + 2 * sel);
                 }
             }
 

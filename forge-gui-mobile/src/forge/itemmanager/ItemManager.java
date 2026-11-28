@@ -31,6 +31,7 @@ import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import forge.Forge;
 import forge.Graphics;
+import forge.assets.FImage;
 import forge.assets.FSkinColor;
 import forge.assets.FSkinFont;
 import forge.assets.FSkinImage;
@@ -77,14 +78,79 @@ public abstract class ItemManager<T extends InventoryItem> extends FContainer im
     private Supplier<List<ItemColumn>> sortCols = Suppliers.memoize(ArrayList::new);
     private final TextSearchFilter<? extends T> searchFilter;
 
-    private final FLabel btnSearch = new FLabel.ButtonBuilder()
-            .icon(Forge.hdbuttons ? FSkinImage.HDSEARCH : FSkinImage.SEARCH).iconScaleFactor(0.9f).selectable().build();
-    private final FLabel btnView = new FLabel.ButtonBuilder()
-            .iconScaleFactor(0.9f).selectable().build(); //icon set later
-    private final FLabel btnAdvancedSearchOptions = new FLabel.ButtonBuilder()
+    private final FLabel btnSearch = new LamplightButton(new FLabel.ButtonBuilder()
+            .icon(Forge.hdbuttons ? FSkinImage.HDSEARCH : FSkinImage.SEARCH).iconScaleFactor(0.9f).selectable());
+    private final FLabel btnView = new LamplightButton(new FLabel.ButtonBuilder()
+            .iconScaleFactor(0.9f).selectable()); //icon set later
+    private final FLabel btnAdvancedSearchOptions = new LamplightButton(new FLabel.ButtonBuilder()
             .selectable(true).align(Align.center)
-            .icon(Forge.hdbuttons ? FSkinImage.HDPREFERENCE : FSkinImage.SETTINGS).iconScaleFactor(0.9f)
-            .build();
+            .icon(Forge.hdbuttons ? FSkinImage.HDPREFERENCE : FSkinImage.SETTINGS).iconScaleFactor(0.9f));
+
+    /** Compact Lamplight layout (Adventure deck editor, landscape): one control row in a walnut panel above the cards. */
+    private boolean lamplightLayout;
+    /** Whether the control panel continues the panel above it (the deck header), so it draws no top edge. */
+    private boolean lamplightJoinTop;
+    private float lampControlsBottom, lampScrollTop;
+
+    /** A small square icon button that becomes a walnut button in the Lamplight layout. */
+    private class LamplightButton extends FLabel {
+        private LamplightButton(FLabel.Builder builder) {
+            super(builder);
+        }
+
+        @Override
+        public void draw(Graphics g) {
+            if (!isLamplightLayout()) {
+                super.draw(g);
+                return;
+            }
+            float w = getWidth();
+            float h = getHeight();
+            Lamplight.drawButton(g, 0, 0, w, h, isPressed(), isHovered());
+            if (this == btnAdvancedSearchOptions && isSelected()) { //filters shown: gold underline
+                g.fillRect(Lamplight.C_GOLD, Lamplight.line() * 2, h - Lamplight.line() * 3, w - Lamplight.line() * 4, Lamplight.line() * 2);
+            }
+            g.startClip(0, 0, w, h);
+            drawContent(g, w, h, isPressed());
+            g.endClip();
+        }
+    }
+
+    /**
+     * Switches to the compact Lamplight layout. Only takes effect in Adventure mode in landscape; classic mode and
+     * portrait keep the normal layout.
+     */
+    public void setLamplightLayout(boolean lamplightLayout0) {
+        lamplightLayout = lamplightLayout0 && Lamplight.on() && Forge.isLandscapeMode();
+        if (searchFilter.getMainComponent() instanceof FTextField field) {
+            field.setLamplightStyle(lamplightLayout);
+        }
+        if (cbxSortOptions != null) {
+            cbxSortOptions.setLamplightStyle(lamplightLayout);
+            cbxSortOptions.setFont(lamplightLayout ? Lamplight.chipFont() : FSkinFont.get(12));
+            //a chip is as wide as its text, so a new sort order needs a new layout
+            cbxSortOptions.setChangedHandler(lamplightLayout ? e -> revalidate() : null);
+        }
+        revalidate();
+    }
+
+    public boolean isLamplightLayout() {
+        return lamplightLayout;
+    }
+
+    public void setLamplightJoinTop(boolean joinTop) {
+        lamplightJoinTop = joinTop;
+    }
+
+    @Override
+    protected void drawBackground(Graphics g) {
+        if (!lamplightLayout) {
+            return;
+        }
+        float w = getWidth();
+        Lamplight.drawPanel(g, 0, 0, w, lampControlsBottom, !lamplightJoinTop, true);
+        Lamplight.drawPanel(g, 0, lampScrollTop, w, getHeight() - lampScrollTop, true, true);
+    }
 
     private final FComboBox<ItemColumn> cbxSortOptions;
 
@@ -348,8 +414,105 @@ public abstract class ItemManager<T extends InventoryItem> extends FContainer im
         revalidate();
     }
 
+    /**
+     * Lamplight layout: the search field, the colour and type toggles, the sort/group/pile chips and the icon
+     * buttons share one row (two when the screen is too narrow) in a walnut panel; the cards sit in a second panel.
+     */
+    private void doLamplightLayout(float width, float height) {
+        final float pad = ItemFilter.PADDING;
+        final float in = Lamplight.inset();
+        final float fieldHeight = searchFilter.getMainComponent().getHeight();
+        final float rowWidth = width - 2 * in;
+        final float groupGap = 2 * pad;
+
+        List<FLabel> buttons = new ArrayList<>(3);
+        buttons.add(btnView);
+        if (btnSearch.isEnabled())
+            buttons.add(btnSearch);
+        if (btnAdvancedSearchOptions.isEnabled())
+            buttons.add(btnAdvancedSearchOptions);
+        float buttonsWidth = buttons.size() * fieldHeight + (buttons.size() - 1) * pad;
+
+        //toggles, then chips; filters that aren't toggles get a line of their own
+        List<FDisplayObject> toggles = new ArrayList<>();
+        List<Float> toggleWidths = new ArrayList<>();
+        List<FDisplayObject> chips = new ArrayList<>();
+        List<Float> chipWidths = new ArrayList<>();
+        List<ItemFilter<? extends T>> otherFilters = new ArrayList<>();
+        if (!hideFilters) {
+            for (ItemFilter<? extends T> filter : filters.get()) {
+                if (filter instanceof ToggleButtonsFilter) {
+                    toggles.add(filter.getWidget());
+                    toggleWidths.add(filter.getPreferredWidth(rowWidth, fieldHeight));
+                } else {
+                    otherFilters.add(filter);
+                }
+            }
+            if (allowSortChange()) {
+                chips.add(cbxSortOptions);
+                chipWidths.add(cbxSortOptions.getChipWidth());
+            }
+            float optionsWidth = currentView.getCompactOptionsWidth(fieldHeight);
+            if (optionsWidth > 0) {
+                chips.add(currentView.getPnlOptions());
+                chipWidths.add(optionsWidth);
+            }
+        }
+        float togglesWidth = 0;
+        for (Float w : toggleWidths)
+            togglesWidth += w + groupGap;
+        float chipsWidth = 0;
+        for (Float w : chipWidths)
+            chipsWidth += w + groupGap;
+
+        //one row when the search field keeps a useful width; otherwise the chips and buttons move to a second row
+        float y = pad;
+        float minSearchWidth = fieldHeight * 2.6f;
+        boolean oneRow = rowWidth - togglesWidth - chipsWidth - groupGap - buttonsWidth >= minSearchWidth;
+        float searchWidth = rowWidth - togglesWidth - (oneRow ? chipsWidth + groupGap + buttonsWidth : 0);
+        searchFilter.getWidget().setBounds(in, y, searchWidth, fieldHeight);
+        float x = in + searchWidth;
+        for (int i = 0; i < toggles.size(); i++) {
+            x += groupGap;
+            toggles.get(i).setBounds(x, y, toggleWidths.get(i), fieldHeight);
+            x += toggleWidths.get(i);
+        }
+        if (!oneRow) {
+            y += fieldHeight + pad;
+            x = in - groupGap;
+        }
+        for (int i = 0; i < chips.size(); i++) {
+            x += groupGap;
+            chips.get(i).setBounds(x, y, chipWidths.get(i), fieldHeight);
+            x += chipWidths.get(i);
+        }
+        float bx = in + rowWidth - buttonsWidth;
+        for (FLabel button : buttons) {
+            button.setBounds(bx, y, fieldHeight, fieldHeight);
+            bx += fieldHeight + pad;
+        }
+        y += fieldHeight;
+        for (ItemFilter<? extends T> filter : otherFilters) {
+            y += pad;
+            filter.getWidget().setBounds(in, y, rowWidth, fieldHeight);
+            y += fieldHeight;
+        }
+        if (advancedSearchFilter != null && advancedSearchFilter.getWidget().isVisible()) {
+            y += pad;
+            advancedSearchFilter.getWidget().setBounds(in, y, rowWidth, fieldHeight);
+            y += fieldHeight;
+        }
+        lampControlsBottom = y + in;
+        lampScrollTop = lampControlsBottom + groupGap;
+        currentView.getScroller().setBounds(in, lampScrollTop + in, width - 2 * in, Math.max(0, height - lampScrollTop - 2 * in));
+    }
+
     @Override
     public void doLayout(float width, float height) {
+        if (lamplightLayout) {
+            doLamplightLayout(width, height);
+            return;
+        }
         LayoutHelper helper = new LayoutHelper(this, ItemFilter.PADDING, ItemFilter.PADDING);
         float fieldHeight = searchFilter.getMainComponent().getHeight();
         float viewButtonWidth = fieldHeight;
@@ -945,6 +1108,7 @@ public abstract class ItemManager<T extends InventoryItem> extends FContainer im
         int totalCount = isUnfiltered() ? filteredCount : pool.countAll();
 
         searchFilter.setRatio("(" + filteredCount + " / " + totalCount + ")");
+        searchFilter.setFiltered(filteredCount != totalCount);
     }
 
     public boolean isIncrementalSearchActive() {
@@ -1110,12 +1274,72 @@ public abstract class ItemManager<T extends InventoryItem> extends FContainer im
         public abstract void buildMenu(final FDropDownMenu menu, final T item);
     }
 
+    /** Height of a Lamplight context menu button, as a fraction of the normal menu row. */
+    private static final float LAMPLIGHT_ITEM_FACTOR = 0.68f;
+
     private class ContextMenu extends FDropDownMenu {
         @Override
         protected void buildMenu() {
             if(getSelectedItem() == null)
                 return;
             contextMenuBuilder.buildMenu(this, getSelectedItem());
+        }
+
+        @Override
+        protected boolean isLamplight() {
+            return lamplightLayout;
+        }
+
+        /**
+         * Lamplight popover: the items become plain text buttons with no icons, spaced apart, and the removing
+         * items (the ones with the minus icon, like Remove from deck) move to the bottom in red.
+         */
+        @Override
+        protected ScrollBounds updateAndGetPaneSize(float maxWidth, float maxVisibleHeight) {
+            if (!lamplightLayout) {
+                return super.updateAndGetPaneSize(maxWidth, maxVisibleHeight);
+            }
+            clear();
+            items.clear();
+            buildMenu();
+
+            List<FMenuItem> ordered = new ArrayList<>(items.size());
+            List<FMenuItem> danger = new ArrayList<>();
+            for (FMenuItem item : items) {
+                if (!item.isLamplight()) { //a custom item (e.g. the copy count chips) keeps its own look
+                    item.setLamplight(true, LAMPLIGHT_ITEM_FACTOR, true);
+                }
+                item.setAllowForIcon(false);
+                FImage icon = item.getIcon();
+                if (icon == FSkinImage.HDMINUS || icon == FSkinImage.MINUS) {
+                    item.setDanger(true);
+                    danger.add(item);
+                } else {
+                    ordered.add(item);
+                }
+            }
+            ordered.addAll(danger);
+            items.clear();
+            items.addAll(ordered);
+
+            float pad = Lamplight.inset();
+            float gap = ItemFilter.PADDING;
+            float width = 0;
+            for (FMenuItem item : items) {
+                width = Math.max(width, item.getMinWidth());
+            }
+            width = Math.min(width + 2 * pad, maxWidth);
+
+            float y = pad;
+            for (int i = 0; i < items.size(); i++) {
+                FMenuItem item = items.get(i);
+                if (i > 0) {
+                    y += item.isDanger() && !items.get(i - 1).isDanger() ? 3 * gap : gap;
+                }
+                item.setBounds(pad, y, width - 2 * pad, item.getItemHeight());
+                y += item.getItemHeight();
+            }
+            return new ScrollBounds(width, y + pad);
         }
 
         @Override

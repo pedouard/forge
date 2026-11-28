@@ -33,6 +33,7 @@ import forge.item.PaperCard;
 import forge.itemmanager.*;
 import forge.itemmanager.filters.CardColorFilter;
 import forge.itemmanager.filters.CardTypeFilter;
+import forge.itemmanager.filters.ItemFilter;
 import forge.menu.FDropDownMenu;
 import forge.menu.FMenuItem;
 import forge.menu.FPopupMenu;
@@ -58,6 +59,24 @@ public class AdventureDeckEditor extends FDeckEditor {
     public void drawBackground(Graphics g) {
         if (backDrop != null)
             g.drawPix(backDrop, 0, 0, Forge.getScreenWidth(), Forge.getScreenHeight());
+        if (isLamplight()) //dim the scene behind the walnut panels, as in the mockup
+            g.fillRect(Lamplight.C_SHADE, 0, 0, getWidth(), getHeight());
+    }
+
+    /** The Lamplight look (walnut panels, compact controls): Adventure in landscape. */
+    static boolean isLamplight() {
+        return Lamplight.on() && Forge.isLandscapeMode();
+    }
+
+    /** Page background: the old half-transparent theme fill, or nothing in the Lamplight look where panels draw it. */
+    private static void fillPageBackground(Graphics g, float width, float height) {
+        if (!isLamplight())
+            g.fillRect(FSkinColor.get(FSkinColor.Colors.ADV_CLR_THEME).alphaColor(0.5f), 0, 0, width, height);
+    }
+
+    @Override
+    protected boolean useLamplightTabs() {
+        return isLamplight();
     }
 
     protected static class AdventureEditorConfig extends DeckEditorConfig {
@@ -324,7 +343,7 @@ public class AdventureDeckEditor extends FDeckEditor {
 
         @Override
         public void drawBackground(Graphics g) {
-            g.fillRect(FSkinColor.get(FSkinColor.Colors.ADV_CLR_THEME).alphaColor(0.5f), 0, 0, getWidth(), getHeight());
+            fillPageBackground(g, getWidth(), getHeight());
         }
     }
 
@@ -431,7 +450,7 @@ public class AdventureDeckEditor extends FDeckEditor {
 
         @Override
         public void drawBackground(Graphics g) {
-            g.fillRect(FSkinColor.get(FSkinColor.Colors.ADV_CLR_THEME).alphaColor(0.5f), 0, 0, getWidth(), getHeight());
+            fillPageBackground(g, getWidth(), getHeight());
         }
     }
 
@@ -577,7 +596,7 @@ public class AdventureDeckEditor extends FDeckEditor {
 
         @Override
         public void drawBackground(Graphics g) {
-            g.fillRect(FSkinColor.get(FSkinColor.Colors.ADV_CLR_THEME).alphaColor(0.5f), 0, 0, getWidth(), getHeight());
+            fillPageBackground(g, getWidth(), getHeight());
         }
     }
 
@@ -679,7 +698,7 @@ public class AdventureDeckEditor extends FDeckEditor {
 
         @Override
         public void drawBackground(Graphics g) {
-            g.fillRect(FSkinColor.get(FSkinColor.Colors.ADV_CLR_THEME).alphaColor(0.5f), 0, 0, getWidth(), getHeight());
+            fillPageBackground(g, getWidth(), getHeight());
         }
     }
 
@@ -1041,12 +1060,75 @@ public class AdventureDeckEditor extends FDeckEditor {
     private void addCopiesHeader(FDropDownMenu menu, PaperCard card) {
         String name = card.getName();
         int canAdd = getMaxMovable(card, getCatalogPage(), getMainDeckPage(), countCopies(collectionCopies(card)));
+        if (isLamplight()) {
+            int allowed = getNumAllowedInDeck(card);
+            boolean maxed = allowed != Integer.MAX_VALUE && getDeck().countByName(name) >= allowed;
+            menu.addItem(new CopiesChipsItem(countOwned(name), countInSection(DeckSection.Main, name),
+                    countInSection(DeckSection.Sideboard, name), canAdd, maxed));
+            return;
+        }
         String text = Forge.getLocalizer().getMessage("lblCopiesSummary", countOwned(name),
                 countInSection(DeckSection.Main, name), countInSection(DeckSection.Sideboard, name), canAdd);
         FMenuItem header = new FMenuItem(text, FSkinImage.HDLIBRARY, e -> {
         });
         header.setEnabled(false);
         menu.addItem(header);
+    }
+
+    /**
+     * Lamplight header of the card menu: the copy counts as small chips (Owned 3, Deck 3, Side 0), then a gold
+     * Maxed chip when the deck holds as many copies as the format allows, or the copies that can still be added.
+     * Tapping it does nothing and keeps the menu open.
+     */
+    private static class CopiesChipsItem extends FMenuItem {
+        private final List<String> labels = new ArrayList<>();
+        private final List<Lamplight.ChipStyle> styles = new ArrayList<>();
+
+        private CopiesChipsItem(int owned, int inDeck, int inSideboard, int canAdd, boolean maxed) {
+            super("", e -> { });
+            setLamplight(true, 0.6f, false);
+            Localizer localizer = Forge.getLocalizer();
+            add(localizer.getMessage("lblOwned") + " " + owned, Lamplight.ChipStyle.PLAIN);
+            add(localizer.getMessage("lblDeck") + " " + inDeck, Lamplight.ChipStyle.PLAIN);
+            add(DeckSection.Sideboard.getLocalizedShortName() + " " + inSideboard, Lamplight.ChipStyle.PLAIN);
+            if (maxed)
+                add(localizer.getMessage("lblMaxed"), Lamplight.ChipStyle.MAXED);
+            else if (canAdd > 0)
+                add(localizer.getMessage("lblCopiesCanAdd", canAdd), Lamplight.ChipStyle.PLAIN);
+        }
+
+        private void add(String label, Lamplight.ChipStyle style) {
+            labels.add(label);
+            styles.add(style);
+        }
+
+        private float chipHeight() {
+            return Math.round(getItemHeight() * 0.72f);
+        }
+
+        @Override
+        public float getMinWidth() {
+            float h = chipHeight();
+            float width = 0;
+            for (String label : labels)
+                width += Lamplight.chipWidth(label, Lamplight.chipFont(), h) + ItemFilter.PADDING;
+            return width - ItemFilter.PADDING;
+        }
+
+        @Override
+        public boolean tap(float x, float y, int count) {
+            return true;
+        }
+
+        @Override
+        public void draw(Graphics g) {
+            float h = chipHeight();
+            float y = (getHeight() - h) / 2;
+            float x = 0;
+            for (int i = 0; i < labels.size(); i++) {
+                x += Lamplight.drawChip(g, labels.get(i), Lamplight.chipFont(), styles.get(i), x, y, h) + ItemFilter.PADDING;
+            }
+        }
     }
 
     /** Called after this editor moved copies, so the counts are fresh at once. */
@@ -1182,6 +1264,7 @@ public class AdventureDeckEditor extends FDeckEditor {
     @Override
     protected DeckHeader initDeckHeader() {
         this.deckHeader = add(new AdventureDeckHeader());
+        this.deckHeader.editor = this;
         return this.deckHeader;
     }
 
@@ -1438,6 +1521,8 @@ public class AdventureDeckEditor extends FDeckEditor {
                     Forge.getAssets().getTexture(sellIconFile) == null ? FSkinImage.QUEST_COINSTACK : fImageSellIcon
             ).font(FSkinFont.get(16)).insets(new Vector2(Utils.scale(5), 0)).build();
             this.add(lblGold);
+            if (isLamplight()) //deck name in the title gold
+                lblName.setTextColor(FSkinColor.getStandardColor(Lamplight.C_GOLD));
         }
 
         @Override
@@ -1454,10 +1539,98 @@ public class AdventureDeckEditor extends FDeckEditor {
             lblGold.setText(String.valueOf(Current.player().getGold()));
         }
 
+        /** The editor, for the deck summary (colours and card count) of the Lamplight header. */
+        private AdventureDeckEditor editor;
+
+        private float side() {
+            return ItemFilter.PADDING + Lamplight.inset();
+        }
+
+        @Override
+        protected void doLayout(float width, float height) {
+            if (!isLamplight()) {
+                super.doLayout(width, height);
+                return;
+            }
+            //inside the panel: the deck name on the left, gold and buttons on the right
+            float top = ItemFilter.PADDING + Lamplight.line() * 2;
+            float rowHeight = height - top - Lamplight.line();
+            float x = width - side();
+            for (FDisplayObject item : layoutHeaderElements(rowHeight, x - side())) {
+                x -= item.getWidth();
+                item.setPosition(x, top + (rowHeight - item.getHeight()) / 2);
+            }
+            lblName.setBounds(side(), top, x - side(), rowHeight);
+        }
+
+        /** Whether the panel continues into the control panel of the page below (any card list page). */
+        private boolean joinsPageBelow() {
+            return editor != null && editor.getSelectedPage() instanceof DeckEditorPage page && page.usesLamplightLayout();
+        }
+
         @Override
         public void drawBackground(Graphics g) {
+            if (isLamplight()) {
+                float pad = ItemFilter.PADDING;
+                Lamplight.drawPanel(g, pad, pad, getWidth() - 2 * pad, getHeight() - pad, true, !joinsPageBelow());
+                return;
+            }
             g.fillRect(FSkinColor.get(FSkinColor.Colors.ADV_CLR_THEME).alphaColor(0.5f), 0, 0, getWidth(), HEADER_HEIGHT);
         }
+
+        @Override
+        public void drawOverlay(Graphics g) {
+            if (!isLamplight()) {
+                super.drawOverlay(g);
+                return;
+            }
+            drawDeckSummary(g);
+        }
+
+        /** Mana pips for the deck's colours and its card count, right after the deck name ("Black Vise (U)(B) 61 cards"). */
+        private void drawDeckSummary(Graphics g) {
+            if (editor == null || !editor.showsDeckSummary())
+                return;
+            Deck deck = editor.getDeck();
+            if (deck == null)
+                return;
+            String name = lblName.getText();
+            float left = lblName.getLeft() + lblName.getInsets().x + (name.isEmpty() ? 0 : lblName.getFont().getBounds(name).width);
+            float right = lblName.getRight();
+            float h = lblName.getHeight();
+            float cy = lblName.getTop() + h / 2;
+            float r = Math.round(h * 0.17f);
+            float x = left + r * 2.5f;
+            g.startClip(lblName.getLeft(), lblName.getTop(), Math.max(0, right - lblName.getLeft()), h);
+            byte colors = MagicColor.COLORLESS;
+            int count = 0;
+            for (DeckSection section : new DeckSection[]{DeckSection.Main, DeckSection.Commander}) {
+                CardPool pool = deck.get(section);
+                if (pool == null)
+                    continue;
+                for (Map.Entry<PaperCard, Integer> entry : pool) {
+                    colors |= entry.getKey().getRules().getColor().getColor();
+                    count += entry.getValue();
+                }
+            }
+            if (count > 0) {
+                for (char letter : Lamplight.pipLetters(ColorSet.fromMask(colors)).toCharArray()) {
+                    Lamplight.drawPip(g, letter, x + r, cy, r, true, false);
+                    x += r * 2 + r * 0.4f;
+                }
+                x += r;
+            }
+            String cards = count + " " + Forge.getLocalizer().getMessage("lblCards").toLowerCase();
+            g.drawText(cards, SUMMARY_FONT, Lamplight.C_INK_DIM, x, lblName.getTop(), Math.max(0, right - x), h, false, Align.left, true);
+            g.endClip();
+        }
+    }
+
+    private static final FSkinFont SUMMARY_FONT = FSkinFont.get(11);
+
+    /** Whether the header shows the deck's colours and card count: not for the shop or a deck preview. */
+    private boolean showsDeckSummary() {
+        return !(getEditorConfig() instanceof ShopConfig) && !(getEditorConfig() instanceof DeckPreviewConfig);
     }
 
 
@@ -1468,7 +1641,7 @@ public class AdventureDeckEditor extends FDeckEditor {
 
         @Override
         public void drawBackground(Graphics g) {
-            g.fillRect(FSkinColor.get(FSkinColor.Colors.ADV_CLR_THEME).alphaColor(0.5f), 0, 0, getWidth(), getHeight());
+            fillPageBackground(g, getWidth(), getHeight());
         }
     }
 
@@ -1480,7 +1653,7 @@ public class AdventureDeckEditor extends FDeckEditor {
 
         @Override
         public void drawBackground(Graphics g) {
-            g.fillRect(FSkinColor.get(FSkinColor.Colors.ADV_CLR_THEME).alphaColor(0.5f), 0, 0, getWidth(), getHeight());
+            fillPageBackground(g, getWidth(), getHeight());
         }
 
         @Override

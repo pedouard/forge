@@ -16,6 +16,7 @@ import forge.toolbox.FDisplayObject;
 import forge.toolbox.FEvent.FEventHandler;
 import forge.toolbox.FLabel;
 import forge.toolbox.FScrollPane;
+import forge.toolbox.Lamplight;
 import forge.util.Utils;
 
 import java.util.ArrayList;
@@ -114,6 +115,14 @@ public class TabPageScreen<T extends TabPageScreen<T>> extends FScreen {
         return Forge.getCurrentScreen() == this;
     }
 
+    /**
+     * Whether the landscape tab column uses the Lamplight look: walnut panel, compact text tabs with their counts,
+     * a gold edge on the selected tab and a gold Done button. Off by default; the Adventure deck editor opts in.
+     */
+    protected boolean useLamplightTabs() {
+        return false;
+    }
+
     protected boolean showCompactTabs() {
         return COMPACT_TABS || getHeader() != tabHeader; //always show compact tabs if not in primary header
     }
@@ -150,6 +159,11 @@ public class TabPageScreen<T extends TabPageScreen<T>> extends FScreen {
         private static final float COMPACT_HEIGHT = Math.round(Utils.AVG_FINGER_HEIGHT * 0.8f);
         private static final float BACK_BUTTON_WIDTH = Math.round(HEIGHT / 2);
         private static final FSkinColor SEPARATOR_COLOR = getBackColor().stepColor(-40);
+        private static final float LAMP_TAB_HEIGHT = Math.round(Utils.AVG_FINGER_HEIGHT * 0.62f);
+        private static final float LAMP_DONE_HEIGHT = Math.round(Utils.AVG_FINGER_HEIGHT * 0.68f);
+        private static final float LAMP_GAP = Utils.scale(3);
+        private static final FSkinFont LAMP_DONE_FONT = FSkinFont.get(14);
+        private static final FSkinFont LAMP_KEY_FONT = FSkinFont.get(9);
 
         private final List<TabPage<T>> tabPages = new ArrayList<>();
         public final FLabel btnBack;
@@ -169,6 +183,17 @@ public class TabPageScreen<T extends TabPageScreen<T>> extends FScreen {
                     }
                 }
 
+                if (isLamplight()) {
+                    //compact text tabs with a small gap between them
+                    float y = 0;
+                    for (FDisplayObject child : getChildren()) {
+                        if (child.isVisible()) {
+                            child.setBounds(0, y, visibleWidth, LAMP_TAB_HEIGHT);
+                            y += LAMP_TAB_HEIGHT + LAMP_GAP;
+                        }
+                    }
+                    return new ScrollBounds(visibleWidth, Math.max(0, y - LAMP_GAP));
+                }
                 if (Forge.isLandscapeMode() && !alwaysRenderHorizontal) {
                     //render vertically in Landscape mode
                     float y = 0;
@@ -243,13 +268,49 @@ public class TabPageScreen<T extends TabPageScreen<T>> extends FScreen {
             return tabPages.get(0).parentScreen.showCompactTabs() ? COMPACT_HEIGHT : HEIGHT;
         }
 
+        /** Lamplight tab column: only for screens that opt in, in landscape. */
+        private boolean isLamplight() {
+            if (alwaysRenderHorizontal || !Forge.isLandscapeMode() || tabPages.isEmpty()) {
+                return false;
+            }
+            TabPageScreen<T> screen = tabPages.get(0).parentScreen;
+            return screen != null && screen.useLamplightTabs();
+        }
+
         @Override
         public void drawBackground(Graphics g) {
+            if (isLamplight()) {
+                float pad = LAMP_GAP;
+                Lamplight.drawPanel(g, pad, pad, getWidth() - 2 * pad, getHeight() - 2 * pad);
+                if (btnBack != null && btnBack.isVisible()) { //the Done button face, under its label
+                    Lamplight.drawPrimaryButton(g, btnBack.getLeft(), btnBack.getTop(), btnBack.getWidth(), btnBack.getHeight(), btnBack.isPressed(), btnBack.isHovered());
+                }
+                return;
+            }
             g.fillRect(Forge.isMobileAdventureMode ? FSkinColor.get(Colors.ADV_CLR_THEME).alphaColor(0.7f) : getBackColor(), 0, 0, getWidth(), getHeight());
         }
 
         @Override
         public void drawOverlay(Graphics g) {
+            if (isLamplight()) {
+                if (btnBack != null && btnBack.isVisible()) {
+                    //"Done" and an ESC hint (ESC closes the editor too), centred together on the gold face
+                    String done = Forge.getLocalizer().getMessage("lblDone");
+                    float keyHeight = btnBack.getHeight() * 0.42f;
+                    float keyWidth = Lamplight.keyHintWidth("ESC", LAMP_KEY_FONT, keyHeight);
+                    float textWidth = LAMP_DONE_FONT.getBounds(done).width;
+                    float gap = keyHeight * 0.5f;
+                    boolean showKey = textWidth + gap + keyWidth < btnBack.getWidth() - 2 * Lamplight.inset();
+                    float groupWidth = textWidth + (showKey ? gap + keyWidth : 0);
+                    float x = btnBack.getLeft() + (btnBack.getWidth() - groupWidth) / 2;
+                    float dy = btnBack.isPressed() ? Utils.scale(1) : 0;
+                    g.drawText(done, LAMP_DONE_FONT, Lamplight.C_GOLD_INK, x, btnBack.getTop() + dy, textWidth + 1, btnBack.getHeight(), false, Align.left, true);
+                    if (showKey) {
+                        Lamplight.drawKeyHint(g, "ESC", LAMP_KEY_FONT, x + textWidth + gap, btnBack.getTop() + dy + (btnBack.getHeight() - keyHeight) / 2, keyHeight);
+                    }
+                }
+                return;
+            }
             if (Forge.isLandscapeMode()) {
                 //in landscape mode, draw left border for header
                 g.drawLine(LINE_THICKNESS, getLineColor(), 0, 0, 0, getHeight());
@@ -275,6 +336,20 @@ public class TabPageScreen<T extends TabPageScreen<T>> extends FScreen {
 
         @Override
         protected void doLayout(float width, float height) {
+            if (isLamplight()) {
+                //inside the panel: tabs from the top, the gold Done button at the bottom
+                float edge = LAMP_GAP + Lamplight.inset();
+                float innerWidth = width - 2 * edge;
+                float bottom = height - edge;
+                if (btnBack != null) {
+                    btnBack.setIcon(null); //face, label and ESC hint are drawn by this header
+                    btnBack.setText("");
+                    btnBack.setBounds(edge, bottom - LAMP_DONE_HEIGHT, innerWidth, LAMP_DONE_HEIGHT);
+                    bottom -= LAMP_DONE_HEIGHT + LAMP_GAP * 2;
+                }
+                scroller.setBounds(edge, edge, innerWidth, Math.max(0, bottom - edge));
+                return;
+            }
             float x = 0;
             if (btnBack != null) {
                 if (Forge.isLandscapeMode()) { //show back button at bottom for landscape mode
@@ -295,7 +370,7 @@ public class TabPageScreen<T extends TabPageScreen<T>> extends FScreen {
 
         @Override
         public float doLandscapeLayout(float screenWidth, float screenHeight) {
-            float width = HEIGHT * 1.25f;
+            float width = HEIGHT * (isLamplight() ? 1.7f : 1.25f); //Lamplight tabs carry text and a count
             setBounds(screenWidth - width, 0, width, screenHeight);
             return width;
         }
@@ -313,6 +388,8 @@ public class TabPageScreen<T extends TabPageScreen<T>> extends FScreen {
             return FSkinColor.get(Colors.CLR_TEXT);
         }
         private static final FSkinFont TAB_FONT = FSkinFont.get(12);
+        private static final FSkinFont LAMP_TAB_FONT = FSkinFont.get(13);
+        private static final FSkinFont LAMP_COUNT_FONT = FSkinFont.get(11);
 
         protected T parentScreen;
         protected String caption;
@@ -408,8 +485,41 @@ public class TabPageScreen<T extends TabPageScreen<T>> extends FScreen {
                 }
             }
 
+            /** Lamplight tab: a walnut button with the caption left and its count right; the selected one gets a gold edge. */
+            private void drawLamplight(Graphics g) {
+                float w = getWidth();
+                float h = getHeight();
+                boolean selected = parentScreen.getSelectedPage() == TabPage.this;
+                Lamplight.drawButton(g, 0, 0, w, h, false, isHovered());
+                if (selected) {
+                    g.fillRect(Lamplight.C_GOLD, 0, 0, Math.max(2f, Utils.scale(2)), h);
+                }
+                String name = caption;
+                String count = null;
+                int open = caption.lastIndexOf(" (");
+                if (open > 0 && caption.endsWith(")")) { //"Main (61)" -> "Main", "61"
+                    name = caption.substring(0, open);
+                    count = caption.substring(open + 2, caption.length() - 1);
+                }
+                float padding = h * 0.3f;
+                float countWidth = count == null ? 0 : LAMP_COUNT_FONT.getBounds(count).width + padding;
+                float nameWidth = w - 2 * padding - countWidth;
+                FSkinFont font = LAMP_TAB_FONT;
+                while (font.getBounds(name).width > nameWidth && font.canShrink()) {
+                    font = font.shrink();
+                }
+                g.drawText(name, font, selected ? Lamplight.C_GOLD : Lamplight.C_INK, padding, 0, nameWidth, h, false, Align.left, true);
+                if (count != null) {
+                    g.drawText(count, LAMP_COUNT_FONT, Lamplight.C_INK_DIM, w - padding - countWidth, 0, countWidth, h, false, Align.right, true);
+                }
+            }
+
             @Override
             public void draw(Graphics g) {
+                if (parentScreen.tabHeader.isLamplight()) {
+                    drawLamplight(g);
+                    return;
+                }
                 boolean isLandscapeMode = Forge.isLandscapeMode();
 
                 float w = getWidth();

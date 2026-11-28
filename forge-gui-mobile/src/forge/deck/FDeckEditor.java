@@ -1281,6 +1281,11 @@ public class FDeckEditor extends TabPageScreen<FDeckEditor> {
         public void buildDeckMenu(FPopupMenu menu) {
         }
 
+        /** Whether this page shows the compact Lamplight control panel right below the deck header. */
+        public boolean usesLamplightLayout() {
+            return false;
+        }
+
         @Override
         protected void onAdd() {
             super.onAdd();
@@ -1321,7 +1326,25 @@ public class FDeckEditor extends TabPageScreen<FDeckEditor> {
 
         @Override
         protected void doLayout(float width, float height) {
+            if (isLamplight()) { //inside a walnut panel below the deck header
+                float pad = ItemFilter.PADDING;
+                float in = Lamplight.inset();
+                statsView.setBounds(pad + in, pad + in, width - 2 * (pad + in), height - 2 * (pad + in));
+                return;
+            }
             statsView.setBounds(0, 0, width, height);
+        }
+
+        private static boolean isLamplight() {
+            return Lamplight.on() && Forge.isLandscapeMode();
+        }
+
+        @Override
+        protected void drawBackground(Graphics g) {
+            if (isLamplight()) {
+                float pad = ItemFilter.PADDING;
+                Lamplight.drawPanel(g, pad, pad, getWidth() - 2 * pad, getHeight() - 2 * pad);
+            }
         }
     }
 
@@ -1333,6 +1356,12 @@ public class FDeckEditor extends TabPageScreen<FDeckEditor> {
             super(caption, icon);
             this.config = config;
             this.cardManager = add(cardManager);
+            this.cardManager.setLamplightLayout(Lamplight.on()); //compact walnut layout in Adventure (landscape only)
+        }
+
+        @Override
+        public boolean usesLamplightLayout() {
+            return cardManager.isLamplightLayout();
         }
 
         protected void initialize() {
@@ -1821,7 +1850,10 @@ public class FDeckEditor extends TabPageScreen<FDeckEditor> {
                 x = ItemFilter.PADDING;
                 width -= 2 * x;
             }
-            cardManager.setBounds(x, 0, width, height);
+            //the Lamplight control panel continues the deck header panel right above it
+            cardManager.setLamplightJoinTop(parentScreen != null && parentScreen.deckHeader != null && parentScreen.deckHeader.isVisible());
+            float bottom = cardManager.isLamplightLayout() ? ItemFilter.PADDING : 0;
+            cardManager.setBounds(x, 0, width, height - bottom);
         }
     }
 

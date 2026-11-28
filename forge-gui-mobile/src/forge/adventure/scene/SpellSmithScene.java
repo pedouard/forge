@@ -3,34 +3,43 @@ package forge.adventure.scene;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
-import com.badlogic.gdx.scenes.scene2d.ui.SelectBox;
-import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.Array;
 import com.github.tommyettinger.textra.TextraButton;
 import com.github.tommyettinger.textra.TextraLabel;
 import forge.Forge;
-import forge.StaticData;
-import forge.adventure.data.ConfigData;
-import forge.adventure.data.RewardData;
-import forge.adventure.util.*;
-import forge.card.CardEdition;
+import forge.adventure.player.AdventurePlayer;
+import forge.adventure.stage.GameHUD;
+import forge.adventure.util.CanonicalPrintings;
+import forge.adventure.util.CardUtil;
+import forge.adventure.util.Controls;
+import forge.adventure.util.Current;
+import forge.adventure.util.Reward;
+import forge.adventure.util.RewardActor;
 import forge.card.ColorSet;
-import forge.card.CardEdition.EditionEntry;
-import forge.card.CardRarity;
 import forge.item.PaperCard;
-import forge.model.FModel;
-import forge.util.IterableUtil;
-import forge.util.MyRandom;
-import forge.util.StreamUtil;
 
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
-import java.util.function.Predicate;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
-
+/**
+ * Card Duplicator (custom; replaces the Spell Smith at the same town building).
+ * Lists the cards the player owns fewer copies of than their copy limit and sells one more copy of the selected card
+ * for gold: 5 times the card's value, adjusted by the player's gold modifier.
+ * The class keeps its old name so every way of reaching the Spell Smith now opens the duplicator.
+ */
 public class SpellSmithScene extends UIScene {
 
     private static SpellSmithScene object;
@@ -41,491 +50,354 @@ public class SpellSmithScene extends UIScene {
         return object;
     }
 
-    private List<PaperCard> cardPool = new ArrayList<>();
-    private TextraLabel playerGold, playerShards, poolSize;
-    private final TextraButton pullUsingGold, pullUsingShards, acceptReward, declineReward, exitSmith, reset;
+    /** Price of one copy, as a multiple of the card's value. */
+    public static final int PRICE_FACTOR = 5;
+
+    private static final Color SELECTED_ROW = new Color(1f, 0.8f, 0.35f, 1f);
+    private static final String[] COLOR_BUTTONS = {"BWhite", "BBlue", "BBlack", "BRed", "BGreen", "BColorless"};
+
+    private enum SortMode { NAME, PRICE }
+
+    /** One card name the player can duplicate. */
+    private static final class Entry {
+        final PaperCard card;
+        final String name;
+        final String searchName;
+        final int limit;
+        final int price;
+        int owned;
+        TextraButton row;
+        TextraLabel ownedLabel;
+
+        Entry(PaperCard card, int owned, int limit, int price) {
+            this.card = card;
+            this.name = card.getName();
+            this.searchName = name.toLowerCase(Locale.ROOT);
+            this.owned = owned;
+            this.limit = limit;
+            this.price = price;
+        }
+    }
+
+    private final TextraButton duplicateButton, sortButton;
+    private final TextField searchField;
+    private final ScrollPane listScroll;
+    private final Table listTable = new Table();
     private final ScrollPane rewardDummy;
+    private final TextraLabel selectedName, selectedOwned, status;
+    private final Map<String, TextraButton> colorButtons = new LinkedHashMap<>();
+    private final Set<String> colorFilter = new HashSet<>();
+    private final List<Entry> entries = new ArrayList<>();
+    private final Array<Selectable> rowSelectables = new Array<>();
+
     private RewardActor rewardActor;
-    SelectBox<CardEdition> editionList;
-    //Button containers.
-    final private HashMap<String, TextraButton> rarityButtons = new HashMap<>();
-    final private HashMap<String, TextraButton> costButtons = new HashMap<>();
-    final private HashMap<String, TextraButton> colorButtons = new HashMap<>();
+    private Entry selected;
+    private SortMode sortMode = SortMode.NAME;
+    private String lastQuery = "";
+    private boolean justDuplicated;
 
-    //Filter variables.
-    private String edition = "";
-    private String rarity = "";
-    private int cost_low = -1;
-    private int cost_high = 9999;
-    //Other
-    private final float basePrice = 125f;
-    private int currentPrice = 0;
-    private int lockedPrice = 0;
-
-    private int currentShardPrice = 0;
-    private int lockedShardPrice = 0;
-
-    private List<CardEdition> editions = null;
-    private Iterable<PaperCard> editionsPool = null;
-    private Reward currentReward = null;
-    private boolean paidInShards = false;
+    private static String msg(String key, String fallback) {
+        return Forge.getLocalizer().getMessageorUseDefault(key, fallback);
+    }
 
     private SpellSmithScene() {
         super(Forge.isLandscapeMode() ? "ui/spellsmith.json" : "ui/spellsmith_portrait.json");
 
-        editionList = ui.findActor("BSelectPlane");
-        reset = ui.findActor("BReset");
+        Controls.newAccountingLabel(ui.findActor("playerGold"), false);
+        TextraLabel title = ui.findActor("title");
+        if (title != null) {
+            float center = title.getX() + title.getWidth() / 2f;
+            title.setText("[%110]" + msg("lblCardDuplicator", "Card Duplicator"));
+            title.setX(center - title.getWidth() / 2f);
+        }
+
+        searchField = ui.findActor("search");
+        searchField.setMessageText(msg("lblDuplicatorSearch", "Search by name..."));
+
+        sortButton = ui.findActor("sort");
+        ui.onButtonPress("sort", () -> {
+            sortMode = sortMode == SortMode.NAME ? SortMode.PRICE : SortMode.NAME;
+            updateSortButton();
+            sortEntries();
+            refreshList();
+        });
+
+        for (String id : COLOR_BUTTONS) {
+            TextraButton button = ui.findActor(id);
+            if (button == null)
+                continue;
+            colorButtons.put(id, button);
+            ui.onButtonPress(id, () -> {
+                if (!colorFilter.remove(id))
+                    colorFilter.add(id);
+                button.setColor(colorFilter.contains(id) ? Color.RED : Color.WHITE);
+                refreshList();
+            });
+        }
+
+        listScroll = ui.findActor("cardList");
+        listTable.top().left();
+        listScroll.setActor(listTable);
+        listScroll.setScrollingDisabled(true, false);
+        listScroll.setFadeScrollBars(false);
+        listScroll.setOverscroll(false, false);
+
+        // the backdrop is a scroll pane too: keep it from taking the mouse wheel away from the list
+        Actor detailPanel = ui.findActor("detailPanel");
+        if (detailPanel != null)
+            detailPanel.setTouchable(Touchable.disabled);
+
         rewardDummy = ui.findActor("RewardDummy");
         rewardDummy.setVisible(false);
+        selectedName = ui.findActor("selectedName");
+        selectedOwned = ui.findActor("selectedOwned");
+        status = ui.findActor("status");
 
-        pullUsingGold = ui.findActor("pullUsingGold");
-        pullUsingGold.setDisabled(true);
-        pullUsingShards = ui.findActor("pullUsingShards");
-        pullUsingShards.setDisabled(true);
-
-        exitSmith = ui.findActor("done");
-
-        acceptReward = ui.findActor("accept");
-        acceptReward.setVisible(false);
-        declineReward = ui.findActor("decline");
-        declineReward.setVisible(false);
-
-        playerGold = Controls.newAccountingLabel(ui.findActor("playerGold"), false);
-        playerShards = Controls.newAccountingLabel(ui.findActor("playerShards"), true);
-        poolSize = ui.findActor("poolSize");
-        for (String i : new String[]{"BBlack", "BBlue", "BGreen", "BRed", "BWhite", "BColorless"}) {
-            TextraButton button = ui.findActor(i);
-            if (button != null) {
-                colorButtons.put(i, button);
-                button.addListener(new ClickListener() {
-                    @Override
-                    public void clicked(InputEvent event, float x, float y) {
-                        if (button.isDisabled()) { return; }
-                        selectColor(i);
-                        filterResults();
-                    }
-                });
-            }
-        }
-        for (String i : new String[]{"BCommon", "BUncommon", "BRare", "BMythic"}) {
-            TextraButton button = ui.findActor(i);
-            if (button != null) {
-                rarityButtons.put(i, button);
-                button.addListener(new ClickListener() {
-                    @Override
-                    public void clicked(InputEvent event, float x, float y) {
-                        if (button.isDisabled()) { return; }
-
-                        if (selectRarity(i)) button.setColor(Color.RED);
-                        filterResults();
-                    }
-                });
-            }
-        }
-        for (String i : new String[]{"B02", "B35", "B68", "B9X"}) {
-            TextraButton button = ui.findActor(i);
-            if (button != null) {
-                costButtons.put(i, button);
-                button.addListener(new ClickListener() {
-                    @Override
-                    public void clicked(InputEvent event, float x, float y) {
-                        if (button.isDisabled()) { return; }
-
-                        if (selectCost(i)) button.setColor(Color.RED);
-                        filterResults();
-                    }
-                });
-            }
-        }
-
-        ui.onButtonPress("accept", SpellSmithScene.this::acceptSmithing);
-        ui.onButtonPress("decline", SpellSmithScene.this::declineSmithing);
-        ui.onButtonPress("done", SpellSmithScene.this::done);
-        ui.onButtonPress("pullUsingGold", () -> SpellSmithScene.this.pullCard(false));
-        ui.onButtonPress("pullUsingShards", () -> SpellSmithScene.this.pullCard(true));
-        ui.onButtonPress("BReset", () -> {
-            if (reset.isDisabled()) { return; }
-            reset();
-            filterResults();
-        });
+        duplicateButton = ui.findActor("duplicate");
+        ui.onButtonPress("duplicate", this::duplicate);
+        ui.onButtonPress("done", this::done);
     }
 
-    private void reset() {
-        edition = "";
-        cost_low = -1;
-        cost_high = 9999;
-        rarity = "";
-        currentPrice = (int) basePrice;
-        lockedPrice = currentPrice;
-        lockedShardPrice = currentShardPrice;
-        for (Map.Entry<String, TextraButton> B : colorButtons.entrySet()) B.getValue().setColor(Color.WHITE);
-        for (Map.Entry<String, TextraButton> B : costButtons.entrySet()) B.getValue().setColor(Color.WHITE);
-        for (Map.Entry<String, TextraButton> B : rarityButtons.entrySet()) B.getValue().setColor(Color.WHITE);
-        editionList.setColor(Color.WHITE);
-        editionList.setUserObject(edition);
-    }
-
-    public void loadEditions() {
-        // the editions follow the card pool, which is rebuilt when the settings change
-        if (editions != null && editionsPool == RewardData.getAllCards())
-            return;
-        editionsPool = RewardData.getAllCards();
-        editions = StaticData.instance().getSortedEditions().stream().filter(input -> {
-            if (input == null)
-                return false;
-            if (CardEdition.Type.REPRINT_SET_TYPES.contains(input.getType()))
-                return false;
-            if (input.getDate() != null) {
-                Instant now = Instant.now(); //this should filter upcoming sets from release date + 1 day..
-                if (input.getDate().after(Date.from(now.minus(1, ChronoUnit.DAYS))))
-                    return false;
-            }
-            String code = input.getCode();
-            Predicate<PaperCard> test = i -> i.getEdition().equals(code);
-            if (!IterableUtil.any(RewardData.getAllCards(), test))
-                return false;
-            ConfigData configData = Config.instance().getConfigData();
-            if (configData.allowedEditions != null)
-                return Arrays.asList(configData.allowedEditions).contains(code);
-            return (!Arrays.asList(configData.restrictedEditions).contains(code));
-        }).sorted(Comparator.comparing(CardEdition::getName)).collect(Collectors.toList());
-    }
-
-    public boolean done() {
-        if (currentReward != null) {
-            acceptSmithing();
-        }
-
-        if (rewardActor != null) rewardActor.remove();
-        cardPool.clear(); //Get rid of cardPool, filtering is fast enough to justify keeping it cached.
+    public void done() {
+        GameHUD.getInstance().getTouchpad().setVisible(false);
+        clearPreview();
         Forge.switchToLast();
-        return true;
-    }
-
-    private boolean selectRarity(String what) {
-        for (Map.Entry<String, TextraButton> B : rarityButtons.entrySet())
-            B.getValue().setColor(Color.WHITE);
-        switch (what) {
-            case "BCommon":
-                if (rarity.equals("C")) {
-                    rarity = "";
-                    return false;
-                }
-                rarity = "C";
-                break;
-            case "BUncommon":
-                if (rarity.equals("U")) {
-                    rarity = "";
-                    return false;
-                }
-                rarity = "U";
-                break;
-            case "BRare":
-                if (rarity.equals("R")) {
-                    rarity = "";
-                    return false;
-                }
-                rarity = "R";
-                break;
-            case "BMythic":
-                if (rarity.equals("M")) {
-                    rarity = "";
-                    return false;
-                }
-                rarity = "M";
-                break;
-            default:
-                rarity = "";
-                break;
-        }
-        return true;
-    }
-
-    private void selectColor(String what) {
-        TextraButton B = colorButtons.get(what);
-        switch (what) {
-            case "BColorless":
-                if (B.getColor().equals(Color.RED)) B.setColor(Color.WHITE);
-                else {
-                    for (Map.Entry<String, TextraButton> BT : colorButtons.entrySet())
-                        BT.getValue().setColor(Color.WHITE);
-                    B.setColor(Color.RED);
-                }
-                break;
-            case "BBlack":
-            case "BBlue":
-            case "BGreen":
-            case "BRed":
-            case "BWhite":
-                if (B.getColor().equals(Color.RED)) B.setColor(Color.WHITE);
-                else B.setColor(Color.RED);
-                break;
-
-        }
-    }
-
-    private boolean selectCost(String what) {
-        for (Map.Entry<String, TextraButton> B : costButtons.entrySet())
-            B.getValue().setColor(Color.WHITE);
-        switch (what) {
-            case "B02":
-                if (cost_low == 0 && cost_high == 2) {
-                    cost_low = -1;
-                    cost_high = 9999;
-                    return false;
-                }
-                cost_low = 0;
-                cost_high = 2;
-                break;
-            case "B35":
-                if (cost_low == 3 && cost_high == 5) {
-                    cost_low = -1;
-                    cost_high = 9999;
-                    return false;
-                }
-                cost_low = 3;
-                cost_high = 5;
-                break;
-            case "B68":
-                if (cost_low == 6 && cost_high == 8) {
-                    cost_low = -1;
-                    cost_high = 9999;
-                    return false;
-                }
-                cost_low = 6;
-                cost_high = 8;
-                break;
-            case "B9X":
-                if (cost_low == 9 && cost_high == 9999) {
-                    cost_low = -1;
-                    cost_high = 9999;
-                    return false;
-                }
-                cost_low = 9;
-                cost_high = 9999;
-                break;
-            default:
-                cost_low = -1;
-                break;
-        }
-        return true;
     }
 
     @Override
     public void enter() {
-        reset();
-        loadEditions(); //just to be safe since it's preloaded, if somehow edition is null, then reload it
-        editionList.clearListeners();
-        editionList.clearItems();
-        editionList.setItems(editions.toArray(new CardEdition[0]));
-        editionList.addListener(new ChangeListener() {
-            @Override
-            public void changed(ChangeEvent event, Actor actor) {
-                CardEdition E = editionList.getSelected();
-                edition = E.getCode();
-                editionList.setColor(Color.RED);
-                filterResults();
-            }
-        });
-        editionList.addListener(new ClickListener() {
+        selected = null;
+        justDuplicated = false;
+        searchField.setText("");
+        lastQuery = "";
+        clearPreview();
+        updateSortButton();
+        buildEntries();
+        refreshList();
+        refreshDetail();
+        super.enter();
+        stage.setScrollFocus(listScroll);
+        listScroll.setScrollY(0);
+    }
+
+    @Override
+    public void act(float delta) {
+        super.act(delta);
+        // follows the search box whichever way its text changed (typing, or the on-screen keyboard for gamepads)
+        String query = searchField.getText() == null ? "" : searchField.getText().trim().toLowerCase(Locale.ROOT);
+        if (!query.equals(lastQuery)) {
+            lastQuery = query;
+            refreshList();
+        }
+    }
+
+    /** Price in gold of one more copy of the card. */
+    public static int duplicatePrice(PaperCard card) {
+        return Math.round(PRICE_FACTOR * CardUtil.getCardPrice(card) * Current.player().goldModifier());
+    }
+
+    /** Collects one entry per card name the player can still use more copies of. */
+    private void buildEntries() {
+        entries.clear();
+        AdventurePlayer player = Current.player();
+        Map<String, PaperCard> byName = new HashMap<>();
+        for (Map.Entry<PaperCard, Integer> owned : player.getCards()) {
+            PaperCard card = owned.getKey();
+            if (card == null || card.getRules() == null || card.getRules().isUnsupported())
+                continue;
+            if (card.hasNoSellValue())
+                continue; // copies from events/starter decks have no value to price a copy on
+            PaperCard known = byName.get(card.getName());
+            if (known == null || (known.isFoil() && !card.isFoil()))
+                byName.put(card.getName(), card);
+        }
+        for (PaperCard card : byName.values()) {
+            String name = card.getName();
+            if (player.isAutoSellName(name))
+                continue;
+            int limit = AdventurePlayer.getCopyLimit(card);
+            if (limit == Integer.MAX_VALUE)
+                continue; // basic lands and "any number" cards: nothing to duplicate
+            int owned = player.countOwnedByName(name);
+            if (owned >= limit)
+                continue;
+            PaperCard copy = CanonicalPrintings.canonical(card.isFoil() ? card.getUnFoiled() : card);
+            if (CardUtil.getCardPrice(copy) <= 0)
+                continue;
+            entries.add(new Entry(copy, owned, limit, duplicatePrice(copy)));
+        }
+        sortEntries();
+        for (Entry entry : entries)
+            createRow(entry);
+    }
+
+    private void sortEntries() {
+        Comparator<Entry> byName = Comparator.comparing(e -> e.name, String.CASE_INSENSITIVE_ORDER);
+        if (sortMode == SortMode.PRICE)
+            entries.sort(Comparator.comparingInt((Entry e) -> e.price).reversed().thenComparing(byName));
+        else
+            entries.sort(byName);
+    }
+
+    private void updateSortButton() {
+        String label = sortMode == SortMode.NAME ? msg("lblName", "Name") : msg("lblPrice", "Price");
+        sortButton.setText("[%80]" + msg("lblSort", "Sort") + ": " + label);
+    }
+
+    private void createRow(Entry entry) {
+        TextraButton row = Controls.newTextButton("[%85]" + entry.name);
+        row.getTextraLabel().setAlignment(Align.left);
+        row.getCell(row.getTextraLabel()).expandX().fillX().left().padLeft(4);
+        entry.ownedLabel = Controls.newTextraLabel("");
+        updateRowOwned(entry);
+        row.add(entry.ownedLabel).width(40).padRight(4);
+        TextraLabel price = Controls.newTextraLabel("[%80][+goldcoin] " + entry.price);
+        price.setAlignment(Align.right);
+        row.add(price).width(60).padRight(6);
+        row.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
-                if (editionList.isDisabled()) {
-                    return;
-                }
-
-                editionList.showScrollPane();
+                select(entry);
             }
         });
-        editionList.setColor(Color.WHITE);
-        filterResults();
-        super.enter();
+        entry.row = row;
     }
 
+    private void updateRowOwned(Entry entry) {
+        entry.ownedLabel.setText("[%80]" + entry.owned + "/" + entry.limit);
+    }
 
-    public void filterResults() {
-        Iterable<PaperCard> P = RewardData.getAllCards();
-        float totalCost = basePrice * Current.player().goldModifier();
-        final List<String> colorFilter = new ArrayList<>();
-        for (Map.Entry<String, TextraButton> B : colorButtons.entrySet())
-            switch (B.getKey()) {
-                case "BColorless":
-                    if (B.getValue().getColor().equals(Color.RED)) colorFilter.add("Colorless");
-                    continue;
-                case "BBlack":
-                    if (B.getValue().getColor().equals(Color.RED)) colorFilter.add("Black");
-                    break;
-                case "BBlue":
-                    if (B.getValue().getColor().equals(Color.RED)) colorFilter.add("Blue");
-                    break;
-                case "BGreen":
-                    if (B.getValue().getColor().equals(Color.RED)) colorFilter.add("Green");
-                    break;
-                case "BRed":
-                    if (B.getValue().getColor().equals(Color.RED)) colorFilter.add("Red");
-                    break;
-                case "BWhite":
-                    if (B.getValue().getColor().equals(Color.RED)) colorFilter.add("White");
-                    break;
-            }
-        P = StreamUtil.stream(P).filter(input -> {
-            //L|Basic Land, C|Common, U|Uncommon, R|Rare, M|Mythic Rare, S|Special, N|None
-            if (input == null) return false;
-            final CardEdition cardEdition = FModel.getMagicDb().getEditions().get(edition);
-
-            // Use the rarity of the card from the filtered set.
-            CardRarity inputRarity = input.getRarity();
-            if (cardEdition != null)  {
-                List<EditionEntry> cardsInSet = cardEdition.getCardInSet(input.getName());
-            	if (cardsInSet.size() == 0) return false;
-            	inputRarity = cardsInSet.get(0).rarity();
-            }
-            if (!rarity.isEmpty()) if (!inputRarity.toString().equals(rarity)) return false;
-            if (colorFilter.size() > 0)
-                if (input.getRules().getColor() != ColorSet.fromNames(colorFilter)) return false;
-            if (cost_low > -1) {
-                if (!(input.getRules().getManaCost().getCMC() >= cost_low && input.getRules().getManaCost().getCMC() <= cost_high))
-                    return false;
-            }
+    private boolean matchesFilters(Entry entry) {
+        if (!lastQuery.isEmpty() && !entry.searchName.contains(lastQuery))
+            return false;
+        if (colorFilter.isEmpty())
             return true;
-        }).collect(Collectors.toList());
-        //Stream method is very fast, might not be necessary to precache anything.
-        if (!edition.isEmpty())
-            totalCost *= 4.0f; //Edition select cost multiplier. This is a huge factor, so it's most expensive.
-        if (colorFilter.size() > 0)
-            totalCost *= Math.min(colorFilter.size() * 2.5f, 6.0f); //Color filter cost multiplier.
-        if (!rarity.isEmpty()) { //Rarity cost multiplier.
-            switch (rarity) {
-                case "C":
-                    totalCost *= 1.5f;
-                    break;
-                case "U":
-                    totalCost *= 2.5f;
-                    break;
-                case "R":
-                    totalCost *= 4.0f;
-                    break;
-                case "M":
-                    totalCost *= 5.5f;
-                    break;
-                default:
-                    break;
+        ColorSet color = entry.card.getRules().getColor();
+        for (String id : colorFilter) {
+            switch (id) {
+                case "BWhite": if (color.hasWhite()) return true; break;
+                case "BBlue": if (color.hasBlue()) return true; break;
+                case "BBlack": if (color.hasBlack()) return true; break;
+                case "BRed": if (color.hasRed()) return true; break;
+                case "BGreen": if (color.hasGreen()) return true; break;
+                case "BColorless": if (color.isColorless()) return true; break;
+                default: break;
             }
         }
-        if (cost_low > -1) totalCost *= 2.5f; //And CMC cost multiplier.
-
-        cardPool = StreamUtil.stream(P).collect(Collectors.toList());
-        poolSize.setText(((cardPool.size() > 0 ? "[/][FOREST]" : "[/][RED]")) + cardPool.size() + " possible card" + (cardPool.size() > 1 ? "s" : ""));
-        currentPrice = (int) totalCost;
-        currentShardPrice = (int) (totalCost * 0.2f); //Intentionally rounding up via the cast to int
-        pullUsingGold.setText("[+Pull][+goldcoin] "+ currentPrice);
-        pullUsingShards.setText("[+Pull][+shards]" + currentShardPrice);
-        pullUsingGold.setDisabled(!(cardPool.size() > 0) || Current.player().getGold() < totalCost);
-        pullUsingShards.setDisabled(!(cardPool.size() > 0) || Current.player().getShards() < currentShardPrice);
-        editionList.setUserObject(edition);
+        return false;
     }
 
-    public void pullCard(boolean usingShards) {
-        paidInShards = usingShards;
-        lockedShardPrice = currentShardPrice;
-        lockedPrice = currentPrice;
-        PaperCard P = cardPool.get(MyRandom.getRandom().nextInt(cardPool.size())); //Don't use the standard RNG.
-        currentReward = null;
-        if (Config.instance().getSettingData().useAllCardVariants) {
-            if (!edition.isEmpty()) {
-                currentReward = new Reward(CardUtil.getCardByNameAndEdition(P.getCardName(), edition));
-            } else {
-                currentReward = new Reward(CardUtil.getCardByName(P.getCardName())); // grab any random variant if no set preference is specified
-            }
-        } else {
-            currentReward = new Reward(P);
+    /** Shows the entries matching the search box and color filters. */
+    private void refreshList() {
+        listTable.clearChildren();
+        ui.selectActors.removeAll(rowSelectables, true);
+        rowSelectables.clear();
+        float rowWidth = listScroll.getWidth() - 16f;
+        int shown = 0;
+        for (Entry entry : entries) {
+            if (!matchesFilters(entry))
+                continue;
+            entry.row.setColor(entry == selected ? SELECTED_ROW : Color.WHITE);
+            listTable.add(entry.row).width(rowWidth).height(18).padBottom(1).left();
+            listTable.row();
+            Selectable selectable = new Selectable(entry.row);
+            rowSelectables.add(selectable);
+            ui.selectActors.add(selectable);
+            shown++;
         }
-        if (rewardActor != null) rewardActor.remove();
-        rewardActor = new RewardActor(currentReward, true, null, true);
-        stage.addActor(rewardActor);
+        if (shown == 0) {
+            String text = entries.isEmpty()
+                    ? msg("lblDuplicatorNothing", "No card in your collection can be duplicated.")
+                    : msg("lblDuplicatorNoMatch", "No matching cards.");
+            TextraLabel empty = Controls.newTextraLabel("[BLACK][%85]" + text);
+            listTable.add(empty).pad(6).left();
+        }
+        listTable.invalidateHierarchy();
+        listScroll.layout();
+    }
+
+    private void select(Entry entry) {
+        selected = entry;
+        justDuplicated = false;
+        for (Entry e : entries)
+            if (e.row != null)
+                e.row.setColor(e == selected ? SELECTED_ROW : Color.WHITE);
+        showPreview(entry.card);
+        refreshDetail();
+    }
+
+    private void showPreview(PaperCard card) {
+        clearPreview();
+        rewardActor = new RewardActor(new Reward(card), false, null, false);
         rewardActor.setBounds(rewardDummy.getX(), rewardDummy.getY(), rewardDummy.getWidth(), rewardDummy.getHeight());
-        rewardActor.flip(); //Make it flip so it draws visual attention, why not.
-
-        acceptReward.setVisible(true);
-        declineReward.setVisible(true);
-
-        disableFilterAndPullButtons();
+        stage.addActor(rewardActor);
     }
 
-    private void acceptSmithing() {
-        if (paidInShards) {
-            Current.player().takeShards(lockedShardPrice);
+    private void clearPreview() {
+        if (rewardActor != null) {
+            rewardActor.removeTooltip();
+            rewardActor.remove();
+            rewardActor = null;
+        }
+    }
+
+    private static String shorten(String name, int max) {
+        return name.length() <= max ? name : name.substring(0, max - 3) + "...";
+    }
+
+    /** Updates the selected card's labels and the duplicate button. */
+    private void refreshDetail() {
+        AdventurePlayer player = Current.player();
+        String duplicate = msg("lblDuplicateCopy", "Duplicate");
+        if (selected == null) {
+            selectedName.setText("");
+            selectedOwned.setText("");
+            status.setText("[BLACK][%80]" + msg("lblDuplicatorSelect", "Select a card to copy."));
+            duplicateButton.setText(duplicate);
+            duplicateButton.setDisabled(true);
+            return;
+        }
+        selectedName.setText("[BLACK][%85]" + shorten(selected.name, 26));
+        selectedOwned.setText("[BLACK][%80]" + msg("lblOwned", "Owned") + ": " + selected.owned + " / " + selected.limit);
+        duplicateButton.setText(duplicate + " [+goldcoin] " + selected.price);
+
+        String reason = null;
+        if (selected.owned >= selected.limit)
+            reason = msg("lblDuplicatorAtLimit", "Copy limit reached");
+        else if (player.isAutoSellName(selected.name))
+            reason = msg("lblDuplicatorAutoSell", "Marked always auto-sell");
+        else if (player.getGold() < selected.price)
+            reason = msg("lblDuplicatorNoGold", "Not enough gold");
+
+        if (reason != null)
+            status.setText("[RED][%80]" + reason);
+        else if (justDuplicated)
+            status.setText("[FOREST][%80]" + msg("lblDuplicatorDone", "Copy added to your collection!"));
+        else
+            status.setText("");
+        duplicateButton.setDisabled(reason != null);
+    }
+
+    private void duplicate() {
+        Entry entry = selected;
+        if (entry == null)
+            return;
+        AdventurePlayer player = Current.player();
+        entry.owned = player.countOwnedByName(entry.name);
+        if (entry.owned >= entry.limit || player.isAutoSellName(entry.name) || player.getGold() < entry.price) {
+            refreshDetail();
+            return;
+        }
+        player.takeGold(entry.price); // plays the coin sound
+        player.addCard(entry.card, 1);
+        entry.owned = player.countOwnedByName(entry.name);
+        justDuplicated = true;
+        if (entry.owned >= entry.limit) {
+            entries.remove(entry);
+            refreshList();
         } else {
-            Current.player().takeGold(lockedPrice);
+            updateRowOwned(entry);
         }
-
-        Current.player().addReward(currentReward);
-
-        clearReward();
-        updateFilterAndPullButtons();
-    }
-
-    private void declineSmithing() {
-        // Decline the smith reward for 10% of original price
-        float priceAdjustment = .10f;
-        if (paidInShards) {
-            Current.player().takeShards((int)(lockedShardPrice * priceAdjustment));
-        } else {
-            Current.player().takeGold((int)(lockedPrice * priceAdjustment));
-        }
-
-        clearReward();
-        updateFilterAndPullButtons();
-    }
-
-    private void clearReward() {
-        if (rewardActor != null) rewardActor.remove();
-        currentReward = null;
-    }
-
-
-    private void updateFilterAndPullButtons() {
-        pullUsingGold.setDisabled(Current.player().getGold() < currentPrice);
-        pullUsingShards.setDisabled(Current.player().getShards() < currentShardPrice);
-
-        acceptReward.setVisible(false);
-        declineReward.setVisible(false);
-
-        exitSmith.setDisabled(false);
-        reset.setDisabled(false);
-        editionList.setDisabled(false);
-
-        for(TextraButton button : rarityButtons.values()) {
-            button.setDisabled(false);
-        }
-
-        for(TextraButton button : colorButtons.values()) {
-            button.setDisabled(false);
-        }
-
-        for(TextraButton button : costButtons.values()) {
-            button.setDisabled(false);
-        }
-    }
-
-    private void disableFilterAndPullButtons() {
-        pullUsingGold.setDisabled(true);
-        pullUsingShards.setDisabled(true);
-
-        exitSmith.setDisabled(true);
-        reset.setDisabled(true);
-        editionList.setDisabled(true);
-
-        for(TextraButton button : rarityButtons.values()) {
-            button.setDisabled(true);
-        }
-
-        for(TextraButton button : colorButtons.values()) {
-            button.setDisabled(true);
-        }
-
-        for(TextraButton button : costButtons.values()) {
-            button.setDisabled(true);
-        }
+        refreshDetail();
     }
 }

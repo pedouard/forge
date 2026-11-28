@@ -1291,7 +1291,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     }
 
     public boolean defeated() {
-        gold = (int) (gold - (gold * difficultyData.goldLoss));
+        // custom: no gold loss on defeat or death (the difficulty's goldLoss is ignored, it is stored in older saves)
         life = (int) (life - (maxLife * difficultyData.lifeLoss));
         onLifeTotalChangeList.emit();
         onGoldChangeList.emit();

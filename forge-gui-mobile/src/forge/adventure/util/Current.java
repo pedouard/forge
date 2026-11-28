@@ -35,6 +35,9 @@ public class Current {
     public static String generateDefeatMessage(boolean hasDied) {
         final String key = hasDied ? "lblYouDied" : "lblYouLostTheLastGame";
         final String baseMessage = Forge.getLocalizer().getMessage(key, player().getName());
+        if (!hasDied)
+            return baseMessage; // custom: losing to a boss no longer cracks an equipped item
+
 
         final ItemData itemData = player().getRandomEquippedItem();
         if (itemData != null && !(Config.instance().getSettingData().disableCrackedItems)) {

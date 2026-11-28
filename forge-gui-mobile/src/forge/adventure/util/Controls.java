@@ -511,7 +511,9 @@ public class Controls {
     }
 
     static public BitmapFont getBitmapFont(String fontName, float scaleXY) {
-        getSkin().getFont(fontName).getData().setScale(scaleXY, scaleXY);
+        // fonts may be supersampled (see AdventureFonts), so absolute scales are relative to the base scale
+        float s = scaleXY * AdventureFonts.baseScale();
+        getSkin().getFont(fontName).getData().setScale(s, s);
         return getSkin().getFont("default");
     }
 
@@ -519,11 +521,28 @@ public class Controls {
         FileHandle skinFile = Config.instance().getFile(Paths.SKIN);
         Skin skin = Forge.getAssets().manager().get(skinFile.path(), Skin.class, false);
         if (skin == null) {
-            Forge.getAssets().manager().load(skinFile.path(), Skin.class);
+            Forge.getAssets().manager().load(skinFile.path(), Skin.class, skinParameter(skinFile));
             Forge.getAssets().manager().finishLoadingAsset(skinFile.path());
             skin = Forge.getAssets().manager().get(skinFile.path(), Skin.class, false);
         }
         return skin;
+    }
+
+    /**
+     * The skin's "default" and "title" fonts are rendered from TrueType files at screen resolution
+     * (Lamplight theme). If that fails, "default" falls back to the old pixel font, which the skin
+     * json keeps under the name "pixel".
+     */
+    private static com.badlogic.gdx.assets.loaders.SkinLoader.SkinParameter skinParameter(FileHandle skinFile) {
+        com.badlogic.gdx.utils.ObjectMap<String, Object> resources = new com.badlogic.gdx.utils.ObjectMap<>();
+        BitmapFont text = AdventureFonts.create(AdventureFonts.TEXT_FONT, AdventureFonts.TEXT_SIZE);
+        if (text == null) {
+            text = new BitmapFont(Config.instance().getFile("skin/LanaPixel.fnt"));
+        }
+        resources.put("default", text);
+        BitmapFont title = AdventureFonts.create(AdventureFonts.TITLE_FONT, AdventureFonts.TITLE_SIZE);
+        resources.put("title", title != null ? title : text);
+        return new com.badlogic.gdx.assets.loaders.SkinLoader.SkinParameter(skinFile.pathWithoutExtension() + ".atlas", resources);
     }
 
     public static Label newLabel(String name) {
@@ -665,7 +684,8 @@ public class Controls {
     }
 
     static public Font getRewardHeaderFont() {
-        return Forge.getAssets().getGenericHeaderFont(getSkin().getFont("default"));
+        Skin skin = getSkin();
+        return Forge.getAssets().getGenericHeaderFont(skin.has("title", BitmapFont.class) ? skin.getFont("title") : skin.getFont("default"));
     }
 
     static public Font getTextraFont(String name) {

@@ -1,6 +1,6 @@
 {
 "BitmapFont": {
-	"default": {
+	"pixel": {
 		"file": "LanaPixel.fnt"
 	}
 },

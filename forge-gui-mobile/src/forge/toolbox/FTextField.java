@@ -94,6 +94,16 @@ public class FTextField extends FDisplayObject implements ITextField {
         alignment = Align.left;
     }
 
+    private boolean lamplightStyle;
+
+    /** Opts this field into the Lamplight look (dark walnut well with a dim brass edge) while in Adventure mode. */
+    public void setLamplightStyle(boolean lamplightStyle0) {
+        lamplightStyle = lamplightStyle0;
+    }
+    public boolean isLamplightStyle() {
+        return lamplightStyle && Lamplight.on();
+    }
+
     public String getText() {
         return text;
     }
@@ -134,6 +144,10 @@ public class FTextField extends FDisplayObject implements ITextField {
     }
 
     public String getGhostText() {
+        return ghostText;
+    }
+    /** The hint drawn while the field is empty; the ghost text unless a subclass shortens it. */
+    protected String getDisplayGhostText() {
         return ghostText;
     }
     public void setGhostText(String ghostText0) {
@@ -429,8 +443,11 @@ public class FTextField extends FDisplayObject implements ITextField {
         float h = getHeight();
         boolean drawBackground = !readOnly; //don't draw background or border if read-only
 
-        final boolean frost = drawBackground && Frost.isOn();
-        if (frost) { //frosted: a rounded slate field with a faint light edge
+        final boolean lamp = drawBackground && isLamplightStyle();
+        final boolean frost = drawBackground && !lamp && Frost.isOn();
+        if (lamp) {
+            g.fillRect(Lamplight.C_PANEL_LO, 0, 0, w, h);
+        } else if (frost) { //frosted: a rounded slate field with a faint light edge
             final float radius = Utils.scale(2);//Math.min(h * 0.22f, Utils.scale(8));
             g.fillRoundRect(Frost.EDGE, 0, 0, w, h, radius);
             g.fillRoundRect(Frost.slate(0.62f), 1, 1, w - 2, h - 2, Math.max(0, radius - 1));
@@ -475,7 +492,9 @@ public class FTextField extends FDisplayObject implements ITextField {
             drawText(g, w, h);
         }
 
-        if (drawBackground && !frost) {
+        if (lamp) {
+            Lamplight.border(g, isEditing ? Lamplight.C_BRASS : Lamplight.C_BRASS_DIM, 0, 0, w, h);
+        } else if (drawBackground && !frost) {
             g.drawRect(BORDER_THICKNESS, getForeColor(), BORDER_THICKNESS, BORDER_THICKNESS, w - 2 * BORDER_THICKNESS, h - 2 * BORDER_THICKNESS); //allow smooth border to fully display within bounds
         }
     }
@@ -488,8 +507,8 @@ public class FTextField extends FDisplayObject implements ITextField {
         if (!text.isEmpty()) {
             g.drawText(text, renderedFont, getForeColor(), getLeftPadding(), 0, w - getLeftPadding() - getRightPadding(), h, false, alignment, true);
         }
-        else if (!ghostText.isEmpty()) {
-            g.drawText(ghostText, renderedFont, getGhostTextColor(), getLeftPadding(), 0, w - getLeftPadding() - getRightPadding(), h, false, alignment, true);
+        else if (!getDisplayGhostText().isEmpty()) {
+            g.drawText(getDisplayGhostText(), renderedFont, getGhostTextColor(), getLeftPadding(), 0, w - getLeftPadding() - getRightPadding(), h, false, alignment, true);
         }
     }
 

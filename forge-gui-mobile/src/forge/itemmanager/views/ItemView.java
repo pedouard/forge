@@ -76,6 +76,9 @@ public abstract class ItemView<T extends InventoryItem> {
         @Override
         public void drawOverlay(Graphics g) {
             super.drawOverlay(g);
+            if (itemManager.isLamplightLayout()) {
+                return; //the Lamplight panel around the scroller is its border
+            }
             g.drawRect(1.5f, getBorderColor(), 0, 0, getWidth(), getHeight());
         }
     }
@@ -88,6 +91,14 @@ public abstract class ItemView<T extends InventoryItem> {
     }
     protected abstract float getScrollHeight();
     protected abstract void layoutOptionsPanel(float width, float height);
+
+    /**
+     * Width the options panel needs on the single control row of the Lamplight layout, for the given row height;
+     * 0 when this view has no options to show there.
+     */
+    public float getCompactOptionsWidth(float height) {
+        return 0;
+    }
 
     private class OptionsPanel extends FContainer {
         @Override

@@ -192,6 +192,10 @@ public abstract class FDropDown extends FScrollPane {
     protected void drawBackground(Graphics g) {
         float w = getWidth();
         float h = getHeight();
+        if (isLamplight()) { //walnut popover; the brass edge is drawn in the overlay
+            g.fillRect(forge.toolbox.Lamplight.C_PANEL, 0, 0, w, h);
+            return;
+        }
         if (isGlass()) { //frosted slate, the same as the compact player panels
             g.fillRect(GLASS, 0, 0, w, h);
             return;
@@ -202,6 +206,11 @@ public abstract class FDropDown extends FScrollPane {
 
     private static final Color GLASS = new Color(35 / 255f, 40 / 255f, 44 / 255f, 0.92f);
     private static final Color GLASS_EDGE = new Color(1f, 1f, 1f, 0.14f);
+
+    /** Whether this drop down is a Lamplight popover (walnut with a brass edge), as in the Adventure deck editor. */
+    protected boolean isLamplight() {
+        return false;
+    }
 
     private boolean isGlass() {
         if (getDropDownOwner() instanceof FMenuTab) {
@@ -219,7 +228,9 @@ public abstract class FDropDown extends FScrollPane {
         super.drawOverlay(g);
         float w = getWidth();
         float h = getHeight();
-        if (isGlass()) {
+        if (isLamplight()) {
+            forge.toolbox.Lamplight.border(g, forge.toolbox.Lamplight.C_BRASS, 0, 0, w, h);
+        } else if (isGlass()) {
             g.drawRect(1, GLASS_EDGE, 0, 0, w, h);
         } else {
             g.drawRect(2, getBorderColor(), 0, 0, w, h); //ensure border shows up on all sides

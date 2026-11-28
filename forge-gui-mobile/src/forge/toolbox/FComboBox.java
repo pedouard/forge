@@ -217,8 +217,42 @@ public class FComboBox<T> extends FTextField implements IComboBox<T> {
         return PADDING + maxTextWidth + getRightPadding();
     }
 
+    /** Width of a Lamplight chip showing the current text: label, value and the divot. */
+    public float getChipWidth() {
+        return getLeftPadding() + font.getBounds(getText()).width + getRightPadding();
+    }
+
+    /** Lamplight chip: walnut box with a dim brass edge, the label dim and the value in ink, a brass divot. */
+    private void drawChip(Graphics g) {
+        float w = getWidth();
+        float h = getHeight();
+        boolean open = dropDown.isVisible();
+        g.fillRect(isHovered() || open ? Lamplight.C_PANEL_HI : Lamplight.C_PANEL2, 0, 0, w, h);
+        Lamplight.border(g, isHovered() || open ? Lamplight.C_BRASS : Lamplight.C_BRASS_DIM, 0, 0, w, h);
+        float x = getLeftPadding();
+        float textWidth = w - x - getRightPadding();
+        String text = getText();
+        if (!label.isEmpty() && text.startsWith(label)) {
+            float labelWidth = font.getBounds(label).width;
+            g.drawText(label, font, Lamplight.C_INK_DIM, x, 0, textWidth, h, false, Align.left, true);
+            x += labelWidth;
+            textWidth -= labelWidth;
+            text = text.substring(label.length());
+        }
+        g.drawText(text, font, Lamplight.C_INK, x, 0, Math.max(0, textWidth), h, false, Align.left, true);
+        float divotWidth = getDivotWidth();
+        float x3 = w - PADDING - 1;
+        float x1 = x3 - divotWidth;
+        float y1 = h / 2 - divotWidth / 4;
+        g.fillTriangle(Lamplight.C_BRASS, x1, y1, x1 + divotWidth / 2, y1 + divotWidth * 0.5f, x3, y1);
+    }
+
     @Override
     public void draw(Graphics g) {
+        if (isLamplightStyle()) {
+            drawChip(g);
+            return;
+        }
         super.draw(g);
 
         float divotWidth = getDivotWidth();
@@ -312,6 +346,9 @@ public class FComboBox<T> extends FTextField implements IComboBox<T> {
         }
     }
 
+    /** Row height of a Lamplight combo box list, as a fraction of the normal menu row. */
+    private static final float LAMPLIGHT_ROW_FACTOR = 0.55f;
+
     private class DropDown extends FDropDownMenu {
         private static final Color GROUPED_BACK = new Color(35 / 255f, 40 / 255f, 44 / 255f, 1f);
 
@@ -322,6 +359,11 @@ public class FComboBox<T> extends FTextField implements IComboBox<T> {
         @Override
         protected boolean autoHide() {
             return autoClose;
+        }
+
+        @Override
+        protected boolean isLamplight() {
+            return isLamplightStyle();
         }
 
         @Override
@@ -381,6 +423,9 @@ public class FComboBox<T> extends FTextField implements IComboBox<T> {
                 if (selectedItem == item) {
                     menuItem.setSelected(true);
                 }
+                if (isLamplightStyle()) {
+                    menuItem.setLamplight(true, LAMPLIGHT_ROW_FACTOR, false); //compact rows, sized for a pointer
+                }
                 addItem(menuItem);
             }
         }
@@ -394,12 +439,19 @@ public class FComboBox<T> extends FTextField implements IComboBox<T> {
 
             //determine needed width of menu
             float width = FComboBox.this.getWidth();
+            if (isLamplightStyle()) { //a chip is narrower than its longest choice
+                for (FMenuItem item : items) {
+                    width = Math.max(width, item.getMinWidth());
+                }
+                width = Math.min(width, maxWidth);
+            }
 
             //set bounds for each item
             float y = 0;
             for (FMenuItem item : items) {
-                item.setBounds(0, y, width, FMenuItem.HEIGHT);
-                y += FMenuItem.HEIGHT;
+                float itemHeight = isLamplightStyle() ? item.getItemHeight() : FMenuItem.HEIGHT;
+                item.setBounds(0, y, width, itemHeight);
+                y += itemHeight;
             }
 
             return new ScrollBounds(width, y);
@@ -414,6 +466,15 @@ public class FComboBox<T> extends FTextField implements IComboBox<T> {
             float y = FComboBox.this.localToScreenY(FComboBox.this.getHeight());
 
             float maxVisibleHeight = containerHeight - y;
+            if (isLamplightStyle()) {
+                paneSize = updateAndGetPaneSize(container.getWidth(), maxVisibleHeight);
+                float width = paneSize.getWidth();
+                if (x + width > container.getWidth()) {
+                    x = Math.max(0, container.getWidth() - width);
+                }
+                setBounds(Math.round(x), Math.round(y), Math.round(width), Math.min(Math.round(paneSize.getHeight()), maxVisibleHeight));
+                return;
+            }
             paneSize = updateAndGetPaneSize(FComboBox.this.getWidth(), maxVisibleHeight);
 
             setBounds(Math.round(x), Math.round(y), Math.round(FComboBox.this.getWidth()), Math.min(Math.round(paneSize.getHeight()), maxVisibleHeight));

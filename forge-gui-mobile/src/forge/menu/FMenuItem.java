@@ -78,11 +78,77 @@ public class FMenuItem extends FDisplayObject implements IButton {
     }
 
     public float getItemHeight() {
+        if (lamplight)
+            return Math.round(HEIGHT * lamplightHeightFactor);
         return HEIGHT;
     }
 
     public boolean hasIcon() {
         return icon != null;
+    }
+
+    public FImage getIcon() {
+        return icon;
+    }
+
+    private boolean lamplight, lamplightButton, danger;
+    private float lamplightHeightFactor = 1f;
+
+    /**
+     * Draws this item in the Lamplight style (Adventure deck editor): no icon, the given fraction of the normal
+     * row height, and either a walnut button face (context menu) or a plain list row (combo box list).
+     */
+    public void setLamplight(boolean lamplight0, float heightFactor, boolean buttonFace) {
+        lamplight = lamplight0;
+        lamplightHeightFactor = heightFactor;
+        lamplightButton = buttonFace;
+    }
+
+    public boolean isLamplight() {
+        return lamplight;
+    }
+
+    /** A destructive Lamplight item, like Remove from deck: red text on a bare row. */
+    public void setDanger(boolean danger0) {
+        danger = danger0;
+    }
+
+    public boolean isDanger() {
+        return danger;
+    }
+
+    /** Lamplight look: a list row (selected = gold wash and bar) or, for button rows, a walnut button face. */
+    private void drawLamplight(Graphics g, boolean buttonFace) {
+        final float w = getWidth(), h = getHeight();
+        final boolean hover = isHovered();
+        if (danger) {
+            if (pressed || hover)
+                g.fillRect(forge.toolbox.Lamplight.C_BAD_WASH, 0, 0, w, h);
+            forge.toolbox.Lamplight.border(g, forge.toolbox.Lamplight.C_BRASS_DIM, 0, 0, w, h);
+        } else if (buttonFace) {
+            forge.toolbox.Lamplight.drawButton(g, 0, 0, w, h, pressed, hover);
+        } else {
+            if (selected) {
+                g.fillRect(forge.toolbox.Lamplight.C_GOLD_WASH, 0, 0, w, h);
+                g.fillRect(forge.toolbox.Lamplight.C_GOLD, 0, 0, Math.max(2f, Utils.scale(2)), h);
+            }
+            if (pressed || hover)
+                g.fillRect(forge.toolbox.Lamplight.C_GOLD_WASH, 0, 0, w, h);
+        }
+        Color color;
+        if (danger)
+            color = forge.toolbox.Lamplight.C_BAD;
+        else if (!isEnabled())
+            color = forge.toolbox.Lamplight.C_INK_DISABLED;
+        else if (selected && !buttonFace)
+            color = forge.toolbox.Lamplight.C_GOLD_HI;
+        else
+            color = forge.toolbox.Lamplight.C_INK;
+        final float x = GAP_X * 2;
+        if (textRenderer == null)
+            g.drawText(text, FONT, color, x, 0, w - x - GAP_X, h, false, Align.left, true);
+        else
+            textRenderer.drawText(g, text, FONT, color, x, 0, w - x - GAP_X, h, 0, h, false, Align.left, true);
     }
 
     public void setAllowForIcon(boolean allowForIcon0) {
@@ -167,6 +233,10 @@ public class FMenuItem extends FDisplayObject implements IButton {
 
     @Override
     public void draw(Graphics g) {
+        if (lamplight) {
+            drawLamplight(g, lamplightButton);
+            return;
+        }
         if (Frost.isOn()) {
             drawFrostedTab(g);
             if (!tabMode) { //drop-down entries keep a faint divider

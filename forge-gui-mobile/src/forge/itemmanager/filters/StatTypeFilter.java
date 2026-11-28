@@ -23,6 +23,7 @@ public abstract class StatTypeFilter<T extends InventoryItem> extends ToggleButt
     protected void addToggleButton(Widget widget, final StatTypes st) {
         final ToggleButton button = addToggleButton(widget, FSkin.getImages().get(st.skinProp));
         buttonMap.put(st, button);
+        button.setPipLetter(pipLetter(st));
 
         //hook so long-pressing a button toggles itself on and toggles off all other buttons
         button.setLongPressHandler(e -> {
@@ -31,6 +32,20 @@ public abstract class StatTypeFilter<T extends InventoryItem> extends ToggleButt
             lockFiltering = false;
             applyChange();
         });
+    }
+
+    /** The mana letter of a colour toggle, drawn as a flat pip in the Lamplight look; 0 for other toggles. */
+    private static char pipLetter(StatTypes st) {
+        switch (st) {
+            case WHITE: case DECK_WHITE: return 'W';
+            case BLUE: case DECK_BLUE: return 'U';
+            case BLACK: case DECK_BLACK: return 'B';
+            case RED: case DECK_RED: return 'R';
+            case GREEN: case DECK_GREEN: return 'G';
+            case COLORLESS: case DECK_COLORLESS: return 'C';
+            case MULTICOLOR: case DECK_MULTICOLOR: return 'M';
+            default: return 0;
+        }
     }
 
     @Override

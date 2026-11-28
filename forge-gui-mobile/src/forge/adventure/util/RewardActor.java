@@ -1177,6 +1177,15 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
         }
     }
 
+    /**
+     * Whether this is a card offered in a shop whose name the player marked as "always auto-sell".
+     * Such cards are drawn greyed out but can still be bought.
+     */
+    public boolean isAutoSellNameInShop() {
+        return isRewardShop && reward != null && Reward.Type.Card.equals(reward.type) && reward.getCard() != null
+                && AdventurePlayer.current().isAutoSellName(reward.getCard().getName());
+    }
+
     public void sold() {
         // TODO add new card to be sold???
         if (sold)
@@ -1242,7 +1251,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
                     boolean autoSellVariantCommanderMode = FModel.getPreferences().getPrefBoolean(FPref.ADV_COMMANDER_AUTOSELL_VARIANT);
                     boolean isPresentAutoSell = AdventurePlayer.current().getAutoSellCards().contains(pc);
 
-                    if (isPresentAutoSell) {
+                    if (isPresentAutoSell || AdventurePlayer.current().isAutoSellName(pc.getName())) {
                         setAutoSell(true);
                     } else if (deckFormat.equals(DeckFormat.Commander) && autoSellVariantCommanderMode) {
                         setAutoSell(maxCopies == 1 && inCollectionLike(pc));
@@ -1428,7 +1437,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
             batch.end();
             if (hover | hasKeyboardFocus())
                 batch.setColor(0.5f, 0.5f, 0.5f, 1);
-            boolean shouldApplyHolo = isFoil && !shouldDisplayText && loaded;
+            boolean greyed = sold || isAutoSellNameInShop();
+            boolean shouldApplyHolo = isFoil && !shouldDisplayText && loaded && !greyed;
             ShaderProgram shaderProgram = shouldApplyHolo ? ShaderUtil.getInstance().getShaderCardRoundedHolo() : ShaderUtil.getInstance().getShaderCardRounded();
             if (shouldApplyHolo) {
                 shaderProgram.bind();
@@ -1441,7 +1451,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
                 shaderProgram.bind();
                 shaderProgram.setUniformf("u_resolution", image.getWidth(), image.getHeight());
                 shaderProgram.setUniformf("edge_radius", radius);
-                shaderProgram.setUniformf("u_gray", sold ? 1f : 0f);
+                shaderProgram.setUniformf("u_gray", greyed ? 1f : 0f);
             }
             batch.setShader(shaderProgram);
             batch.begin();

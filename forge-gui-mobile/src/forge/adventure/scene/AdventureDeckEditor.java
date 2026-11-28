@@ -522,6 +522,8 @@ public class AdventureDeckEditor extends FDeckEditor {
                         new MoveQuantityPrompt(prompt, autoSellCount, amount -> autoSellPage.moveCard(card, this, amount)));
                 menu.addItem(moveToCatalog);
             }
+
+            addAutoSellNameItem(menu, card, adventureEditor);
         }
 
         @Override
@@ -576,6 +578,21 @@ public class AdventureDeckEditor extends FDeckEditor {
         public void drawBackground(Graphics g) {
             g.fillRect(FSkinColor.get(FSkinColor.Colors.ADV_CLR_THEME).alphaColor(0.5f), 0, 0, getWidth(), getHeight());
         }
+    }
+
+    /**
+     * Adds the menu item that marks or unmarks the card's name as "always auto-sell".
+     */
+    private static void addAutoSellNameItem(FDropDownMenu menu, PaperCard card, AdventureDeckEditor editor) {
+        if (card.hasNoSellValue())
+            return;
+        AdventurePlayer player = Current.player();
+        boolean marked = player.isAutoSellName(card.getName());
+        String label = Forge.getLocalizer().getMessage(marked ? "lblStopAutoSellCard" : "lblAlwaysAutoSellCard");
+        menu.addItem(new FMenuItem(label, AUTO_SELL_ICON, e -> {
+            player.setAutoSellName(card.getName(), !marked);
+            editor.refresh();
+        }));
     }
 
     protected static class CollectionAutoSellPage extends CatalogPage {
@@ -646,7 +663,8 @@ public class AdventureDeckEditor extends FDeckEditor {
                 FMenuItem moveToCatalog = new FMenuItem(action, CATALOG_ICON, new MoveQuantityPrompt(prompt, autoSellCount, amount -> moveCard(card, catalogPage, amount)));
                 menu.addItem(moveToCatalog);
             }
-
+            if (parentScreen instanceof AdventureDeckEditor adventureEditor)
+                addAutoSellNameItem(menu, card, adventureEditor);
         }
 
         @Override

@@ -225,6 +225,7 @@ public abstract class GameStage extends Stage {
         float room = GameHUD.getInstance().getHeight() - dialog.getPrefHeight() - 30;
         boolean overflows = fullTextHeight(label, width) > room;
         Table text = new Table();
+        float fullHeight = fullTextHeight(label, width);
         if (overflows) {
             // 6 gap + 2 scroll bar + 5 right margin keeps the dialog at the same width
             label.setWidth(width - 13);
@@ -234,7 +235,7 @@ public abstract class GameStage extends Stage {
             label.skipToTheEnd();
         } else {
             // size the text area for the whole message up front, so lines typed later are not clipped
-            text.add(label).width(width).height(fullTextHeight(label, width));
+            text.add(label).width(width).height(fullHeight);
         }
         ScrollPane pane = new ScrollPane(text, RewardScene.thinScrollBarStyle());
         pane.setName(SCROLLING_TEXT);
@@ -256,7 +257,7 @@ public abstract class GameStage extends Stage {
                 content.add();
             content.add(new RewardScene.MoreArrow(pane)).padTop(4);
         } else {
-            content.add(pane).width(width).height(label.getPrefHeight()).row();
+            content.add(pane).width(width).height(fullHeight).row();
         }
     }
 

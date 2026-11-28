@@ -25,7 +25,7 @@ public final class AdventureFonts {
     public static final String TITLE_FONT = "skin/fonts/AlegreyaSC-Bold.ttf";
 
     private static final String EXTRA_CHARS =
-            "‘’“”–—…•←↑→↓×™"
+            "‘’“”–—…•←↑→↓×™■□◆◇"
             + latinExtendedA();
 
     private static float baseScale = 1f;

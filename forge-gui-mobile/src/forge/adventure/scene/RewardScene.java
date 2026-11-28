@@ -605,7 +605,7 @@ public class RewardScene extends UIScene {
             public void clicked(InputEvent event, float x, float y) {
                 if (type == Type.EventReward || type == Type.Loot || type == Type.QuestReward) {
                     autoSell = !autoSell;
-                    String cb = autoSell ? "\u2611 " : "\u2610 ";
+                    String cb = autoSell ? "\u25A0 " : "\u25A1 ";
                     headerLabel.setText("[%?SHINY][;]" + cb + Forge.getLocalizer().getMessage("lblAll"));
                     for (Actor actor : new Array.ArrayIterator<>(generated)) {
                         if (actor instanceof RewardActor rewardActor) {
@@ -681,7 +681,7 @@ public class RewardScene extends UIScene {
             case Loot:
                 headerLabel.setPosition(restockButton.getX(), restockButton.getY());
                 headerLabel.setVisible(true);
-                headerLabel.setText("[%?SHINY][;]\u2610 " + Forge.getLocalizer().getMessage("lblAll"));
+                headerLabel.setText("[%?SHINY][;]\u25A1 " + Forge.getLocalizer().getMessage("lblAll"));
                 headerLabel.skipToTheEnd();
                 restockButton.setVisible(false);
                 break;

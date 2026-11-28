@@ -175,8 +175,8 @@ public class NewGameScene extends MenuScene {
         AdventureModes initialMode = modes.get(mode.getCurrentIndex());
         updateModeSelectionState(initialMode);
 
-        gender.setTextList(new String[]{Forge.getLocalizer().getMessage("lblMale") + "[%120][CYAN] \u2642",
-                Forge.getLocalizer().getMessage("lblFemale") + "[%120][MAGENTA] \u2640"});
+        gender.setTextList(new String[]{Forge.getLocalizer().getMessage("lblMale"),
+                Forge.getLocalizer().getMessage("lblFemale")});
         gender.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {

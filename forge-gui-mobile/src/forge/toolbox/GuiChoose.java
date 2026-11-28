@@ -243,6 +243,22 @@ public class GuiChoose {
 
     public static <T> void order(final String title, final String top, final int remainingObjectsMin, final int remainingObjectsMax,
             final List<T> sourceChoices, final List<T> destChoices, final CardView referenceCard, final boolean showRememberCheckbox, final Consumer<OrderResult<T>> callback) {
+        //Adventure: pure ordering tasks (everything must end up in the ordered list, or the ordering dialogs that offer
+        //"always use this order") get the compact Lamplight order dialog. Choosing a subset keeps the two-list picker.
+        if (Lamplight.on() && (showRememberCheckbox || (remainingObjectsMin == 0 && remainingObjectsMax == 0))) {
+            final List<T> all = new ArrayList<>();
+            if (destChoices != null) { all.addAll(destChoices); }     //already ordered part first, as the old Auto did
+            if (sourceChoices != null) { all.addAll(sourceChoices); }
+            if (!all.isEmpty()) {
+                @SuppressWarnings("unchecked")
+                final LampOrderDialog<T>[] lamp = new LampOrderDialog[1];
+                lamp[0] = new LampOrderDialog<>(lampOrderTitle(title, all.get(0), showRememberCheckbox),
+                        lampOrderHint(top, all.get(0), showRememberCheckbox), all, showRememberCheckbox,
+                        list -> callback.accept(new OrderResult<>(list, showRememberCheckbox && lamp[0].isRememberDecisionSelected())));
+                lamp[0].show();
+                return;
+            }
+        }
         @SuppressWarnings("unchecked")
         final DualListBox<T>[] holder = new DualListBox[1];
         holder[0] = new DualListBox<>(title, remainingObjectsMin, remainingObjectsMax, sourceChoices, destChoices, list -> {
@@ -253,6 +269,30 @@ public class GuiChoose {
         holder[0].setRememberDecisionVisible(showRememberCheckbox);
         holder[0].show();
     }
+
+    private static boolean isTriggerOrder(Object firstItem, boolean showRememberCheckbox) {
+        return showRememberCheckbox && firstItem instanceof forge.game.spellability.SpellAbilityView;
+    }
+
+    private static String lampOrderTitle(String title, Object firstItem, boolean showRememberCheckbox) {
+        if (isTriggerOrder(firstItem, showRememberCheckbox)) {
+            return Forge.getLocalizer().getMessageorUseDefault("lblLampOrderTriggersTitle", "Order your triggers");
+        }
+        return title == null ? "" : title.replaceAll("\\s*\\n+\\s*", " ").trim();
+    }
+
+    private static String lampOrderHint(String top, Object firstItem, boolean showRememberCheckbox) {
+        if (isTriggerOrder(firstItem, showRememberCheckbox)) {
+            return Forge.getLocalizer().getMessageorUseDefault("lblLampOrderTriggersHint",
+                    "They trigger at the same time. The top one resolves first.");
+        }
+        if (StringUtils.isBlank(top)) {
+            return Forge.getLocalizer().getMessageorUseDefault("lblLampOrderHintPlain", "Reorder with the arrows.");
+        }
+        return Forge.getLocalizer().getMessageorUseDefault("lblLampOrderHint",
+                "Reorder with the arrows. First in the list: " + top + ".", top);
+    }
+
 
     // If comparer is NULL, T has to be comparable. Otherwise you'll get an exception from inside the Arrays.sort() routine
     public static <T> void sortedOneOrNone(final String message, final T[] choices, Comparator<T> comparer, final Consumer<T> callback) {

@@ -11,6 +11,7 @@ import com.badlogic.gdx.utils.Align;
 import forge.Forge;
 import forge.toolbox.FEvent.FEventHandler;
 import forge.toolbox.FEvent.FEventType;
+import forge.util.Utils;
 
 // An input box for handling the order of choices.
 // Left box has the original choices
@@ -119,6 +120,17 @@ public class DualListBox<T> extends FDialog {
         rememberDecisionCheckBox.setToolTipText(Forge.getLocalizer().getMessage("lblAlwaysUseThisOrderTooltip"));
         rememberDecisionCheckBox.setVisible(false);
 
+        if (Lamplight.on()) { //Adventure: Lamplight faces instead of the button sprite, OK as the gold primary action
+            addButton.setLampStyle(FButton.LampStyle.NORMAL);
+            addAllButton.setLampStyle(FButton.LampStyle.NORMAL);
+            removeButton.setLampStyle(FButton.LampStyle.NORMAL);
+            removeAllButton.setLampStyle(FButton.LampStyle.NORMAL);
+            getButton(0).setLampStyle(FButton.LampStyle.PRIMARY);
+            getButton(1).setLampStyle(FButton.LampStyle.NORMAL);
+            //Auto can only ever be enabled when every item has to be moved; otherwise it would sit there greyed out
+            getButton(1).setVisible(targetRemainingSourcesMax == 0);
+        }
+
         setButtonState();
     }
 
@@ -134,21 +146,26 @@ public class DualListBox<T> extends FDialog {
         float listHeight = (maxHeight - 2 * labelHeight - 2 * FOptionPane.PADDING - checkboxBand) / 2;
         float addButtonWidth = addAllButton.getAutoSizeBounds().width * 1.2f;
         float addButtonHeight = listHeight / 2 - gapBetweenButtons;
+        float buttonOffset = 0;
+        if (Lamplight.on()) { //plain square-ish buttons centred beside the list instead of half-list-tall slabs
+            addButtonHeight = Math.min(addButtonHeight, Math.max(addButtonWidth, Utils.AVG_FINGER_HEIGHT * 0.8f));
+            buttonOffset = Math.max(0, (listHeight - 2 * addButtonHeight - gapBetweenButtons) / 2);
+        }
         float listWidth = width - addButtonWidth - gapBetweenButtons;
 
         selectOrder.setBounds(x, y, width, labelHeight);
         y += labelHeight;
         sourceList.setBounds(x, y, listWidth, listHeight);
         x += width - addButtonWidth;
-        addButton.setBounds(x, y, addButtonWidth, addButtonHeight);
-        addAllButton.setBounds(x, y + addButtonHeight + gapBetweenButtons, addButtonWidth, addButtonHeight);
+        addButton.setBounds(x, y + buttonOffset, addButtonWidth, addButtonHeight);
+        addAllButton.setBounds(x, y + buttonOffset + addButtonHeight + gapBetweenButtons, addButtonWidth, addButtonHeight);
         y += listHeight + FOptionPane.PADDING / 2;
 
         x = FOptionPane.PADDING;
         orderedLabel.setBounds(x, y, width, labelHeight);
         y += labelHeight;
-        removeButton.setBounds(x, y, addButtonWidth, addButtonHeight);
-        removeAllButton.setBounds(x, y + addButtonHeight + gapBetweenButtons, addButtonWidth, addButtonHeight);
+        removeButton.setBounds(x, y + buttonOffset, addButtonWidth, addButtonHeight);
+        removeAllButton.setBounds(x, y + buttonOffset + addButtonHeight + gapBetweenButtons, addButtonWidth, addButtonHeight);
         destList.setBounds(x + width - listWidth, y, listWidth, listHeight);
 
         if (rememberDecisionCheckBox.isVisible()) {

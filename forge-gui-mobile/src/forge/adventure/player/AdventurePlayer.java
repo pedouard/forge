@@ -175,6 +175,8 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
 
         clearDecks(); // Reset the empty decks to now already have the commander in the command zone.
         announceExcludedStarterCards = CardUtil.keepAllowedPrints(startingDeck);
+        CanonicalPrintings.invalidateAll();
+        CanonicalPrintings.convert(startingDeck, null);
         deck = startingDeck;
         decks.set(0, deck);
 
@@ -897,6 +899,10 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
             getCurrentGameStage().setExtraAnnouncement(Forge.getLocalizer().getMessage("lblDataMigrationMsg"));
         }
 
+        // One printing per card name: older saves hold many printings of the same card, merged here for good
+        CanonicalPrintings.invalidateAll();
+        convertToCanonicalPrintings(null);
+
         RewardData.invalidateCardPool();
         onLifeTotalChangeList.emit();
         onShardsChangeList.emit();
@@ -1077,22 +1083,42 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     }
 
     public void addCard(PaperCard card, int amount) {
+        card = CanonicalPrintings.canonical(card);
         cards.add(card, amount);
         newCards.add(card, amount);
     }
 
     public void addCards(ItemPool<PaperCard> cardPool) {
-        cards.addAll(cardPool);
-        newCards.addAll(cardPool);
+        for (Map.Entry<PaperCard, Integer> entry : cardPool) {
+            PaperCard card = CanonicalPrintings.canonical(entry.getKey());
+            cards.add(card, entry.getValue());
+            newCards.add(card, entry.getValue());
+        }
+    }
+
+    /**
+     * Converts the collection, every deck and the new, auto-sell and favorite cards to the canonical printings.
+     * @param names the card names to convert, or null for all of them
+     */
+    public void convertToCanonicalPrintings(Set<String> names) {
+        CanonicalPrintings.convert(cards, names);
+        CanonicalPrintings.convert(newCards, names);
+        CanonicalPrintings.convert(autoSellCards, names);
+        CanonicalPrintings.convert(favoriteCards, names);
+        for (Deck d : decks)
+            CanonicalPrintings.convert(d, names);
+        if (deck != null && decks.stream().noneMatch(d -> d == deck))
+            CanonicalPrintings.convert(deck, names);
     }
 
     public void addReward(Reward reward) {
         switch (reward.getType()) {
             case Card:
-                cards.add(reward.getCard());
-                newCards.add(reward.getCard());
+                PaperCard rewardCard = CanonicalPrintings.canonical(reward.getCard());
+                cards.add(rewardCard);
+                newCards.add(rewardCard);
                 if (reward.isAutoSell()) {
-                    autoSellCards.add(reward.getCard());
+                    autoSellCards.add(rewardCard);
                     refreshEditor();
                 }
                 break;
@@ -1736,6 +1762,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         int i = findEmptyDeckSlot();
         if (i < 0)
             return -1;
+        CanonicalPrintings.convert(newDeck, null);
         decks.set(i, newDeck);
         // The player may have the empty slot selected, so refresh the selected deck from it
         if (i == selectedDeckIndex)

@@ -10,6 +10,7 @@ import forge.adventure.data.AdventureEventData;
 import forge.adventure.data.ItemData;
 import forge.adventure.player.AdventurePlayer;
 import forge.adventure.util.AdventureEventController;
+import forge.adventure.util.CanonicalPrintings;
 import forge.adventure.util.CardUtil;
 import forge.adventure.util.Config;
 import forge.adventure.util.Current;
@@ -26,6 +27,7 @@ import forge.deck.*;
 import forge.game.GameType;
 import forge.gamemodes.limited.BoosterDraft;
 import forge.gui.FThreads;
+import forge.gui.card.CardPreferences;
 import forge.item.InventoryItem;
 import forge.item.PaperCard;
 import forge.itemmanager.*;
@@ -44,6 +46,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -482,6 +485,8 @@ public class AdventureDeckEditor extends FDeckEditor {
                 return;
             }
 
+            adventureEditor.addPreferredPrintingItem(menu, card);
+
             if (copiesUsedInDecks > 0) {
                 String text = localizer.getMessage("lblCopiesInUse", copiesUsedInDecks);
                 FMenuItem usedHint = new FMenuItem(text, FSkinImage.HDLIBRARY, n -> {
@@ -904,6 +909,24 @@ public class AdventureDeckEditor extends FDeckEditor {
     @Override
     public void onActivate() {
         lockDeckCards();
+        rebuildDecksUsingMyCards();
+        deckHeader.updateGold();
+
+//            if (currentEvent.registeredDeck!=null && !currentEvent.registeredDeck.isEmpty()){
+//                //Use this deck instead of selected deck
+//            }
+
+        for (TabPage<FDeckEditor> page : tabPages) {
+            if (page instanceof CollectionCatalogPage) {
+                if (!Current.player().getUnsupportedCards().isEmpty())
+                    GuiChoose.getChoices(Forge.getLocalizer().getMessage("lblRemoveAllUnsupportedCards"),
+                            -1, -1, Current.player().getUnsupportedCards(), result -> Current.player().getUnsupportedCards().clear());
+                break;
+            }
+        }
+    }
+
+    private static void rebuildDecksUsingMyCards() {
         decksUsingMyCards = new ItemPool<>(InventoryItem.class);
         for (int i = 0; i < Current.player().getDeckCount(); i++) {
             final Deck deck = Current.player().getDeck(i);
@@ -920,20 +943,52 @@ public class AdventureDeckEditor extends FDeckEditor {
                 }
             }
         }
-        deckHeader.updateGold();
+    }
 
-//            if (currentEvent.registeredDeck!=null && !currentEvent.registeredDeck.isEmpty()){
-//                //Use this deck instead of selected deck
-//            }
-
-        for (TabPage<FDeckEditor> page : tabPages) {
-            if (page instanceof CollectionCatalogPage) {
-                if (!Current.player().getUnsupportedCards().isEmpty())
-                    GuiChoose.getChoices(Forge.getLocalizer().getMessage("lblRemoveAllUnsupportedCards"),
-                            -1, -1, Current.player().getUnsupportedCards(), result -> Current.player().getUnsupportedCards().clear());
-                break;
+    /**
+     * Adds the item that picks the printing of a card. The choice is global: it becomes the preferred art of the card
+     * name, and every copy in the collection and the decks switches to it.
+     */
+    private void addPreferredPrintingItem(FDropDownMenu menu, PaperCard card) {
+        if (!editsRunDeck() || !CanonicalPrintings.isMerged(card))
+            return;
+        List<PaperCard> printings = CanonicalPrintings.printings(card);
+        if (printings.size() < 2)
+            return;
+        PaperCard current = CanonicalPrintings.canonical(card).copyWithoutFlags().getUnFoiled();
+        Localizer localizer = Forge.getLocalizer();
+        menu.addItem(new FMenuItem(localizer.getMessage("lblChangePreferredArt"), Forge.hdbuttons ? FSkinImage.HDPREFERENCE : FSkinImage.SETTINGS, e -> {
+            //current printing on top, so it is selected by default
+            List<PaperCard> options = new ArrayList<>();
+            options.add(current);
+            for (PaperCard option : printings) {
+                if (!option.equals(current))
+                    options.add(option);
             }
-        }
+            GuiChoose.oneOrNone(localizer.getMessage("lblSelectPreferredArt") + " " + card.getDisplayName(), options, result -> {
+                if (result != null)
+                    setPreferredPrinting(card.getName(), result);
+            });
+        }));
+    }
+
+    private void setPreferredPrinting(String cardName, PaperCard printing) {
+        CardPreferences prefs = CardPreferences.getPrefs(printing);
+        prefs.setPreferredArt(printing.getEdition(), printing.getArtIndex());
+        CardPreferences.save();
+        CanonicalPrintings.invalidate(cardName);
+        Set<String> names = Set.of(cardName);
+        Current.player().convertToCanonicalPrintings(names);
+        if (lockedCards != null)
+            CanonicalPrintings.convert(lockedCards, names);
+        FThreads.invokeInEdtNowOrLater(() -> {
+            rebuildDecksUsingMyCards();
+            for (TabPage<FDeckEditor> page : tabPages) {
+                if (page instanceof AdventureDeckSectionPage p)
+                    p.reloadPool();
+            }
+            refresh();
+        });
     }
 
     public void refresh() {
@@ -1287,9 +1342,20 @@ public class AdventureDeckEditor extends FDeckEditor {
         }
 
         /** A locked commander can move to the main deck instead of the collection. The catalog then lists every commander. */
+        /** Shows the deck section again after its cards changed printing. */
+        void reloadPool() {
+            Deck deck = parentScreen.getDeck();
+            if (deck == null)
+                return;
+            cardManager.setPool(deck.getOrCreate(deckSection));
+            updateCaption();
+        }
+
         @Override
         protected void buildMenu(final FDropDownMenu menu, final PaperCard card) {
             super.buildMenu(menu, card);
+            if (parentScreen instanceof AdventureDeckEditor adventureEditor)
+                adventureEditor.addPreferredPrintingItem(menu, card);
             if (deckSection != DeckSection.Commander || !(parentScreen instanceof AdventureDeckEditor editor) || editor.lockedCards == null)
                 return;
             addMoveCardMenuItem(menu, this, editor.getMainDeckPage(), amount -> {

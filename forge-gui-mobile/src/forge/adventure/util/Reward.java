@@ -52,11 +52,12 @@ public class Reward {
 
     public Reward(PaperCard card, boolean isNoSell) {
         type = Type.Card;
-        this.card = card;
+        // shops and reward screens show the printing the player will own
+        this.card = CanonicalPrintings.canonical(card);
         count = 0;
         this.isNoSell = isNoSell;
         if(isNoSell)
-            this.card = card.getNoSellVersion();
+            this.card = this.card.getNoSellVersion();
     }
 
     public Reward(Type type, int count) {

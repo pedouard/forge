@@ -107,7 +107,24 @@ public class GameLauncher {
             int tmp = windowHeight; windowHeight = windowWidth; windowWidth = tmp;
         }
 
-        if (Config.instance().getSettingData().fullScreen) {
+        // Development aid: FORGE_DEV_WINDOW="width,height,x,y" forces a plain window at that spot (for automated
+        // test runs parked off-screen). Not set in normal installs.
+        String devWindow = System.getenv("FORGE_DEV_WINDOW");
+        int[] dev = null;
+        if (devWindow != null) {
+            try {
+                String[] p = devWindow.split(",");
+                dev = new int[]{Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim()), Integer.parseInt(p[2].trim()), Integer.parseInt(p[3].trim())};
+            } catch (Exception e) {
+                System.err.println("FORGE_DEV_WINDOW ignored: " + devWindow);
+            }
+        }
+        if (dev != null) {
+            config.setWindowedMode(dev[0], dev[1]);
+            config.setWindowPosition(dev[2], dev[3]);
+            config.setAutoIconify(false);
+            config.setResizable(false);
+        } else if (Config.instance().getSettingData().fullScreen) {
             config.setFullscreenMode(Lwjgl3ApplicationConfiguration.getDisplayMode());
             config.setAutoIconify(true);
         } else {

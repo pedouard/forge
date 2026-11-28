@@ -51,6 +51,7 @@ public final class VPhaseProgress {
     private static final Color MY_TURN = new Color(0x5EC8FFFF); //the human at the bottom
     private static final Color THEIR_TURN = new Color(0xFF8A5CFF); //anyone else
     private static final Color IDLE = new Color(1f, 1f, 1f, 0.35f);
+    private static final Color IDLE_LAMPLIGHT = new Color(244 / 255f, 232 / 255f, 207 / 255f, 0.6f); //Lamplight ink: upcoming steps stay readable over the art
     private static final Color SCRATCH = new Color(); //render thread only
 
     private VPhaseProgress() {
@@ -136,7 +137,7 @@ public final class VPhaseProgress {
                 drawShape(g, SHAPES[i], mx, cy, size * CURRENT_SCALE, pointUp, accent, true, 0);
                 drawShape(g, SHAPES[i], mx, cy, size * CURRENT_SCALE, pointUp, Color.WHITE, false, line);
             } else {
-                drawShape(g, SHAPES[i], mx, cy, size, pointUp, IDLE, false, 1);
+                drawShape(g, SHAPES[i], mx, cy, size, pointUp, forge.toolbox.Lamplight.on() ? IDLE_LAMPLIGHT : IDLE, false, 1);
             }
             x += 2 * half + SPACING;
         }

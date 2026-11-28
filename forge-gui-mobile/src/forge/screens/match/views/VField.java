@@ -121,6 +121,11 @@ public class VField extends FContainer {
             if (creatures.isEmpty()) {
                 row1.refreshCardPanels(otherPermanents);
                 row2.refreshCardPanels(lands);
+            } else if (forge.toolbox.Lamplight.on()) {
+                //Adventure: the big row holds every non-land permanent, the small row only lands
+                creatures.addAll(otherPermanents);
+                row1.refreshCardPanels(creatures);
+                row2.refreshCardPanels(lands);
             } else {
                 row1.refreshCardPanels(creatures);
                 lands.addAll(otherPermanents);
@@ -278,19 +283,27 @@ public class VField extends FContainer {
         row2.clear();
     }
 
+    /** Adventure: share of the field height given to the land row; the rest goes to the other permanents. */
+    private static final float ADVENTURE_LAND_ROW_SHARE = 0.36f;
+
     @Override
     protected void doLayout(float width, float height) {
-        float cardSize = height / 2;
+        float size1 = height / 2, size2 = height / 2, gap = 0;
+        if (forge.toolbox.Lamplight.on()) {
+            size2 = height * ADVENTURE_LAND_ROW_SHARE;
+            size1 = height - size2;
+            gap = height * 0.06f; //keeps the big cards clear of the phase bar on the divider
+        }
         float y1, y2;
         if (flipped) {
-            y1 = cardSize;
+            y1 = size2;
             y2 = 0;
         } else {
-            y1 = 0;
-            y2 = cardSize;
+            y1 = gap;
+            y2 = size1;
         }
-        row1.setBounds(0, y1, (width - innerCover) - fieldModifier, cardSize);
-        row2.setBounds(0, y2, (width - commandZoneWidth) - fieldModifier, cardSize);
+        row1.setBounds(0, y1, (width - innerCover) - fieldModifier, size1 - gap);
+        row2.setBounds(0, y2, (width - commandZoneWidth) - fieldModifier, size2);
     }
 
     public class FieldRow extends VCardDisplayArea {

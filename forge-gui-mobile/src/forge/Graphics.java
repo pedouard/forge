@@ -361,6 +361,7 @@ public class Graphics implements Disposable {
     }
 
     public void drawLine(float thickness, Color color, float x1, float y1, float x2, float y2) {
+        color = forge.toolbox.Lamplight.remap(color);
         batch.end(); //must pause batch while rendering shapes
 
         if (thickness > 1) {
@@ -929,6 +930,7 @@ public class Graphics implements Disposable {
     }
 
     public void drawfillBorder(float thickness, Color color, float x, float y, float w, float h, float cornerRadius) {
+        color = forge.toolbox.Lamplight.remap(color);
         batch.end(); //must pause batch while rendering shapes
         drawRoundRectShapes(thickness, color, x, y, w, h, cornerRadius);
         fillRoundRectShapes(color, x, y, w, h, cornerRadius);
@@ -940,6 +942,7 @@ public class Graphics implements Disposable {
     }
 
     public void drawRoundRect(float thickness, Color color, float x, float y, float w, float h, float cornerRadius) {
+        color = forge.toolbox.Lamplight.remap(color);
         batch.end(); //must pause batch while rendering shapes
         drawRoundRectShapes(thickness, color, x, y, w, h, cornerRadius);
         batch.begin();
@@ -994,6 +997,7 @@ public class Graphics implements Disposable {
     }
 
     public void fillRoundRect(Color color, float x, float y, float w, float h, float cornerRadius) {
+        color = forge.toolbox.Lamplight.remap(color);
         batch.end(); //must pause batch while rendering shapes
         fillRoundRectShapes(color, x, y, w, h, cornerRadius);
         batch.begin();
@@ -1028,6 +1032,7 @@ public class Graphics implements Disposable {
      * colors stay even.
      */
     public void fillEllipticRoundRect(Color color, float x, float y, float w, float h, float rx, float ry) {
+        color = forge.toolbox.Lamplight.remap(color);
         rx = Math.max(Math.min(rx, w / 2), 0);
         ry = Math.max(Math.min(ry, h / 2), 0);
         batch.end(); //must pause batch while rendering shapes
@@ -1104,6 +1109,7 @@ public class Graphics implements Disposable {
      * color2 on the right. The left or the right side can be square, so a three color box is drawn as two halves.
      */
     public void fillMaskedRoundRect(Color color1, Color color2, float x, float y, float w, float h, float rx, float ry, boolean roundLeft, boolean roundRight) {
+        color1 = forge.toolbox.Lamplight.remap(color1); color2 = forge.toolbox.Lamplight.remap(color2);
         if (!batch.isDrawing()) {
             fillEllipticRoundRect(color1, x, y, w, h, rx, ry); //no batch to draw the masks with
             return;
@@ -1138,11 +1144,13 @@ public class Graphics implements Disposable {
      * rounded shape of the box.
      */
     public void fillMaskedCorners(Color color, float x, float y, float w, float h, float rx, float ry) {
+        color = forge.toolbox.Lamplight.remap(color);
         fillMaskedCorners(color, x, y, w, h, rx, ry, rx, ry);
     }
 
     /** Like above, with a different (elliptical) corner size on the top and on the bottom of the box. */
     public void fillMaskedCorners(Color color, float x, float y, float w, float h, float rxTop, float ryTop, float rxBottom, float ryBottom) {
+        color = forge.toolbox.Lamplight.remap(color);
         if (!batch.isDrawing()) {
             return;
         }
@@ -1211,6 +1219,7 @@ public class Graphics implements Disposable {
     }
 
     public void drawRect(float thickness, Color color, float x, float y, float w, float h) {
+        color = forge.toolbox.Lamplight.remap(color);
         if (BATCHED_RECT_OUTLINES && batch.isDrawing()) {
             if (alphaComposite < 1) {
                 color = fade(color, fadeA);
@@ -1257,6 +1266,7 @@ public class Graphics implements Disposable {
      * Built from filled rects, so it batches like every other rect and follows active transforms.
      */
     public void drawDashedRect(float thickness, Color color, float x, float y, float w, float h, float dash, float gap, float phase) {
+        color = forge.toolbox.Lamplight.remap(color);
         final float period = dash + gap;
         if (dash <= 0 || period <= 0 || w <= 0 || h <= 0) {
             return;
@@ -1319,6 +1329,7 @@ public class Graphics implements Disposable {
     }
 
     public void drawRectLines(float thickness, Color color, float x, float y, float w, float h) {
+        color = forge.toolbox.Lamplight.remap(color);
         if (BATCHED_RECT_OUTLINES && batch.isDrawing()) {
             if (alphaComposite < 1) {
                 color = fade(color, fadeA);
@@ -1374,6 +1385,7 @@ public class Graphics implements Disposable {
     }
 
     public void fillRect(Color color, float x, float y, float w, float h) {
+        color = forge.toolbox.Lamplight.remap(color);
         if (BATCHED_RECTS && batch.isDrawing()) {
             if (alphaComposite < 1) {
                 color = fade(color, fadeA);
@@ -1408,6 +1420,7 @@ public class Graphics implements Disposable {
     }
 
     public void drawCircle(float thickness, Color color, float x, float y, float radius) {
+        color = forge.toolbox.Lamplight.remap(color);
         batch.end(); //must pause batch while rendering shapes
 
         if (thickness > 1) {
@@ -1438,6 +1451,7 @@ public class Graphics implements Disposable {
     }
 
     public void fillCircle(Color color, float x, float y, float radius) {
+        color = forge.toolbox.Lamplight.remap(color);
         batch.end(); //must pause batch while rendering shapes
 
         if (alphaComposite < 1) {
@@ -1464,6 +1478,7 @@ public class Graphics implements Disposable {
     }
 
     public void fillTriangle(Color color, float x1, float y1, float x2, float y2, float x3, float y3) {
+        color = forge.toolbox.Lamplight.remap(color);
         batch.end(); //must pause batch while rendering shapes
 
         if (alphaComposite < 1) {
@@ -1498,6 +1513,7 @@ public class Graphics implements Disposable {
     }
 
     public void fillGradientRect(Color color1, Color color2, boolean vertical, float x, float y, float w, float h) {
+        color1 = forge.toolbox.Lamplight.remap(color1); color2 = forge.toolbox.Lamplight.remap(color2);
         if (BATCHED_RECTS && batch.isDrawing()) {
             if (alphaComposite < 1) {
                 color1 = fade(color1, fadeA);

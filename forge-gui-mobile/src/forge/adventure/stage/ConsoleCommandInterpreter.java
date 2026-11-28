@@ -181,6 +181,12 @@ public class ConsoleCommandInterpreter {
             }, ScreenUtil.getInstance().takeScreenshot())));
             return "Teleported to " + s[0] + "(" + poi.getPosition() + ")";
         });
+        registerCommand(new String[]{"duel"}, s -> {
+            if (s.length < 1) return "Command needs 1 parameter: enemy name.";
+            if (WorldStage.getInstance().spawnAtPlayer(s[0]))
+                return "Duel " + s[0];
+            return "Can not find enemy " + s[0];
+        });
         registerCommand(new String[]{"spawn", "enemy"}, s -> {
             if (s.length < 1) return "Command needs 1 parameter: enemy name.";
 

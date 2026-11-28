@@ -1033,6 +1033,7 @@ public class Forge implements ApplicationListener {
             OverlayText.getInstance().render(delta);
             // render framerate if enabled
             FrameRate.getInstance().render(showFPS);
+            DevAutoShot.frame();
             return;
         }
         // update DiceOverlay
@@ -1041,6 +1042,7 @@ public class Forge implements ApplicationListener {
         Classic.getInstance().render(screen);
         DiceOverlay.getInstance().render();
         FrameRate.getInstance().render(showFPS);
+        DevAutoShot.frame();
     }
 
     private static FContainer getHierachyScreen() {

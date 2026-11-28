@@ -708,6 +708,14 @@ public class VPlayerPanel extends FContainer {
 
     public void updateManaPool() {
         tabManaPool.update();
+        relayoutLeanTabs();
+    }
+
+    //Adventure hides empty zone tabs, so a zone gaining or losing its last card re-packs the grid
+    private void relayoutLeanTabs() {
+        if (forge.toolbox.Lamplight.on() && Forge.isLandscapeMode() && initW > 0 && isCompactLayout()) {
+            layoutTabsLandscape();
+        }
     }
 
     private void onCommandZoneUpdated() {
@@ -755,6 +763,7 @@ public class VPlayerPanel extends FContainer {
                 case Graveyard, Library, Exile, Stack -> zoneTabs.get(ZoneType.Flashback).update();
             }
             refreshAltBox();
+            relayoutLeanTabs();
         }
     }
 
@@ -1012,10 +1021,15 @@ public class VPlayerPanel extends FContainer {
         final float top = Math.round(tabColTop + TAB_COLUMN_PAD);
         final float cellH = Math.max(1f, (float) Math.floor(Math.min((tabColHeight - 2 * TAB_COLUMN_PAD) / COMPACT_DOUBLE_ROWS, cellW * 1.2f)));
         final float x = getColumnX();
+        final boolean lean = forge.toolbox.Lamplight.on(); //Adventure: only hand, library, graveyard, plus zones that have cards
+        int cell = 0;
         for (int i = 0; i < grid.size(); i++) {
             final InfoTab tab = grid.get(i);
             if (tab == null || !tab.isTabShown()) { continue; }
-            final int col = i % 2, row = i / 2;
+            if (lean && i >= 3 && tab != selectedTab && (tab.value == null || tab.value.isEmpty() || "0".equals(tab.value)
+                    || (tab == commandTab && commandZone.getCount() == 0))) { tab.setVisible(false); continue; }
+            final int slot = lean ? cell++ : i;
+            final int col = slot % 2, row = slot / 2;
             tab.setBounds(x + col * cellW, top + row * cellH, cellW, cellH);
             tab.setVisible(true);
         }
@@ -1391,7 +1405,7 @@ public class VPlayerPanel extends FContainer {
             field.setContentAlignment(0.5f);
             field.setBounds(fieldX, flipped ? fieldBand : 0, fieldW, height - fieldBand);
         } else {
-            field.setContentAlignment(right ? 1f : 0f); //cards sit against the controls
+            field.setContentAlignment(forge.toolbox.Lamplight.on() ? 0.5f : right ? 1f : 0f); //cards sit against the controls (Adventure: centered on the full-width field)
             field.setBounds(x, flipped ? fieldBand : 0, regionWidth, height - fieldBand);
         }
         field.setFieldModifier(0);
@@ -1425,7 +1439,7 @@ public class VPlayerPanel extends FContainer {
             field.setContentAlignment(0.5f);
             field.setBounds(fieldX, 0, fieldW, height);
         } else {
-            field.setContentAlignment(isCompactRight() ? 1f : 0f);
+            field.setContentAlignment(forge.toolbox.Lamplight.on() ? 0.5f : isCompactRight() ? 1f : 0f);
             field.setBounds(x, 0, regionWidth, height);
         }
         final boolean covers = selectedTab != null && isBoxDisplay(selectedTab.getDisplayArea());

@@ -207,23 +207,34 @@ public abstract class GameStage extends Stage {
         showDialog();
     }
 
+    /** Height of the label's whole text once fully typed, measured on a throwaway copy so typing is not disturbed. */
+    private static float fullTextHeight(TypingLabel label, float width) {
+        TypingLabel probe = Controls.newTypingLabel(label.getOriginalText().toString());
+        probe.setWrap(true);
+        probe.setWidth(width);
+        probe.skipToTheEnd();
+        probe.layout();
+        return Math.max(label.getPrefHeight(), probe.getPrefHeight());
+    }
+
     /** Adds the dialog's text last, scrolling with a more-arrow when the rest of the dialog leaves too little room. */
     public void addScrollingText(TypingLabel label, float width) {
         label.setWrap(true);
         label.setWidth(width);
         label.layout();
         float room = GameHUD.getInstance().getHeight() - dialog.getPrefHeight() - 30;
-        boolean overflows = label.getPrefHeight() > room;
+        boolean overflows = fullTextHeight(label, width) > room;
         Table text = new Table();
         if (overflows) {
             // 6 gap + 2 scroll bar + 5 right margin keeps the dialog at the same width
             label.setWidth(width - 13);
             label.layout();
-            text.add(label).width(width - 13).padRight(6);
+            text.add(label).width(width - 13).height(fullTextHeight(label, width - 13)).padRight(6);
             // typing would carry on below the visible part, so show it all at once
             label.skipToTheEnd();
         } else {
-            text.add(label).width(width);
+            // size the text area for the whole message up front, so lines typed later are not clipped
+            text.add(label).width(width).height(fullTextHeight(label, width));
         }
         ScrollPane pane = new ScrollPane(text, RewardScene.thinScrollBarStyle());
         pane.setName(SCROLLING_TEXT);

@@ -709,6 +709,10 @@ public class RewardScene extends UIScene {
         }
         // A deck for sale gets a decklist button under its price, so every cell in that shop reserves two button rows
         float buttonHeight = type == Type.Shop || type == Type.RewardChoice ? doneButton.getHeight() * (sellsDeck ? 2 : 1) : 0;
+        //Lamplight: loot screens keep a row under each card for its sell / always-sell controls
+        boolean lootControls = type == Type.Loot || type == Type.EventReward || type == Type.QuestReward;
+        if (lootControls)
+            buttonHeight = 16f;
         for (int h = 1; h < targetHeight; h++) {
             cardHeight = h + buttonHeight;
             //cardHeight=targetHeight/i;
@@ -733,6 +737,9 @@ public class RewardScene extends UIScene {
             numberOfColumns = Math.max(1, (int) (targetWidth / cardWidth));
             numberOfRows = (int) Math.ceil(newRewards.size / (double) numberOfColumns);
             yOff = buttonHeight;
+        } else if (lootControls) {
+            //centre cards plus their control rows, with the first control row under the bottom cards
+            yOff = (targetHeight - (cardHeight + buttonHeight) * numberOfRows) / 2f + buttonHeight;
         } else {
             yOff = (targetHeight - (cardHeight * numberOfRows)) / 2f;
         }
@@ -811,6 +818,8 @@ public class RewardScene extends UIScene {
                 cardGroup.addActor(chooseRewardButton);
                 addToSelectable(chooseRewardButton);
             } else {
+                if (lootControls && currentRow != ((i + 1) / numberOfColumns))
+                    yOff += buttonHeight;
                 if (type == Type.Lost)
                     actor.sold();
                 addToSelectable(actor);
@@ -876,10 +885,10 @@ public class RewardScene extends UIScene {
     private void updateAutoSellNameButton(TextraButton button, String cardName) {
         boolean marked = AdventurePlayer.current().isAutoSellName(cardName);
         String label = Forge.getLocalizer().getMessageorUseDefault("lblAutoSellShort", "Auto");
-        String color = marked ? "" : "[GRAY]";
+        String color = marked ? "" : "[#BBA98A]"; //Lamplight dim ink: off, but still readable
         setFittingText(button, "[%70][+Sell]\n" + color + label, "[%70][+Sell]");
         button.setColor(marked ? AUTO_SELL_ON_TINT : Color.WHITE);
-        button.getColor().a = marked ? 1f : 0.5f;
+        button.getColor().a = marked ? 1f : 0.85f; //readable even when off
     }
 
     /**

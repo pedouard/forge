@@ -66,7 +66,7 @@ public class Controls {
 
     static class TextButtonFix extends TextraButton {
         public TextButtonFix(@Null String text) {
-            super(text == null ? "NULL" : text, Controls.getSkin(), Controls.getTextraFont());
+            super(text == null ? "NULL" : text, Controls.getSkin(), Controls.getButtonFont());
             addListener(new ClickListener(){
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
@@ -79,7 +79,7 @@ public class Controls {
         @Override
         public void setStyle(Button.ButtonStyle style, boolean makeGridGlyphs) {
             super.setStyle(style, makeGridGlyphs);
-            this.getTextraLabel().setFont(Controls.getTextraFont());
+            this.getTextraLabel().setFont(Controls.getButtonFont());
 
         }
 
@@ -101,7 +101,7 @@ public class Controls {
 
     static class TypingButtonFix extends TypingButton {
         public TypingButtonFix(@Null String text) {
-            super(text == null ? "NULL" : text, Controls.getSkin(), Controls.getTextraFont());
+            super(text == null ? "NULL" : text, Controls.getSkin(), Controls.getButtonFont());
             addListener(new ClickListener(){
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
@@ -114,7 +114,7 @@ public class Controls {
         @Override
         public void setStyle(Button.ButtonStyle style, boolean makeGridGlyphs) {
             super.setStyle(style, makeGridGlyphs);
-            this.getTextraLabel().setFont(Controls.getTextraFont());
+            this.getTextraLabel().setFont(Controls.getButtonFont());
 
         }
 
@@ -677,6 +677,10 @@ public class Controls {
 
     static public Font getKeysFont() {
         return Forge.getAssets().getKeysFont(getSkin().getFont("default"), Config.instance().getAtlas(Paths.KEYS_ATLAS));
+    }
+
+    static public Font getButtonFont() {
+        return Forge.getAssets().getButtonFont(getSkin().getFont("default"), Config.instance().getAtlas(Paths.ITEMS_ATLAS));
     }
 
     static public Font getTextraFont() {

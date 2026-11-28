@@ -187,6 +187,39 @@ public class ConsoleCommandInterpreter {
                 return "Duel " + s[0];
             return "Can not find enemy " + s[0];
         });
+        registerCommand(new String[]{"loot"}, s -> {
+            //testing aid: opens a loot screen with n random cards from the player's collection plus some gold
+            int n = 4;
+            try { if (s.length > 0) n = Integer.parseInt(s[0]); } catch (NumberFormatException ignored) { }
+            List<PaperCard> pool = new ArrayList<>(Current.player().getCards().toFlatList());
+            if (pool.isEmpty()) return "No cards to show.";
+            Array<forge.adventure.util.Reward> rewards = new Array<>();
+            for (int i = 0; i < n; i++)
+                rewards.add(new forge.adventure.util.Reward(Aggregates.random(pool)));
+            rewards.add(new forge.adventure.util.Reward(forge.adventure.util.Reward.Type.Gold, 18));
+            FThreads.invokeInEdtNowOrLater(() -> {
+                forge.adventure.scene.RewardScene.instance().loadRewards(rewards, forge.adventure.scene.RewardScene.Type.Loot, null);
+                Forge.switchScene(forge.adventure.scene.RewardScene.instance());
+            });
+            return "Loot " + n;
+        });
+        registerCommand(new String[]{"shop"}, s -> {
+            //testing aid: opens the n-th shop of the town the player is in
+            if (!MapStage.getInstance().isInMap()) return "Not in a town.";
+            int n = 0;
+            try { if (s.length > 0) n = Integer.parseInt(s[0]); } catch (NumberFormatException ignored) { }
+            int i = 0;
+            for (forge.adventure.character.MapActor a : new com.badlogic.gdx.utils.Array.ArrayIterator<>(MapStage.getInstance().actors)) {
+                if (a instanceof forge.adventure.character.ShopActor) {
+                    if (i++ == n) {
+                        forge.adventure.character.ShopActor shop = (forge.adventure.character.ShopActor) a;
+                        FThreads.invokeInEdtNowOrLater(shop::onPlayerCollide);
+                        return "Shop " + shop.getName();
+                    }
+                }
+            }
+            return "Only " + i + " shops here.";
+        });
         registerCommand(new String[]{"spawn", "enemy"}, s -> {
             if (s.length < 1) return "Command needs 1 parameter: enemy name.";
 

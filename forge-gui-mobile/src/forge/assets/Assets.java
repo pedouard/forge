@@ -646,6 +646,19 @@ public class Assets implements Disposable {
         return textrafonts.get("textrafont");
     }
 
+    /** Adventure buttons: the text font with the cell grown so a TrueType font sits centred (see AdventureFonts). */
+    public Font getButtonFont(BitmapFont bitmapFont, TextureAtlas item_atlas) {
+        if (textrafonts == null)
+            textrafonts = new ObjectMap<>();
+        if (!textrafonts.containsKey("buttonfont")) {
+            Font font = forge.adventure.util.AdventureFonts.textraButton(bitmapFont);
+            font.addAtlas(item_atlas, 0f, 6f, 0f);
+            font.integerPosition = false;
+            textrafonts.put("buttonfont", font);
+        }
+        return textrafonts.get("buttonfont");
+    }
+
     public Font getKeysFont(BitmapFont bitmapFont, TextureAtlas keys_atlas) {
         if (textrafonts == null)
             textrafonts = new ObjectMap<>();

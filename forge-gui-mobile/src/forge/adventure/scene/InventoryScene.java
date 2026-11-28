@@ -494,6 +494,11 @@ public class InventoryScene extends UIScene {
         }
     }
 
+    private static boolean isStackable(ItemData item) {
+        boolean equipped = item.isEquipped && item.longID != null && Current.player().getEquippedItems().contains(item.longID);
+        return !equipped && !item.isCracked;
+    }
+
     private void updateInventory() {
         clearSelectable();
         inventoryButtons.clear();
@@ -533,6 +538,19 @@ public class InventoryScene extends UIScene {
             }
         });
 
+        //Lamplight: identical items that aren't equipped or cracked share one slot with a count
+        java.util.Map<String, Integer> stackCounts = new java.util.HashMap<>();
+        ArrayList<ItemData> slots = new ArrayList<>();
+        for (ItemData item : items) {
+            if (isStackable(item)) {
+                Integer c = stackCounts.get(item.name);
+                if (c != null) { stackCounts.put(item.name, c + 1); continue; }
+                stackCounts.put(item.name, 1);
+            }
+            slots.add(item);
+        }
+        items = slots;
+
         for (int i = 0; i < items.size(); i++) {
             if (i % columns == 0)
                 inventory.row();
@@ -552,6 +570,13 @@ public class InventoryScene extends UIScene {
             img.setX((newActor.getWidth() - img.getWidth()) / 2);
             img.setY((newActor.getHeight() - img.getHeight()) / 2);
             newActor.addActor(img);
+            int count = isStackable(item) ? stackCounts.getOrDefault(item.name, 1) : 1;
+            if (count > 1) {
+                TextraLabel countLabel = Controls.newTextraLabel("[%80]" + count);
+                countLabel.pack();
+                countLabel.setPosition(newActor.getWidth() - countLabel.getWidth() - 1, 0);
+                newActor.addActor(countLabel);
+            }
             itemLocation.put(newActor, Pair.of(item.name, item));
             if (item.isEquipped && item.longID != null && Current.player().getEquippedItems().contains(item.longID)) {
                 Image overlay = new Image(equipOverlay);
@@ -659,6 +684,11 @@ public class InventoryScene extends UIScene {
         clearItemDescription();
         updateInventory();
         super.enter();
+        //Lamplight: open with the first item selected, so the description panel is never an empty box
+        if (selected == null && inventoryButtons.size > 0) {
+            inventoryButtons.first().setChecked(true);
+            setSelected(inventoryButtons.first());
+        }
     }
 
     public Button createInventorySlot() {

@@ -820,10 +820,21 @@ public class GameHUD extends Stage {
         }
     }
 
+    /** Lamplight desktop HUD: the bottom action bar labels each icon; other layouts keep icon-only buttons. */
+    private static boolean labeledHud() {
+        return !GuiBase.isAndroid() && Forge.isLandscapeMode();
+    }
+
+    private static String hudButton(String icon, String label, boolean disabled) {
+        if (!labeledHud())
+            return disabled ? "[%120][GRAY][+" + icon + "]" : "[%120][+" + icon + "]";
+        return disabled ? "[%80][GRAY][+" + icon + "][%] [#7D6F5C]" + label : "[%80][+" + icon + "][%] " + label;
+    }
+
     private void updateBookmarkActor(boolean value) {
         if (bookmarkActor == null)
             return;
-        bookmarkActor.setText("[%120][+" + (value ? "Bookmark" : "Unmark") + "]");
+        bookmarkActor.setText(hudButton(value ? "Bookmark" : "Unmark", value ? "Bookmark" : "Unmark", false));
     }
 
     private void exitDungeonCallback() {
@@ -867,8 +878,8 @@ public class GameHUD extends Stage {
         setAlpha(menuGroup, visible);
         setAlpha(avatarGroup, visible);
 
-        setDisabled(exitToWorldMapActor, !MapStage.getInstance().isInMap(), "[%120][+ExitToWorldMap]", "[%120][GRAY][+ExitToWorldMap]");
-        setDisabled(bookmarkActor, !MapStage.getInstance().isInMap(), "[%120][+Bookmark]", "[%120][GRAY][+Bookmark]");
+        setDisabled(exitToWorldMapActor, !MapStage.getInstance().isInMap(), hudButton("ExitToWorldMap", "Leave", false), hudButton("ExitToWorldMap", "Leave", true));
+        setDisabled(bookmarkActor, !MapStage.getInstance().isInMap(), hudButton("Bookmark", "Bookmark", false), hudButton("Bookmark", "Bookmark", true));
 
         for (TextraButton button : abilityButtonMap) {
             setAlpha(button, visible);
@@ -1036,8 +1047,8 @@ public class GameHUD extends Stage {
             public boolean act(float v) {
                 if (exitDungeon) {
                     MapStage.getInstance().exitDungeon(false, false);
-                    setDisabled(exitToWorldMapActor, true, "[%120][+ExitToWorldMap]", "[%120][GRAY][+ExitToWorldMap]");
-                    setDisabled(bookmarkActor, true, "[%120][+Bookmark]", "[%120][GRAY][+Bookmark]");
+                    setDisabled(exitToWorldMapActor, true, hudButton("ExitToWorldMap", "Leave", false), hudButton("ExitToWorldMap", "Leave", true));
+                    setDisabled(bookmarkActor, true, hudButton("Bookmark", "Bookmark", false), hudButton("Bookmark", "Bookmark", true));
                 }
                 return true;
             }

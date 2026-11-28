@@ -584,8 +584,16 @@ public class RewardScene extends UIScene {
             this.shopActor = shopActor;
             this.changes = shopActor.getMapStage().getChanges();
             addToSelectable(restockButton);
-        } else {
+            //Lamplight: the shop's exit is a plain "Back" at the bottom right
+            doneButton.setStyle(Controls.getTextButtonStyle("default"));
+            doneButton.setText(Forge.getLocalizer().getMessage("lblBack"));
+        } else if (type == Type.Lost) {
+            doneButton.setStyle(Controls.getTextButtonStyle("default"));
             doneButton.setText("[+OK]");
+        } else {
+            //Lamplight: collecting the spoils is the primary action, a gold-framed "Take all"
+            doneButton.setStyle(Controls.getTextButtonStyle("goldframe"));
+            doneButton.setText("[#F0D39A]" + Forge.getLocalizer().getMessageorUseDefault("lblTakeAll", "Take all"));
         }
         for (Actor actor : new Array.ArrayIterator<>(generated)) {
             actor.remove();
@@ -606,7 +614,7 @@ public class RewardScene extends UIScene {
                 if (type == Type.EventReward || type == Type.Loot || type == Type.QuestReward) {
                     autoSell = !autoSell;
                     String cb = autoSell ? "\u25A0 " : "\u25A1 ";
-                    headerLabel.setText("[%?SHINY][;]" + cb + Forge.getLocalizer().getMessage("lblAll"));
+                    headerLabel.setText("[%?SHINY][;]" + cb + Forge.getLocalizer().getMessageorUseDefault("lblSellAllNew", "Sell all"));
                     for (Actor actor : new Array.ArrayIterator<>(generated)) {
                         if (actor instanceof RewardActor rewardActor) {
                             rewardActor.setAutoSell(autoSell);
@@ -681,7 +689,7 @@ public class RewardScene extends UIScene {
             case Loot:
                 headerLabel.setPosition(restockButton.getX(), restockButton.getY());
                 headerLabel.setVisible(true);
-                headerLabel.setText("[%?SHINY][;]\u25A1 " + Forge.getLocalizer().getMessage("lblAll"));
+                headerLabel.setText("[%?SHINY][;]\u25A1 " + Forge.getLocalizer().getMessageorUseDefault("lblSellAllNew", "Sell all"));
                 headerLabel.skipToTheEnd();
                 restockButton.setVisible(false);
                 break;

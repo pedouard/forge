@@ -65,6 +65,14 @@ public class StartScene extends UIScene {
         version.setHeight(5);
         version.skipToTheEnd();
         ui.addActor(version);
+        if (Forge.isLandscapeMode()) {
+            //Lamplight: the game's name above the menu column, in the title face
+            TypingLabel title = new TypingLabel("[%125][#F4E8CF]Forge [#E9A83C]Adventure", Controls.getSkin(), Controls.getTextraFont("title"));
+            title.skipToTheEnd();
+            title.pack();
+            title.setPosition(22, Scene.getIntendedHeight() - 8 - title.getHeight());
+            ui.addActor(title);
+        }
     }
 
     public static StartScene instance() {
@@ -334,6 +342,16 @@ public class StartScene extends UIScene {
         // Continue button mutually exclusive with resume button
         if (Config.instance().getSettingData().lastActiveSave != null && !hasResumeButton) {
             continueButton.setVisible(true);
+            //Lamplight: the Continue button names the save it resumes
+            try {
+                java.io.File save = new java.io.File(WorldSave.getSaveDir(), Config.instance().getSettingData().lastActiveSave);
+                if (save.exists()) {
+                    String when = new java.text.SimpleDateFormat("MMM d, h:mm a").format(new java.util.Date(save.lastModified()));
+                    continueButton.setText("[#F0D39A]" + Forge.getLocalizer().getMessage("lblContinue")
+                            + "\n[%70][#BBA98A]" + Config.instance().getPlane() + " · " + when);
+                }
+            } catch (Exception ignored) {
+            }
             if (!Forge.isLandscapeMode()) {
                 continueButton.setX(resumeButton.getX());
                 continueButton.setY(resumeButton.getY());

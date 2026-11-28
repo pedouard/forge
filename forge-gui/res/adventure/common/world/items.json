@@ -2049,5 +2049,139 @@
     "name": "Fifth Shard",
     "iconName": "StrangeKey",
     "questItem": true
+  },
+  {
+    "name": "Shadowweave Cloak",
+    "equipmentSlot": "Body",
+    "iconName": "MantleofDenial",
+    "description": "Woven from dusk itself. Hunters lose your trail.",
+    "cost": 4000,
+    "effect": {
+      "stealth": 0.7
+    }
+  },
+  {
+    "name": "Scout's Lens",
+    "equipmentSlot": "Right",
+    "iconName": "Clue",
+    "description": "A polished lens that reveals what your rival carries.",
+    "cost": 3500,
+    "effect": {
+      "scouting": true
+    }
+  },
+  {
+    "name": "Oracle's Eye",
+    "equipmentSlot": "Neck",
+    "iconName": "RelicAmulet",
+    "description": "See the colors of every foe, and the spells they hold.",
+    "cost": 7000,
+    "effect": {
+      "colorView": true,
+      "scouting": true
+    }
+  },
+  {
+    "name": "Merchant's Ring",
+    "equipmentSlot": "Right",
+    "iconName": "JandorsRing",
+    "description": "Traders pay a little more to whoever wears it.",
+    "cost": 4000,
+    "effect": {
+      "sellBonus": 0.25
+    }
+  },
+  {
+    "name": "Guild Seal",
+    "equipmentSlot": "Right",
+    "iconName": "HallowedSigil",
+    "description": "The mark of the merchant guild opens better deals both ways.",
+    "cost": 5000,
+    "effect": {
+      "goldModifier": 0.9,
+      "sellBonus": 0.1
+    }
+  },
+  {
+    "name": "Bounty Charm",
+    "equipmentSlot": "Neck",
+    "iconName": "PipersCharm",
+    "description": "Every defeated foe is worth a reward to someone.",
+    "cost": 4500,
+    "effect": {
+      "goldPerWin": 30
+    }
+  },
+  {
+    "name": "Haggler's Purse",
+    "equipmentSlot": "Left",
+    "iconName": "GoldStack",
+    "description": "A few coins in the right hand and the shopkeeper brings out fresh stock.",
+    "cost": 3000,
+    "effect": {
+      "shopReroll": 50
+    }
+  },
+  {
+    "name": "Treasure Hunter's Map",
+    "equipmentSlot": "Left",
+    "iconName": "DungeonMap",
+    "description": "Marks where your rivals hide their best cards.",
+    "cost": 7000,
+    "effect": {
+      "cardRewardBonus": 1
+    }
+  },
+  {
+    "name": "Pilgrim's Talisman",
+    "equipmentSlot": "Neck",
+    "iconName": "TravelersAmulet",
+    "description": "The road itself mends the faithful traveler.",
+    "cost": 3000,
+    "effect": {
+      "walkHeal": 1
+    }
+  },
+  {
+    "name": "Healer's Robes",
+    "equipmentSlot": "Body",
+    "iconName": "BlueRobes",
+    "description": "Soothing threads that close wounds as you walk.",
+    "cost": 6000,
+    "effect": {
+      "walkHeal": 2
+    }
+  },
+  {
+    "name": "Crown of Challenge",
+    "equipmentSlot": "Neck",
+    "iconName": "CrownofGrowth",
+    "description": "Cursed. Every foe answers with their best. Glory pays well.",
+    "cost": 2500,
+    "effect": {
+      "challenge": true
+    }
+  },
+  {
+    "name": "Wanderer's Boots",
+    "equipmentSlot": "Boots",
+    "iconName": "LightBoots",
+    "description": "Soft soles for long, quiet journeys.",
+    "cost": 4000,
+    "effect": {
+      "moveSpeed": 1.2,
+      "stealth": 0.85
+    }
+  },
+  {
+    "name": "Silent Slippers",
+    "equipmentSlot": "Boots",
+    "iconName": "Sandals",
+    "description": "Not fast, but nobody hears you coming.",
+    "cost": 2500,
+    "effect": {
+      "moveSpeed": 1.1,
+      "stealth": 0.75
+    }
   }
 ]

@@ -7,6 +7,7 @@ import forge.adventure.data.ShopData;
 import forge.adventure.pointofintrest.PointOfInterestChanges;
 import forge.adventure.scene.RewardScene;
 import forge.adventure.stage.MapStage;
+import forge.adventure.util.Current;
 import forge.adventure.util.Reward;
 import forge.adventure.world.WorldSave;
 
@@ -28,6 +29,7 @@ public class ShopActor extends MapActor {
     // exclusions quietly thin a themed shop, so the player is told once per shop each session
     private static final Set<String> warnedShops = new HashSet<>();
     private boolean namedCardsChanged;
+    private boolean goldRestockUsed; // custom: the shopReroll item's restock was used during this visit
 
     public ShopActor(MapStage stage, int id, ShopData data, PointOfInterestChanges loadChanges) {
         super(id);
@@ -50,6 +52,7 @@ public class ShopActor extends MapActor {
     @Override
     public void onPlayerCollide() {
         stage.getPlayerSprite().stop();
+        goldRestockUsed = false; // a new visit
         RewardScene scene = RewardScene.instance();
         scene.loadRewards(getRewardData(), RewardScene.Type.Shop, this);
         if (Forge.switchScene(scene))
@@ -86,6 +89,15 @@ public class ShopActor extends MapActor {
 
     public boolean canRestock() {
         return getRestockPrice() > 0;
+    }
+
+    /** Custom: a shopReroll item lets the player restock once per visit for gold instead of shards. */
+    public boolean canGoldRestock() {
+        return canRestock() && !goldRestockUsed && Current.player().shopRerollFee() > 0;
+    }
+
+    public void useGoldRestock() {
+        goldRestockUsed = true;
     }
 
     public ShopData getShopData() {

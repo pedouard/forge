@@ -1598,7 +1598,100 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         if (blessing != null) {
             if (blessing.cardRewardBonus > 0) result += blessing.cardRewardBonus;
         }
-        return Math.min(result, 3);
+        // custom: a challenge item adds one card on top of the usual cap
+        return Math.min(result, 3) + (hasChallenge() ? 1 : 0);
+    }
+
+    // ---- custom: fair item effects (never change a duel) ----
+
+    /** Equipped item effects plus the current blessing, the sources of map/economy effects. */
+    private List<EffectData> activeEffects() {
+        List<EffectData> effects = new ArrayList<>();
+        for (Long id : equippedItems.values()) {
+            ItemData data = getEquippedItem(id);
+            if (data != null && data.effect != null)
+                effects.add(data.effect);
+        }
+        if (blessing != null)
+            effects.add(blessing);
+        return effects;
+    }
+
+    /** Fair duels setting: the player's items and blessings don't affect matches. */
+    public static boolean isFairDuels() {
+        return Config.instance().getSettingData().fairDuels;
+    }
+
+    /** Multiplier on enemy chase speed and notice range, 1 without stealth items (never below 0.5). */
+    public float stealthFactor() {
+        float factor = 1f;
+        for (EffectData e : activeEffects())
+            if (e.stealth > 0f && e.stealth < 1f)
+                factor *= e.stealth;
+        return Math.max(factor, 0.5f);
+    }
+
+    /** Life regained per walking interval on the world map. */
+    public int walkHealAmount() {
+        int amount = 0;
+        for (EffectData e : activeEffects())
+            amount += Math.max(0, e.walkHeal);
+        return amount;
+    }
+
+    /** Extra card sell value as a fraction, at most +50%. */
+    public float sellBonus() {
+        float bonus = 0f;
+        for (EffectData e : activeEffects())
+            if (e.sellBonus > 0f)
+                bonus += e.sellBonus;
+        return Math.min(bonus, 0.5f);
+    }
+
+    /** Extra gold after a won duel, from items. */
+    public int goldPerWinBonus() {
+        int bonus = 0;
+        for (EffectData e : activeEffects())
+            bonus += Math.max(0, e.goldPerWin);
+        return bonus;
+    }
+
+    /** Gold fee of the once-per-visit shop restock, 0 when no item grants it (the cheapest one wins). */
+    public int shopRerollFee() {
+        int fee = 0;
+        for (EffectData e : activeEffects())
+            if (e.shopReroll > 0 && (fee == 0 || e.shopReroll < fee))
+                fee = e.shopReroll;
+        return fee;
+    }
+
+    public boolean hasScouting() {
+        for (EffectData e : activeEffects())
+            if (e.scouting) return true;
+        return false;
+    }
+
+    public boolean hasChallenge() {
+        for (EffectData e : activeEffects())
+            if (e.challenge) return true;
+        return false;
+    }
+
+    private transient float walkHealTimer = 0f;
+
+    /** Called while the player walks on the world map; heals walkHealAmount every interval, never above max life. */
+    public void walkTick(float delta) {
+        int amount = walkHealAmount();
+        if (amount <= 0) {
+            walkHealTimer = 0f;
+            return;
+        }
+        walkHealTimer += delta;
+        if (walkHealTimer < EffectData.WALK_HEAL_INTERVAL)
+            return;
+        walkHealTimer -= EffectData.WALK_HEAL_INTERVAL;
+        if (life < maxLife)
+            heal(amount);
     }
 
     public DifficultyData getDifficulty() {
@@ -1624,6 +1717,9 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         if (card.isFoil()) {
             basePrice += basePrice * 20 / 100;
         }
+        float bonus = sellBonus(); // custom: merchant items
+        if (bonus > 0f)
+            basePrice = Math.round(basePrice * (1f + bonus));
 
         float townPriceModifier = currentLocationChanges == null ? 1f : currentLocationChanges.getTownPriceModifier();
         return Math.min((int) (basePrice * (2.0f - townPriceModifier)), getGoldRoom());
@@ -1886,7 +1982,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
      * Custom: enemies use their strongest deck when this returns true (arena duels; later also challenge items).
      */
     public boolean wantsStrongestEnemyDecks() {
-        return forge.adventure.scene.DuelScene.instance().isArenaDuel();
+        return forge.adventure.scene.DuelScene.instance().isArenaDuel() || hasChallenge();
     }
 
     public int getEnemyDeckNumber(String enemyName, int maxDecks) {

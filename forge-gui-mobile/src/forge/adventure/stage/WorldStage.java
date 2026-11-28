@@ -85,6 +85,8 @@ public class WorldStage extends GameStage implements SaveFileContent {
             handleBiomeEffect(delta);
             collided = collided || handlePointsOfInterestCollision();
             globalTimer += delta;
+            Current.player().walkTick(delta); // custom: walkHeal items
+            float stealth = Current.player().stealthFactor(); // custom: stealth items slow the chase
 
             for (int i = 0; i < enemies.size(); i++) {
                 Pair<Float, EnemySprite> pair = enemies.get(i);
@@ -100,7 +102,7 @@ public class WorldStage extends GameStage implements SaveFileContent {
 
                 if (!currentModifications.containsKey(PlayerModification.Hide)) {
                     enemyMoveVector.set(player.getX(), player.getY()).sub(mob.pos());
-                    enemyMoveVector.setLength(mob.speed() * delta);
+                    enemyMoveVector.setLength(mob.speed() * stealth * delta);
                     tempBoundingRect.set(mob.getX() + enemyMoveVector.x, mob.getY() + enemyMoveVector.y, mob.getWidth(), mob.getHeight() * mob.getCollisionHeight());
 
                     if (!mob.getData().flying && WorldSave.getCurrentSave().getWorld().collidingTile(tempBoundingRect)) {

@@ -672,6 +672,10 @@
 "spriteAtlas":"maps/tileset/buildings.atlas",   
 "sprite":"EquipmentShop",   
   "rewards": [ 
+    { "type": "item","count":1, "itemName": "Wanderer's Boots"  },
+    { "type": "item","count":1, "itemName": "Silent Slippers"  },
+    { "type": "item","count":1, "itemName": "Shadowweave Cloak"  },
+    { "type": "item","count":1, "itemName": "Healer's Robes"  },
     { "type": "item","count":1, "itemName": "Steel Boots"  },
     { "type": "item","count":1, "itemName": "Steel Shield"  },
     { "type": "item","count":1, "itemName": "Steel Armor"  },

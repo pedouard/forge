@@ -94,6 +94,7 @@ public class DuelScene extends ForgeScene {
     final int enemyAvatarKey = 90001;
     final int playerAvatarKey = 90000;
     FOptionPane bossDialogue;
+    FOptionPane scoutDialogue;
     List<IPaperCard> playerExtras = new ArrayList<>();
     List<IPaperCard> AIExtras = new ArrayList<>();
     // Enemy decks generated off the GL thread; consumed (and cleared) by enter()
@@ -517,8 +518,11 @@ public class DuelScene extends ForgeScene {
 
         Array<EffectData> playerEffects = new Array<>();
         Array<EffectData> oppEffects = new Array<>();
+        // custom: fair duels. The player's items and blessings (and the opponent blocks they carry) stay out of the
+        // match; places (global, modifiers, biome, dungeon) and the enemy's own effects and equipment still apply.
+        final boolean fairDuels = AdventurePlayer.isFairDuels();
 
-        if (eventData == null || eventData.eventRules.allowsItems) {
+        if (!fairDuels && (eventData == null || eventData.eventRules.allowsItems)) {
             //Collect and add items effects first.
             for (Long id : advPlayer.getEquippedItems()) {
                 ItemData item = Current.player().getEquippedItem(id);
@@ -530,7 +534,7 @@ public class DuelScene extends ForgeScene {
                 }
             }
         }
-        if (eventData == null || eventData.eventRules.allowsBlessings) {
+        if (!fairDuels && (eventData == null || eventData.eventRules.allowsBlessings)) {
             //Collect and add player blessings.
             if (advPlayer.getBlessing() != null) {
                 playerEffects.add(advPlayer.getBlessing());
@@ -558,7 +562,7 @@ public class DuelScene extends ForgeScene {
         playerObject.setAvatarIndex(playerAvatarKey);
         humanPlayer.setPlayer(playerObject);
         humanPlayer.setTeamNumber(0);
-        humanPlayer.setStartingLife(FIXED_STARTING_LIFE); // custom: every encounter starts at 20 (items/blessings still apply on top)
+        humanPlayer.setStartingLife(FIXED_STARTING_LIFE); // custom: every encounter starts at 20 (effects apply on top; with fair duels, only places' and enemies')
         if (eventData == null || eventData.eventRules.allowsShards)
             humanPlayer.setManaShards(advPlayer.getShards());
 
@@ -579,6 +583,9 @@ public class DuelScene extends ForgeScene {
 
         currentEnemy = enemy.getData();
         boolean bossBattle = currentEnemy.boss;
+        // custom: scouting items show the enemy decks before the match starts
+        final boolean scouting = advPlayer.hasScouting() && (eventData == null || eventData.eventRules.allowsItems);
+        final StringBuilder scoutReport = new StringBuilder();
         for (int i = 0; i < playerCount && currentEnemy != null; i++) {
             Deck deck;
 
@@ -654,6 +661,8 @@ public class DuelScene extends ForgeScene {
             if (eventData == null) {
                 Current.setLatestDeck(deck);
             }
+            if (scouting && deck != null)
+                scoutReport.append(scoutingReport(currentEnemy.getDisplayName(), deck));
 
             currentEnemy = currentEnemy.nextEnemy;
         }
@@ -687,8 +696,9 @@ public class DuelScene extends ForgeScene {
         rules.setWarnAboutAICards(false);
 
         //hostedMatch.setEndGameHook(() -> DuelScene.this.GameEnd());
+        final String scoutMsg = scoutReport.length() > 0 ? scoutReport.toString().trim() : null;
         final boolean showIntro = chaosBattle || isDeckMissing || enemy.getData().boss
-            || (enemy.getData().copyPlayerDeck && Current.player().isUsingCustomDeck());
+            || (enemy.getData().copyPlayerDeck && Current.player().isUsingCustomDeck()) || scoutMsg != null;
         MatchController.setIntroShowing(showIntro);
         hostedMatch.startMatch(rules, appliedVariants, players, guiMap, bossBattle ? MusicPlaylist.BOSS : MusicPlaylist.MATCH);
         MatchController.instance.setGameView(hostedMatch.getGameView());
@@ -699,13 +709,19 @@ public class DuelScene extends ForgeScene {
         Runnable showEnemyNotice = () -> FOptionPane.showMessageDialog(localizer.getMessage("lblEnemyIgnoresExcludedSets"),
                 localizer.getMessage("lblExcludedSets"));
         LoadingOverlay matchOverlay;
+        final Runnable introFinished = () -> {
+            MatchController.setIntroShowing(false);
+            if (enemyNotice)
+                showEnemyNotice.run();
+        };
+        //The scouting report comes after any boss intro, and the match waits for both.
+        final Runnable showScoutReport = () -> {
+            scoutDialogue = createFOption(scoutMsg, "Scouting report", getFBEnemyAvatar(), introFinished);
+            FThreads.invokeInEdtNowOrLater(() -> scoutDialogue.show());
+        };
         if (chaosBattle || showMessages || isDeckMissing) {
             final FBufferedImage fb = getFBEnemyAvatar();
-            final Runnable introDone = () -> {
-                MatchController.setIntroShowing(false);
-                if (enemyNotice)
-                    showEnemyNotice.run();
-            };
+            final Runnable introDone = scoutMsg != null ? showScoutReport : introFinished;
             String Intro = enemy.getBossIntro();
             if (Intro != null) {
                 bossDialogue = createFOption((Intro), enemy.getDisplayName(), fb, introDone);
@@ -718,6 +734,8 @@ public class DuelScene extends ForgeScene {
             }
             matchOverlay = new LoadingOverlay(() -> FThreads.delayInEDT(300, () -> FThreads.invokeInEdtNowOrLater(() ->
                     bossDialogue.show())), false, true);
+        } else if (scoutMsg != null) {
+            matchOverlay = new LoadingOverlay(() -> FThreads.delayInEDT(300, showScoutReport), false, true);
         } else if (enemyNotice) {
             matchOverlay = new LoadingOverlay(() -> FThreads.delayInEDT(300, showEnemyNotice), false, true);
         } else {
@@ -748,6 +766,60 @@ public class DuelScene extends ForgeScene {
                 return true;
         }
         return false;
+    }
+
+    private static final int SCOUT_CARD_COUNT = 12;
+
+    /** Custom: a short report of an enemy deck for scouting items: its colors and its most played spells. */
+    private static String scoutingReport(String enemyName, Deck deck) {
+        int colorMask = 0;
+        int lands = 0;
+        List<Map.Entry<PaperCard, Integer>> spells = new ArrayList<>();
+        Map<String, Integer> byName = new HashMap<>();
+        Map<String, PaperCard> cardByName = new HashMap<>();
+        List<PaperCard> commanders = deck.getCommanders();
+        for (Map.Entry<PaperCard, Integer> e : deck.getMain()) {
+            PaperCard card = e.getKey();
+            if (card.getRules().getType().isLand()) {
+                lands += e.getValue();
+                continue;
+            }
+            colorMask |= card.getRules().getColor().getColor();
+            byName.merge(card.getName(), e.getValue(), Integer::sum);
+            cardByName.putIfAbsent(card.getName(), card);
+        }
+        for (PaperCard commander : commanders)
+            colorMask |= commander.getRules().getColorIdentity().getColor();
+        for (Map.Entry<String, Integer> e : byName.entrySet())
+            spells.add(new AbstractMap.SimpleEntry<>(cardByName.get(e.getKey()), e.getValue()));
+        //Most copies first, then the rarer and more expensive cards: those are the ones to watch out for.
+        spells.sort(Comparator.<Map.Entry<PaperCard, Integer>>comparingInt(Map.Entry::getValue).reversed()
+                .thenComparing(e -> e.getKey().getRarity().ordinal(), Comparator.reverseOrder())
+                .thenComparing(e -> e.getKey().getRules().getManaCost().getCMC(), Comparator.reverseOrder()));
+
+        ColorSet colors = ColorSet.fromMask(colorMask);
+        List<String> colorNames = new ArrayList<>();
+        if (colors.hasWhite()) colorNames.add("White");
+        if (colors.hasBlue()) colorNames.add("Blue");
+        if (colors.hasBlack()) colorNames.add("Black");
+        if (colors.hasRed()) colorNames.add("Red");
+        if (colors.hasGreen()) colorNames.add("Green");
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(enemyName).append(" (").append(deck.getMain().countAll()).append(" cards, ").append(lands).append(" lands)\n");
+        sb.append("Colors: ").append(colorNames.isEmpty() ? "Colorless" : String.join(", ", colorNames)).append("\n");
+        if (!commanders.isEmpty()) {
+            List<String> names = new ArrayList<>();
+            for (PaperCard commander : commanders)
+                names.add(commander.getName());
+            sb.append("Commander: ").append(String.join(", ", names)).append("\n");
+        }
+        sb.append("Main cards:\n");
+        for (int i = 0; i < spells.size() && i < SCOUT_CARD_COUNT; i++)
+            sb.append(spells.get(i).getValue()).append("x ").append(spells.get(i).getKey().getName()).append("\n");
+        if (spells.size() > SCOUT_CARD_COUNT)
+            sb.append("... and ").append(spells.size() - SCOUT_CARD_COUNT).append(" more\n");
+        return sb.append("\n").toString();
     }
 
     private static Deck withoutIllegalCommanders(Deck deck, DeckFormat format) {
@@ -1020,6 +1092,9 @@ public class DuelScene extends ForgeScene {
         // custom: enemies without their own AI play the Hard profile; bosses and arena opponents the Hardest one
         if (AI.isEmpty())
             AI = boss || isArena ? "Hardest" : "Hard";
+        // custom: a challenge item makes every regular opponent play the hardest profile
+        if (eventData == null && Current.player().hasChallenge())
+            AI = "Hardest";
         return AI;
     }
 

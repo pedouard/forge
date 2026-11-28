@@ -439,6 +439,13 @@ public class RewardScene extends UIScene {
     void updateRestockButton() {
         if (!shopActor.canRestock())
             return;
+        // custom: a shopReroll item offers one restock per visit paid with gold
+        int fee = Current.player().shopRerollFee();
+        if (shopActor.canGoldRestock() && Current.player().getGold() >= fee) {
+            restockButton.setText("[+Refresh][+Gold]" + fee);
+            restockButton.setDisabled(false);
+            return;
+        }
         int price = shopActor.getRestockPrice();
         restockButton.setText("[+Refresh][+shards]" + price);
         restockButton.setDisabled(WorldSave.getCurrentSave().getPlayer().getShards() < price);
@@ -447,11 +454,20 @@ public class RewardScene extends UIScene {
     void restockShop() {
         if (!shopActor.canRestock())
             return;
+        int fee = Current.player().shopRerollFee();
+        boolean payWithGold = shopActor.canGoldRestock() && Current.player().getGold() >= fee;
         int price = shopActor.getRestockPrice();
+        if (!payWithGold && Current.player().getShards() < price)
+            return;
         if (changes != null)
             changes.generateNewShopSeed(shopActor.getObjectId());
 
-        Current.player().takeShards(price);
+        if (payWithGold) {
+            shopActor.useGoldRestock();
+            Current.player().takeGold(fee);
+        } else {
+            Current.player().takeShards(price);
+        }
 
         HapticEngine.vibrate(FPref.UI_VIBRATE_ON_SHOP_ACTION, 5);
         SoundSystem.instance.play(SoundEffectType.Shuffle, false);

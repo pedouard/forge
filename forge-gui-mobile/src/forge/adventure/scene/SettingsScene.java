@@ -335,6 +335,14 @@ public class SettingsScene extends UIScene {
                 Config.instance().saveSettings();
             }
         });
+        // custom: tougher enemies use Forge's AI-tested (Genetic AI) decks
+        addSettingField(localizer.getMessageorUseDefault("lblGeneticEnemyDecks", "Tougher enemies use Forge AI-tested decks"), Config.instance().getSettingData().geneticEnemyDecks, new ChangeListener() {
+            @Override
+            public void changed(ChangeEvent event, Actor actor) {
+                Config.instance().getSettingData().geneticEnemyDecks = ((CheckBox) actor).isChecked();
+                Config.instance().saveSettings();
+            }
+        });
         addSettingField(localizer.getMessage("lblBindEquipmentLoadoutsToDecks"), Config.instance().getSettingData().bindEquipmentLoadoutsToDecks, new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, Actor actor) {

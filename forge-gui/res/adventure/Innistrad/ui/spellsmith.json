@@ -11,103 +11,49 @@
     },
     {
       "type": "Scroll",
-      "name": "xkUkiUhwoi2ll5rrSpk6-6",
+      "name": "detailPanel",
       "text": "Scroll",
       "style": "paper",
-      "x": 340,
+      "x": 335,
       "y": 30,
+      "width": 140,
+      "height": 205
+    },
+    {
+      "type": "Label",
+      "name": "playerGold",
+      "style": "background",
+      "x": 5,
+      "y": 5,
+      "width": 80,
+      "height": 20
+    },
+    {
+      "type": "Label",
+      "name": "title",
+      "style": "background",
+      "x": 180,
+      "y": 5,
+      "width": 120,
+      "height": 20
+    },
+    {
+      "type": "TextField",
+      "selectable": true,
+      "name": "search",
+      "x": 5,
+      "y": 32,
       "width": 130,
-      "height": 180
-    },
-    {
-      "type": "Scroll",
-      "name": "xkUkiUhwoi2ll5rrSpk6-3",
-      "text": "Scroll",
-      "style": "paper",
-      "x": 0,
-      "y": 90,
-      "width": 330,
-      "height": 53
-    },
-    {
-      "type": "Scroll",
-      "name": "xkUkiUhwoi2ll5rrSpk6-4",
-      "text": "Scroll",
-      "style": "paper",
-      "x": 0,
-      "y": 150,
-      "width": 330,
-      "height": 53
-    },
-    {
-      "type": "Scroll",
-      "name": "xkUkiUhwoi2ll5rrSpk6-5",
-      "text": "Scroll",
-      "style": "paper",
-      "x": 0,
-      "y": 210,
-      "width": 330,
-      "height": 53
-    },
-    {
-      "type": "Scroll",
-      "name": "xkUkiUhwoi2ll5rrSpk6-2",
-      "text": "Scroll",
-      "style": "paper",
-      "x": 0,
-      "y": 30,
-      "width": 330,
-      "height": 53
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "done",
-      "text": "[+OK]",
-      "binding": "Use",
-      "x": 400,
-      "y": 240,
-      "width": 70,
       "height": 20
     },
     {
       "type": "TextButton",
       "selectable": true,
-      "name": "BBlack",
-      "text": "[+B]",
-      "x": 15,
-      "y": 120,
-      "width": 45,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "BBlue",
-      "text": "[+U]",
-      "x": 65,
-      "y": 120,
-      "width": 45,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "BGreen",  
-      "text": "[+G]",
-      "x": 115,
-      "y": 120,
-      "width": 45,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "BRed",
-      "text": "[+R]",
-      "x": 165,
-      "y": 120,
-      "width": 45,
+      "name": "sort",
+      "text": "Name",
+      "x": 140,
+      "y": 32,
+      "width": 60,
       "height": 20
     },
     {
@@ -115,9 +61,49 @@
       "selectable": true,
       "name": "BWhite",
       "text": "[+W]",
-      "x": 215,
-      "y": 120,
-      "width": 45,
+      "x": 205,
+      "y": 32,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "type": "TextButton",
+      "selectable": true,
+      "name": "BBlue",
+      "text": "[+U]",
+      "x": 226,
+      "y": 32,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "type": "TextButton",
+      "selectable": true,
+      "name": "BBlack",
+      "text": "[+B]",
+      "x": 247,
+      "y": 32,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "type": "TextButton",
+      "selectable": true,
+      "name": "BRed",
+      "text": "[+R]",
+      "x": 268,
+      "y": 32,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "type": "TextButton",
+      "selectable": true,
+      "name": "BGreen",
+      "text": "[+G]",
+      "x": 289,
+      "y": 32,
+      "width": 20,
       "height": 20
     },
     {
@@ -125,216 +111,20 @@
       "selectable": true,
       "name": "BColorless",
       "text": "[+C]",
-      "x": 265,
-      "y": 120,
-      "width": 45,
+      "x": 310,
+      "y": 32,
+      "width": 20,
       "height": 20
     },
     {
-      "type": "Label",
-      "name": "playerGold", 
-	  "style":"background",
+      "type": "Scroll",
+      "name": "cardList",
+      "text": "Scroll",
+      "style": "paper",
       "x": 5,
-      "y": 5,
-      "width": 80,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "pullUsingGold",
-      "binding": "Status",
-      "text": "tr(lblDraw) [+gold]",  
-      "x": 70,
-      "y": 5,
-      "width": 90,
-      "height": 20
-    },
-	{
-      "type": "Label",
-      "name": "playerShards", 
-	  "style":"background",
-      "x": 280,
-      "y": 5,
-      "width": 80,
-      "height": 20
-    },
-	{
-      "type": "TextButton",
-      "selectable": true,
-      "name": "pullUsingShards",
-      "binding": "Equip",
-      "text": "tr(lblDraw) [+shards]",  
-      "x": 345,
-      "y": 5,
-      "width": 90,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "accept",
-      "text": "tr(lblTake)",
-      "binding": "Use",
-      "x": 343,
-      "y": 173,
-      "width": 60,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "decline",
-      "text": "tr(lblRefund)",
-      "binding": "Back",
-      "x": 405,
-      "y": 173,
-      "width": 60,
-      "height": 20
-    },
-	{
-      "type": "Label",
-      "name": "poolSize", 
-      "x": 360,
-      "y": 192,
-      "width": 90,
-      "height": 20
-    },
-    {
-      "type": "Label",
-      "name": "colorLabel",
-      "text": "[/][BLACK]tr(lblColors)",
-      "x": 10,
-      "y": 90,
-      "width": 100,
-      "height": 20
-    },
-    {
-      "type": "Label",
-      "name": "vnXYKZJw_P5wMnHa1tH7-3",
-      "text": "[/][BLACK]tr(lblPlane)",
-      "x": 10,
-      "y": 30,
-      "width": 100,
-      "height": 20
-    },
-    {
-      "type": "SelectBox",
-      "selectable": true,
-      "name": "BSelectPlane",
-      "text": "Select Plane",
-      "x": 10,
-      "y": 60,
-      "width": 230,
-      "height": 20
-    },
-    {
-      "type": "Label",
-      "name": "vnXYKZJw_P5wMnHa1tH7-5",
-      "text": "[/][BLACK]tr(lblManaCost)",
-      "x": 10,
-      "y": 150,
-      "width": 100,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "B02",
-      "text": "0-2",
-      "x": 10,
-      "y": 180,
-      "width": 70,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "B35",
-      "text": "3-5",
-      "x": 90,
-      "y": 180,
-      "width": 70,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "B68",
-      "text": "6-8",
-      "x": 170,
-      "y": 180,
-      "width": 70,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "B9X",
-      "text": "9+",
-      "x": 250,
-      "y": 180,
-      "width": 70,
-      "height": 20
-    },
-    {
-      "type": "Label",
-      "name": "vnXYKZJw_P5wMnHa1tH7-10", 
-      "text": "[/][BLACK]tr(lblRarity)",
-      "x": 10,
-      "y": 210,
-      "width": 100,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "BCommon", 
-      "text": "tr(lblCommon)",  
-      "x": 10,
-      "y": 240,
-      "width": 70,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "BUncommon", 
-      "text": "tr(lblUncommon)",  
-      "x": 90,
-      "y": 240,
-      "width": 70,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "BRare", 
-      "text": "tr(lblRare)",  
-      "x": 170,
-      "y": 240,
-      "width": 70,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "BMythic",
-      "text": "Mythic",  
-      "x": 250,
-      "y": 240,
-      "width": 70,
-      "height": 20
-    },
-    {
-      "type": "TextButton",
-      "selectable": true,
-      "name": "BReset",
-      "text": "tr(lblReset)",  
-      "x": 250,
-      "y": 60,
-      "width": 70,
-      "height": 20
+      "y": 57,
+      "width": 325,
+      "height": 208
     },
     {
       "type": "Scroll",
@@ -342,9 +132,54 @@
       "text": "Image",
       "style": "nobg",
       "x": 358,
-      "y": 40,
+      "y": 36,
       "width": 95,
       "height": 130
+    },
+    {
+      "type": "Label",
+      "name": "selectedName",
+      "x": 342,
+      "y": 168,
+      "width": 126,
+      "height": 14
+    },
+    {
+      "type": "Label",
+      "name": "selectedOwned",
+      "x": 342,
+      "y": 181,
+      "width": 126,
+      "height": 14
+    },
+    {
+      "type": "Label",
+      "name": "status",
+      "x": 342,
+      "y": 194,
+      "width": 126,
+      "height": 14
+    },
+    {
+      "type": "TextButton",
+      "selectable": true,
+      "name": "duplicate",
+      "text": "Duplicate",
+      "x": 342,
+      "y": 210,
+      "width": 126,
+      "height": 20
+    },
+    {
+      "type": "TextButton",
+      "selectable": true,
+      "name": "done",
+      "text": "[+OK]",
+      "binding": "Back",
+      "x": 405,
+      "y": 242,
+      "width": 70,
+      "height": 20
     }
   ]
 }

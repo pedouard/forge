@@ -9,5 +9,4 @@ Mana Shards can be used for:
 * Activated in-match abilities
 * Activated game map abilities
 * Refreshing card shop inventories
-* Spellsmith card purchases as an alternative to gold
 * Event entry fees as an alternative to gold

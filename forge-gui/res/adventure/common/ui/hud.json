@@ -92,44 +92,52 @@
                          "y":  84
                      },
                      {
+                         "type":  "Window",
+                         "name":  "actionbar",
+                         "x":  47,
+                         "y":  242,
+                         "width":  385,
+                         "height":  28
+                     },
+                     {
                          "type":  "TextButton",
                          "name":  "deck",
-                         "text":  "[%80][+Deck][%] Deck",
+                         "text":  "[%85]Deck",
                          "binding":  "Deck",
-                         "width":  64,
-                         "height":  24,
-                         "x":  179,
-                         "y":  244
+                         "width":  60,
+                         "height":  20,
+                         "x":  178,
+                         "y":  246
                      },
                      {
                          "type":  "TextButton",
                          "name":  "inventory",
-                         "text":  "[%80][+Item][%] Items",
+                         "text":  "[%85]Items",
                          "binding":  "Inventory",
-                         "width":  66,
-                         "height":  24,
-                         "x":  245,
-                         "y":  244
+                         "width":  60,
+                         "height":  20,
+                         "x":  241,
+                         "y":  246
                      },
                      {
                          "type":  "TextButton",
                          "name":  "logbook",
-                         "text":  "[%80][+Logbook][%] Quests",
+                         "text":  "[%85]Quests",
                          "binding":  "Status",
-                         "width":  74,
-                         "height":  24,
-                         "x":  313,
-                         "y":  244
+                         "width":  60,
+                         "height":  20,
+                         "x":  304,
+                         "y":  246
                      },
                      {
                          "type":  "TextButton",
                          "name":  "menu",
-                         "text":  "[%80][+Menu][%] Menu",
+                         "text":  "[%85]Menu",
                          "binding":  "Menu",
-                         "width":  66,
-                         "height":  24,
-                         "x":  25,
-                         "y":  244
+                         "width":  60,
+                         "height":  20,
+                         "x":  52,
+                         "y":  246
                      },
                      {
                          "type":  "TextButton",
@@ -144,22 +152,22 @@
                      {
                          "type":  "TextButton",
                          "name":  "exittoworldmap",
-                         "text":  "[%80][+ExitToWorldMap][%] Leave",
+                         "text":  "[%85]Leave",
                          "binding":  "ExitToWorldMap",
-                         "width":  66,
-                         "height":  24,
-                         "x":  389,
-                         "y":  244
+                         "width":  60,
+                         "height":  20,
+                         "x":  367,
+                         "y":  246
                      },
                      {
                          "type":  "TextButton",
                          "name":  "bookmark",
-                         "text":  "[%80][+Bookmark][%] Bookmark",
+                         "text":  "[%85]Bookmark",
                          "binding":  "Bookmark",
-                         "width":  84,
-                         "height":  24,
-                         "x":  93,
-                         "y":  244
+                         "width":  60,
+                         "height":  20,
+                         "x":  115,
+                         "y":  246
                      }
                  ]
 }

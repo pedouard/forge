@@ -14,6 +14,12 @@ import forge.adventure.player.AdventurePlayer;
 import forge.adventure.stage.GameHUD;
 import forge.adventure.util.Controls;
 import forge.adventure.util.Current;
+import forge.card.CardRules;
+import forge.deck.CardPool;
+import forge.deck.Deck;
+import forge.deck.DeckProxy;
+import forge.deck.DeckSection;
+import forge.item.PaperCard;
 
 public class DeckSelectScene extends UIScene {
     private final IntMap<TextraButton> buttons = new IntMap<>();
@@ -26,6 +32,8 @@ public class DeckSelectScene extends UIScene {
     int currentSlot = 0;
     ScrollPane scrollPane;
     Dialog renameDialog;
+    TextraLabel detail;
+    Table curveTable;
 
     private static DeckSelectScene object;
 
@@ -39,14 +47,25 @@ public class DeckSelectScene extends UIScene {
         super(Forge.isLandscapeMode() ? "ui/deck_selector.json" : "ui/deck_selector_portrait.json");
 
         Window window = ui.findActor("deckSlots");
+        Window detailWindow = ui.findActor("deckDetail");
+        if (detailWindow != null) {
+            detail = Controls.newTextraLabel("");
+            detail.setWrap(true);
+            curveTable = new Table();
+            Table d = new Table();
+            d.add(detail).width(detailWindow.getWidth() - 20).left().top().row();
+            d.add(curveTable).left().padTop(6).padLeft(4);
+            detailWindow.add(d).expand().top().left().pad(8);
+        }
         Table root = new Table();
         layout = new Table();
         scrollPane = new ScrollPane(layout);
-        header = Controls.newTextraLabel(Forge.getLocalizer().getMessage("lblSelectYourDeck"));
+        header = Controls.newTextraLabel(detailWindow != null ? "[#E9A83C]" + Forge.getLocalizer().getMessage("lblSelectYourDeck")
+                : Forge.getLocalizer().getMessage("lblSelectYourDeck"));
         root.row();
-        root.add(header).colspan(2);
+        root.add(header).colspan(2).left().padLeft(detailWindow != null ? 6 : 0).padBottom(2);
         root.row();
-        root.add(scrollPane).expand().width(window.getWidth() - 20);
+        root.add(scrollPane).expand().fill().width(window.getWidth() - 20);
         this.layoutDeckButtons();
 
         textInput = Controls.newTextField("");
@@ -160,7 +179,7 @@ public class DeckSelectScene extends UIScene {
 
     private void updateDeckButton(int index) {
         if (!buttons.containsKey(index)) addDeckButton(index);
-        buttons.get(index).setText(Current.player().getDeck(index).getName());
+        setRowText(buttons.get(index), index, index == currentSlot);
         buttons.get(index).getTextraLabel().layout();
         buttons.get(index).layout();
     }
@@ -195,7 +214,6 @@ public class DeckSelectScene extends UIScene {
 
     private TextraButton addDeckButton(int i) {
         TextraButton button = Controls.newTextButton("-");
-        String name = Forge.getLocalizer().getMessage("lblDeck") + ": " + (i + 1);
         button.addListener(new ClickListener() {
             @Override
             public void clicked(InputEvent event, float x, float y) {
@@ -207,17 +225,93 @@ public class DeckSelectScene extends UIScene {
                 }
             }
         });
+        button.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                if (getTapCount() == 2 && !button.isDisabled()) { //double click opens the editor
+                    select(i);
+                    edit();
+                }
+            }
+        });
 
-        button.setText(Current.player().getDeck(i).getName());
-        Label label = Controls.newLabel(name);
-        layout.add(label).pad(2);
-        layout.add(button).fill(true, false).expand(true, false).align(Align.left).expandX().pad(2);
+        setRowText(button, i, false);
+        if (lamplight()) {
+            layout.add(button).height(22).fill(true, false).expand(true, false).align(Align.left).expandX().padTop(1).padBottom(1);
+        } else {
+            String name = Forge.getLocalizer().getMessage("lblDeck") + ": " + (i + 1);
+            Label label = Controls.newLabel(name);
+            layout.add(label).pad(2);
+            labels.put(i, label);
+            layout.add(button).fill(true, false).expand(true, false).align(Align.left).expandX().pad(2);
+        }
 
         buttons.put(i, button);
-        labels.put(i, label);
         addToSelectable(new Selectable(button));
         layout.row();
         return button;
+    }
+
+    /** Lamplight landscape deck list: compact rows (name, mana symbols, card count) beside a detail panel. */
+    private boolean lamplight() {
+        return Forge.isLandscapeMode() && detail != null;
+    }
+
+    private void setRowText(TextraButton button, int slot, boolean selected) {
+        Deck deck = Current.player().getDeck(slot);
+        if (!lamplight()) {
+            button.setText(selected ? "[#E9A83C]◆ " + deck.getName() + " ◆" : deck.getName());
+            return;
+        }
+        String name = deck.getName() == null || deck.getName().isEmpty() ? "-" : deck.getName();
+        int count = deck.getMain() == null ? 0 : deck.getMain().countAll();
+        String colors = count == 0 ? "" : Controls.colorIdToTypingString(DeckProxy.getColorIdentity(deck));
+        String ink = selected ? "[#E9A83C]" : count == 0 ? "[#7D6F5C]" : "";
+        button.setText("[%90]" + ink + name + "  [%75]" + colors + "  [#BBA98A]" + count);
+    }
+
+    private void updateDetail(int slot) {
+        if (detail == null) return;
+        Deck deck = Current.player().getDeck(slot);
+        CardPool main = deck.getMain();
+        int total = main == null ? 0 : main.countAll();
+        int side = deck.has(DeckSection.Sideboard) ? deck.get(DeckSection.Sideboard).countAll() : 0;
+        int lands = 0, creatures = 0, spells = 0, cmcSum = 0, nonLand = 0;
+        int[] curve = new int[7];
+        if (main != null) {
+            for (java.util.Map.Entry<PaperCard, Integer> e : main) {
+                CardRules rules = e.getKey().getRules();
+                int n = e.getValue();
+                if (rules.getType().isLand()) { lands += n; continue; }
+                if (rules.getType().isCreature()) creatures += n; else spells += n;
+                int cmc = rules.getManaCost().getCMC();
+                cmcSum += cmc * n;
+                nonLand += n;
+                curve[Math.min(6, cmc)] += n;
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("[%140][#E9A83C]").append(deck.getName()).append("[%]\n");
+        if (total > 0) sb.append("[%110]").append(Controls.colorIdToTypingString(DeckProxy.getColorIdentity(deck))).append("[%]\n");
+        sb.append("[#BBA98A]").append(total).append(" cards · ").append(side).append(" sideboard\n");
+        sb.append("[#F4E8CF]Creatures ").append(creatures).append("  ·  Spells ").append(spells).append("  ·  Lands ").append(lands).append("\n");
+        if (nonLand > 0)
+            sb.append("[#BBA98A]Average mana value ").append(String.format(java.util.Locale.US, "%.1f", cmcSum / (float) nonLand)).append("\n");
+        detail.setText(sb.toString());
+        detail.layout();
+        //mana curve: one bar per mana value, 6+ grouped
+        curveTable.clearChildren();
+        int max = 1;
+        for (int c : curve) max = Math.max(max, c);
+        for (int c = 0; c < 7; c++) {
+            Table col = new Table();
+            float h = 2 + 40f * curve[c] / max;
+            Image bar = new Image(Controls.getSkin().newDrawable("white-pixel", new Color(0.91f, 0.66f, 0.24f, curve[c] == 0 ? 0.25f : 0.9f)));
+            col.add(Controls.newTextraLabel("[%70][#BBA98A]" + (curve[c] == 0 ? "" : String.valueOf(curve[c])))).row();
+            col.add(bar).width(14).height(h).bottom().row();
+            col.add(Controls.newTextraLabel("[%70][#BBA98A]" + (c == 6 ? "6+" : String.valueOf(c))));
+            curveTable.add(col).bottom().padLeft(3).padRight(3);
+        }
     }
 
 
@@ -230,16 +324,16 @@ public class DeckSelectScene extends UIScene {
             TextraButton button = buttons.get(key);
             if (button != null) {
                 button.setColor(defColor);
-                button.setText(Current.player().getDeck(key).getName());
+                setRowText(button, key, false);
             }
         }
 
         if (buttons.containsKey(slot)) {
             //Lamplight: the selected deck is marked in gold instead of tinting the whole button dark red
-            TextraButton button = buttons.get(slot);
-            button.setText("[#E9A83C]◆ " + Current.player().getDeck(slot).getName() + " ◆");
+            setRowText(buttons.get(slot), slot, true);
         }
         Current.player().setSelectedDeckSlot(slot);
+        updateDetail(slot);
 
         return true;
     }

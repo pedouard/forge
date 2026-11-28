@@ -12,67 +12,75 @@
     {
       "type": "Window",
       "name": "deckSlots",
-      "x": 15,
-      "y": 18,
-      "width": 330,
-      "height": 235
+      "x": 10,
+      "y": 10,
+      "width": 250,
+      "height": 250
     },
     {
-      "type": "TextButton",
-      "name": "return",
-      "text": "tr(lblBack)",
-      "binding": "Back",
-      "width": 100,
-      "height": 28,
-      "x": 365,
-      "y": 18
+      "type": "Window",
+      "name": "deckDetail",
+      "x": 268,
+      "y": 10,
+      "width": 202,
+      "height": 172
     },
     {
       "type": "TextButton",
       "name": "add",
-      "text": "tr(lblAddDeck)",
-      "width": 100,
-      "height": 28,
-      "x": 365,
-      "y": 64
+      "text": "[%85]tr(lblAddDeck)",
+      "width": 64,
+      "height": 22,
+      "x": 268,
+      "y": 190
     },
     {
       "type": "TextButton",
       "name": "copy",
-      "text": "tr(lblCopy)",
-      "width": 100,
-      "height": 28,
-      "x": 365,
-      "y": 96
+      "text": "[%85]tr(lblCopy)",
+      "width": 64,
+      "height": 22,
+      "x": 337,
+      "y": 190
     },
     {
       "type": "TextButton",
       "name": "rename",
-      "text": "tr(lblRename)",
-      "width": 100,
-      "height": 28,
-      "x": 365,
-      "y": 128
+      "text": "[%85]tr(lblRename)",
+      "width": 64,
+      "height": 22,
+      "x": 406,
+      "y": 190
     },
     {
       "type": "TextButton",
       "name": "delete",
-      "text": "[#D8644A]tr(lblDelete)",
-      "width": 100,
-      "height": 28,
-      "x": 365,
-      "y": 172
+      "text": "[%85][#D8644A]tr(lblDelete)",
+      "width": 64,
+      "height": 22,
+      "x": 268,
+      "y": 236
+    },
+    {
+      "type": "TextButton",
+      "name": "return",
+      "text": "[%85]tr(lblBack)",
+      "binding": "Back",
+      "width": 64,
+      "height": 22,
+      "x": 337,
+      "y": 236
     },
     {
       "type": "TextButton",
       "name": "edit",
-      "text": "[#F0D39A]tr(lblEdit)",
+      "text": "[%90][#F0D39A]tr(lblEdit)",
       "style": "goldframe",
       "binding": "Use",
-      "width": 100,
-      "height": 30,
-      "x": 365,
-      "y": 223
+      "width": 64,
+      "height": 24,
+      "x": 406,
+      "y": 235
     }
   ]
 }

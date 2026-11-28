@@ -10,107 +10,115 @@
                          "height":  270
                      },
                      {
+                         "type":  "Image",
+                         "image":  "ui/menu_shade.png",
+                         "x":  0,
+                         "y":  0,
+                         "width":  230,
+                         "height":  270
+                     },
+                     {
                          "type":  "TextButton",
                          "name":  "Resume",
                          "text":  "[#F0D39A]tr(lblResume)",
                          "style":  "goldframe",
                          "selectable":  true,
-                         "width":  140,
+                         "width":  128,
                          "binding":  "Back",
-                         "height":  34,
+                         "height":  32,
                          "x":  20,
-                         "y":  42
+                         "y":  40
                      },
                      {
                          "type":  "TextButton",
                          "name":  "Continue",
-                         "text":  "[#F0D39A]tr(lblContinue)",
+                         "text":  "[%110][#F0D39A]tr(lblContinue)",
                          "style":  "goldframe",
                          "selectable":  true,
-                         "width":  140,
-                         "height":  34,
+                         "width":  128,
+                         "height":  32,
                          "x":  20,
-                         "y":  42
+                         "y":  40
                      },
                      {
                          "type":  "TextButton",
                          "name":  "Load",
                          "text":  "tr(lblLoad)",
                          "selectable":  true,
-                         "width":  140,
-                         "height":  26,
+                         "width":  128,
+                         "height":  24,
                          "x":  20,
-                         "y":  84
+                         "y":  94
                      },
                      {
                          "type":  "TextButton",
                          "name":  "Save",
                          "text":  "tr(lblSave)",
                          "selectable":  true,
-                         "width":  140,
-                         "height":  26,
+                         "width":  128,
+                         "height":  24,
                          "x":  20,
-                         "y":  114
+                         "y":  122
                      },
                      {
                          "type":  "TextButton",
                          "name":  "Start",
                          "text":  "tr(lblNewGame)",
                          "selectable":  true,
-                         "width":  69,
-                         "height":  26,
+                         "width":  62,
+                         "height":  24,
                          "x":  20,
-                         "y":  146
+                         "y":  158
                      },
                      {
                          "type":  "TextButton",
                          "name":  "Start+",
                          "text":  "tr(lblNewGame) +",
                          "selectable":  true,
-                         "width":  69,
-                         "height":  26,
-                         "x":  91,
-                         "y":  146
+                         "width":  62,
+                         "height":  24,
+                         "x":  86,
+                         "y":  158
                      },
                      {
                          "type":  "TextButton",
                          "name":  "Settings",
                          "text":  "tr(lblSettings)",
                          "selectable":  true,
-                         "width":  69,
-                         "height":  26,
+                         "width":  62,
+                         "height":  24,
                          "x":  20,
-                         "y":  176
+                         "y":  186
                      },
                      {
                          "type":  "TextButton",
                          "name":  "Backup",
                          "text":  "tr(lblData)",
                          "selectable":  true,
-                         "width":  69,
-                         "height":  26,
-                         "x":  91,
-                         "y":  176
+                         "width":  62,
+                         "height":  24,
+                         "x":  86,
+                         "y":  186
                      },
                      {
                          "type":  "TextButton",
                          "name":  "Exit",
                          "text":  "[#BBA98A]tr(lblExit)",
                          "selectable":  true,
-                         "width":  69,
-                         "height":  24,
+                         "width":  62,
+                         "height":  22,
                          "x":  20,
-                         "y":  226
+                         "y":  230
                      },
                      {
                          "type":  "TextButton",
                          "name":  "Switch",
                          "text":  "[#BBA98A]tr(lblClassic)",
                          "selectable":  true,
-                         "width":  69,
-                         "height":  24,
-                         "x":  91,
-                         "y":  226
+                         "width":  62,
+                         "height":  22,
+                         "x":  86,
+                         "y":  230
                      }
                  ]
 }

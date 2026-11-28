@@ -39,6 +39,7 @@ public class StartScene extends UIScene {
     private static StartScene object;
     Dialog exitDialog, backupDialog, zipDialog, unzipDialog;
     TextraButton saveButton, resumeButton, continueButton;
+    TextraLabel lastSaveLabel;
     TypingLabel version = Controls.newTypingLabel("{GRADIENT}[%80]v." + Forge.getDeviceAdapter().getVersionString() + "{ENDGRADIENT}");
 
 
@@ -64,6 +65,13 @@ public class StartScene extends UIScene {
         resumeButton.setVisible(false);
         version.setHeight(5);
         version.skipToTheEnd();
+        if (Forge.isLandscapeMode()) {
+            //Lamplight: keep the version fully on screen, bottom right and quiet
+            version.setText("[%70][#BBA98A]v." + Forge.getDeviceAdapter().getVersionString());
+            version.skipToTheEnd();
+            version.pack();
+            version.setPosition(Scene.getIntendedWidth() - version.getWidth() - 6, 4);
+        }
         ui.addActor(version);
         if (Forge.isLandscapeMode()) {
             //Lamplight: the game's name above the menu column, in the title face
@@ -345,10 +353,18 @@ public class StartScene extends UIScene {
             //Lamplight: the Continue button names the save it resumes
             try {
                 java.io.File save = new java.io.File(WorldSave.getSaveDir(), Config.instance().getSettingData().lastActiveSave);
-                if (save.exists()) {
+                if (save.exists() && Forge.isLandscapeMode()) {
                     String when = new java.text.SimpleDateFormat("MMM d, h:mm a").format(new java.util.Date(save.lastModified()));
-                    continueButton.setText("[#F0D39A]" + Forge.getLocalizer().getMessage("lblContinue")
-                            + "\n[%70][#BBA98A]" + Config.instance().getPlane() + " · " + when);
+                    if (lastSaveLabel == null) {
+                        lastSaveLabel = Controls.newTextraLabel("");
+                        ui.addActor(lastSaveLabel);
+                    }
+                    lastSaveLabel.setText("[%80][#BBA98A]" + Config.instance().getPlane() + " · " + when);
+                    lastSaveLabel.pack();
+                    //centred just under the Continue button
+                    lastSaveLabel.setPosition(continueButton.getX() + (continueButton.getWidth() - lastSaveLabel.getWidth()) / 2,
+                            continueButton.getY() - lastSaveLabel.getHeight() - 3);
+                    lastSaveLabel.setVisible(true);
                 }
             } catch (Exception ignored) {
             }

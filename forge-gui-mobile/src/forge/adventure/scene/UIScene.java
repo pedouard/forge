@@ -260,14 +260,23 @@ public class UIScene extends Scene {
     }
 
     public Dialog createGenericDialog(String title, String label, String stringYes, String stringNo, Runnable runnableYes, Runnable runnableNo, boolean cancelButton, String stringCancel, boolean wrap) {
-        Dialog dialog = new Dialog(title == null ? "" : title, Controls.getSkin());
+        //Lamplight: the title goes inside the panel (the window title bar overlapped the frame), with padding
+        //around the message and buttons of one comfortable size
+        Dialog dialog = new Dialog("", Controls.getSkin());
         textboxOpen = true;
+        dialog.pad(10, 14, 10, 14);
+        dialog.getContentTable().defaults().left();
+        if (title != null && !title.isEmpty()) {
+            dialog.getContentTable().add(Controls.newTextraLabel("[%110][#E9A83C]" + title)).left().padBottom(6).row();
+        }
 
         if (label != null) {
-            Cell<?> cell = dialog.getContentTable().add(Controls.newTextraLabel(label).setWrap(wrap)).center().fill();
+            Cell<?> cell = dialog.getContentTable().add(Controls.newTextraLabel(label).setWrap(wrap)).left().fill();
             if (wrap)
                 cell.width(stage.getWidth() * 0.6f);  // a wrapping label has no width of its own and collapses
         }
+        dialog.getButtonTable().padTop(10);
+        dialog.getButtonTable().defaults().minWidth(70).height(24).padLeft(4).padRight(4);
 
         dialog.button(Controls.newTextButton(stringYes, runnableYes));
 

@@ -17,7 +17,6 @@ import forge.adventure.util.Current;
 import forge.card.CardRules;
 import forge.deck.CardPool;
 import forge.deck.Deck;
-import forge.deck.DeckProxy;
 import forge.deck.DeckSection;
 import forge.item.PaperCard;
 
@@ -54,7 +53,7 @@ public class DeckSelectScene extends UIScene {
             curveTable = new Table();
             Table d = new Table();
             d.add(detail).width(detailWindow.getWidth() - 20).left().top().row();
-            d.add(curveTable).left().padTop(6).padLeft(4);
+            d.add(curveTable).left().padTop(2).padLeft(2);
             detailWindow.add(d).expand().top().left().pad(8);
         }
         Table root = new Table();
@@ -265,9 +264,25 @@ public class DeckSelectScene extends UIScene {
         }
         String name = deck.getName() == null || deck.getName().isEmpty() ? "-" : deck.getName();
         int count = deck.getMain() == null ? 0 : deck.getMain().countAll();
-        String colors = count == 0 ? "" : Controls.colorIdToTypingString(DeckProxy.getColorIdentity(deck));
-        String ink = selected ? "[#E9A83C]" : count == 0 ? "[#7D6F5C]" : "";
-        button.setText("[%90]" + ink + name + "  [%75]" + colors + "  [#BBA98A]" + count);
+        String colors = count == 0 ? "" : Controls.colorIdToTypingString(mainColors(deck));
+        String ink = selected ? "[#E9A83C]" : count == 0 ? "[#7D6F5C]" : "[#F4E8CF]";
+        //[] resets the colour before the mana symbols, so they keep their own colours
+        button.setText("[%90]" + ink + (selected ? "▸ " : "   ") + name + "[]  [%70]" + colors + "[%]  [%80][#BBA98A]" + count + " cards");
+        button.getTextraLabel().setAlignment(Align.left);
+        button.getTextraLabel().layout();
+    }
+
+    /** Colours of the main deck's spells (cost colours, no sideboard, no lands), for the deck's mana symbols. */
+    private static forge.card.ColorSet mainColors(Deck deck) {
+        int mask = 0;
+        if (deck.getMain() != null) {
+            for (java.util.Map.Entry<PaperCard, Integer> e : deck.getMain()) {
+                CardRules rules = e.getKey().getRules();
+                if (!rules.getType().isLand())
+                    mask |= rules.getColor().getColor();
+            }
+        }
+        return forge.card.ColorSet.fromMask(mask);
     }
 
     private void updateDetail(int slot) {
@@ -291,12 +306,13 @@ public class DeckSelectScene extends UIScene {
             }
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("[%140][#E9A83C]").append(deck.getName()).append("[%]\n");
-        if (total > 0) sb.append("[%110]").append(Controls.colorIdToTypingString(DeckProxy.getColorIdentity(deck))).append("[%]\n");
-        sb.append("[#BBA98A]").append(total).append(" cards · ").append(side).append(" sideboard\n");
-        sb.append("[#F4E8CF]Creatures ").append(creatures).append("  ·  Spells ").append(spells).append("  ·  Lands ").append(lands).append("\n");
+        sb.append("[%125][#E9A83C]").append(deck.getName()).append("[][%]  ");
+        if (total > 0) sb.append("[%90]").append(Controls.colorIdToTypingString(mainColors(deck))).append("[%]");
+        sb.append("\n[%90][#BBA98A]").append(total).append(" cards · ").append(side).append(" in sideboard[]\n");
+        sb.append("[%90][#F4E8CF]").append(creatures).append(" creatures · ").append(spells).append(" other spells · ").append(lands).append(" lands[]\n");
         if (nonLand > 0)
-            sb.append("[#BBA98A]Average mana value ").append(String.format(java.util.Locale.US, "%.1f", cmcSum / (float) nonLand)).append("\n");
+            sb.append("[%90][#BBA98A]Average mana value ").append(String.format(java.util.Locale.US, "%.1f", cmcSum / (float) nonLand)).append("[]\n");
+        sb.append("\n[%85][#E9A83C]Mana curve[]");
         detail.setText(sb.toString());
         detail.layout();
         //mana curve: one bar per mana value, 6+ grouped
@@ -305,10 +321,10 @@ public class DeckSelectScene extends UIScene {
         for (int c : curve) max = Math.max(max, c);
         for (int c = 0; c < 7; c++) {
             Table col = new Table();
-            float h = 2 + 40f * curve[c] / max;
+            float h = 2 + 52f * curve[c] / max;
             Image bar = new Image(Controls.getSkin().newDrawable("white-pixel", new Color(0.91f, 0.66f, 0.24f, curve[c] == 0 ? 0.25f : 0.9f)));
             col.add(Controls.newTextraLabel("[%70][#BBA98A]" + (curve[c] == 0 ? "" : String.valueOf(curve[c])))).row();
-            col.add(bar).width(14).height(h).bottom().row();
+            col.add(bar).width(18).height(h).bottom().row();
             col.add(Controls.newTextraLabel("[%70][#BBA98A]" + (c == 6 ? "6+" : String.valueOf(c))));
             curveTable.add(col).bottom().padLeft(3).padRight(3);
         }

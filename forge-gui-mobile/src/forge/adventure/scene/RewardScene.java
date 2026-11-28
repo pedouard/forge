@@ -107,6 +107,26 @@ public class RewardScene extends UIScene {
     private ShopActor deckShop;
     private String deckSlotMessage;
 
+    private Actor scrim;
+    private TextraButton sellAllButton;
+    private TextraLabel lootTitle;
+
+    private void toggleSellAll() {
+        if (type != Type.EventReward && type != Type.Loot && type != Type.QuestReward) return;
+        autoSell = !autoSell;
+        updateSellAllButton();
+        for (Actor actor : new Array.ArrayIterator<>(generated)) {
+            if (actor instanceof RewardActor rewardActor) {
+                rewardActor.setAutoSell(autoSell);
+            }
+        }
+    }
+
+    private void updateSellAllButton() {
+        String label = Forge.getLocalizer().getMessageorUseDefault("lblSellAllNew", "Sell all");
+        sellAllButton.setText(autoSell ? "[%85][#E9A83C]■ " + label : "[%85][#BBA98A]□ " + label);
+    }
+
     private RewardScene() {
         super(Forge.isLandscapeMode() ? "ui/items.json" : "ui/items_portrait.json");
 
@@ -130,6 +150,14 @@ public class RewardScene extends UIScene {
         cardScroller.setOverscroll(false, false);
         stage.addActor(cardScroller);
         stage.addActor(cardArrow);
+        scrim = ui.findActor("scrim");
+        sellAllButton = Controls.newTextButton("", this::toggleSellAll);
+        sellAllButton.setBounds(416, Scene.getIntendedHeight() - 198 - 24, 56, 24);
+        sellAllButton.setVisible(false);
+        ui.addActor(sellAllButton);
+        lootTitle = Controls.newTextraLabel("");
+        lootTitle.setVisible(false);
+        ui.addActor(lootTitle);
         deckSlotLabel = Controls.newTypingLabel("");
         deckSlotLabel.setX(cachedCardsContainerActor.getX());
         deckSlotLabel.setWidth(cachedCardsContainerActor.getWidth());
@@ -606,6 +634,9 @@ public class RewardScene extends UIScene {
         autoSellNameButtons.clear();
 
         Actor card = this.cachedCardsContainerActor;
+        sellAllButton.setVisible(false);
+        lootTitle.setVisible(false);
+        if (scrim != null) scrim.setVisible(type != Type.Shop); //loot screens dim the scene behind evenly
         //reset pos
         headerLabel.setPosition(headerLabelOrigPos.x, headerLabelOrigPos.y);
         headerLabel.addListener(new ClickListener() {
@@ -687,11 +718,17 @@ public class RewardScene extends UIScene {
             case QuestReward:
             case EventReward:
             case Loot:
-                headerLabel.setPosition(restockButton.getX(), restockButton.getY());
-                headerLabel.setVisible(true);
-                headerLabel.setText("[%?SHINY][;]\u25A1 " + Forge.getLocalizer().getMessageorUseDefault("lblSellAllNew", "Sell all"));
-                headerLabel.skipToTheEnd();
+                //Lamplight: a "Spoils" title over the cards and a real Sell all toggle above Take all
+                headerLabel.setVisible(false);
                 restockButton.setVisible(false);
+                updateSellAllButton();
+                sellAllButton.setVisible(true);
+                addToSelectable(sellAllButton);
+                lootTitle.setText("[%125][#E9A83C]" + Forge.getLocalizer().getMessageorUseDefault("lblSpoils", "Spoils")
+                        + "[]   [%85][#BBA98A]" + Forge.getLocalizer().getMessageorUseDefault("lblRevealHint", "click a card to reveal it"));
+                lootTitle.pack();
+                lootTitle.setPosition(card.getX() + (card.getWidth() - lootTitle.getWidth()) / 2, Scene.getIntendedHeight() - 6 - lootTitle.getHeight());
+                lootTitle.setVisible(true);
                 break;
             case Lost:
                 headerLabel.setPosition(restockButton.getX(), restockButton.getY());

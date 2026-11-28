@@ -161,6 +161,13 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
         if (ownedLabel != null) {
             ownedLabel.remove();
         }
+        //the sell controls live in the parent group too; leaving them would show them on the next reward screen or shop
+        if (autoSell != null) {
+            autoSell.remove();
+        }
+        if (alwaysSell != null) {
+            alwaysSell.remove();
+        }
 
         return super.remove();
     }

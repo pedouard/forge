@@ -42,6 +42,8 @@ public final class AdventureFonts {
         int shortSide = Math.min(Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
         float k = shortSide / 270f;
         if (Float.isNaN(k) || k < 1f) k = 1f;
+        String cap = System.getenv("FORGE_FONT_K"); //testing switch
+        if (cap != null) { try { return Math.min(k, Float.parseFloat(cap)); } catch (NumberFormatException ignored) { } }
         return Math.min(k, 8f);
     }
 

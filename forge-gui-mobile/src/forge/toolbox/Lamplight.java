@@ -21,6 +21,8 @@ import java.util.Map;
  */
 public final class Lamplight {
     private static final Map<Integer, Color> CACHE = new HashMap<>();
+    /** testing switch: FORGE_NO_REMAP=1 turns the glass colour remap off, to measure its cost */
+    private static final boolean NO_REMAP = System.getenv("FORGE_NO_REMAP") != null;
 
     // Lamplight tokens (tools/ui-theme/lamplight.json)
     private static final int[] PANEL = {29, 23, 18};
@@ -98,7 +100,7 @@ public final class Lamplight {
 
     /** The Lamplight replacement for a frosted-glass colour, or the colour itself. */
     public static Color remap(Color c) {
-        if (c == null || !Forge.isMobileAdventureMode) return c;
+        if (c == null || !Forge.isMobileAdventureMode || NO_REMAP) return c;
         int r = Math.round(c.r * 255), g = Math.round(c.g * 255), b = Math.round(c.b * 255);
         int[] to = null;
         if (near(r, g, b, 30, 35, 40)) to = PANEL;            // SLATE, COMPACT_GLASS, scrims

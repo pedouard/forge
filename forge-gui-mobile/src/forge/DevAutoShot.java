@@ -72,12 +72,14 @@ public final class DevAutoShot {
                     case "click": {
                         String[] xy = arg.split("[ ,]+");
                         int x = Math.round(Float.parseFloat(xy[0]) * sx), y = Math.round(Float.parseFloat(xy[1]) * sy);
+                        clickNs = System.nanoTime(); clickView = currentView(); clickWhat = "click " + arg.trim() + " on " + (clickView == null ? "null" : clickView.getClass().getSimpleName());
                         if (in != null) { in.mouseMoved(x, y); in.touchDown(x, y, 0, 0); in.touchUp(x, y, 0, 0); }
                         break;
                     }
                     case "key": {
                         int code = com.badlogic.gdx.Input.Keys.valueOf(arg.trim().toUpperCase().replace('_', ' '));
                         if (code < 0) code = com.badlogic.gdx.Input.Keys.valueOf(arg.trim());
+                        clickNs = System.nanoTime(); clickView = currentView(); clickWhat = "key " + arg.trim() + " on " + (clickView == null ? "null" : clickView.getClass().getSimpleName());
                         if (in != null && code >= 0) { in.keyDown(code); in.keyUp(code); }
                         break;
                     }
@@ -137,9 +139,45 @@ public final class DevAutoShot {
         next = Math.min(next, now + 600); //show the result soon
     }
 
+    // frame timing: CPU time spent in Forge.render(), aggregated and logged every 2s
+    private static long frameStartNs, statStart, sumNs, maxNs, frames, renderCalls;
+    public static void frameStart() {
+        if (DIR != null) frameStartNs = System.nanoTime();
+    }
+    // click latency: time from an injected click until the visible screen/scene changes
+    private static long clickNs; private static Object clickView; private static String clickWhat;
+    private static Object currentView() {
+        Object s = Forge.getCurrentScreen();
+        return s != null ? s : Forge.getCurrentScene();
+    }
+    private static void recordFrame() {
+        Gdx.gl.glFinish(); //include GPU work in the frame time
+        if (clickNs != 0) {
+            Object v = currentView();
+            long waited = System.nanoTime() - clickNs;
+            if (v != clickView || waited > 3_000_000_000L) {
+                String line = String.format(java.util.Locale.US, "%d LATENCY %s -> %s %.1fms%n", System.currentTimeMillis(), clickWhat,
+                        v == null ? "null" : v.getClass().getSimpleName(), waited / 1e6);
+                try { new FileHandle(DIR).child("timing.txt").writeString(line, true); } catch (Throwable ignored) { }
+                clickNs = 0;
+            }
+        }
+        long d = System.nanoTime() - frameStartNs;
+        sumNs += d; maxNs = Math.max(maxNs, d); frames++;
+        long now = System.currentTimeMillis();
+        if (statStart == 0) statStart = now;
+        if (now - statStart >= 2000 && frames > 0) {
+            String screen = Forge.getCurrentScreen() == null ? "Adventure" : Forge.getCurrentScreen().getClass().getSimpleName();
+            String line = String.format(java.util.Locale.US, "%d %s frames=%d avgMs=%.2f maxMs=%.2f%n", now, screen, frames, sumNs / 1e6 / frames, maxNs / 1e6);
+            try { new FileHandle(DIR).child("timing.txt").writeString(line, true); } catch (Throwable ignored) { }
+            statStart = now; sumNs = 0; maxNs = 0; frames = 0;
+        }
+    }
+
     /** Call once per frame after everything is drawn. */
     public static void frame() {
         if (DIR == null) return;
+        recordFrame();
         long now = System.currentTimeMillis();
         pollCommands(now);
         if (now < next) return;

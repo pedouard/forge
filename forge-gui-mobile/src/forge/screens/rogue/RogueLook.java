@@ -187,7 +187,7 @@ public final class RogueLook {
 
     static GlyphLayout layout(String s, float scale, float w, boolean wrap, int align, Color c) {
         BitmapFont f = font();
-        f.getData().setScale(scale);
+        f.getData().setScale(scale * forge.adventure.util.AdventureFonts.baseScale());
         f.setColor(c);
         return new GlyphLayout(f, s == null ? "" : s, c, w / unit(), align, wrap);
     }

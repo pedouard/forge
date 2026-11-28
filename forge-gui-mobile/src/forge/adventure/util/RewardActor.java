@@ -1525,8 +1525,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
             boolean greyed = sold || isAutoSellNameInShop();
             if (hover | hasKeyboardFocus())
                 batch.setColor(0.5f, 0.5f, 0.5f, 1);
-            else if (maxed && !greyed)
-                batch.setColor(0.75f, 0.75f, 0.75f, 1);
+            // custom: maxed cards are no longer darkened, the orange "Maxed" tag is enough
             boolean shouldApplyHolo = isFoil && !shouldDisplayText && loaded && !greyed;
             ShaderProgram shaderProgram = shouldApplyHolo ? ShaderUtil.getInstance().getShaderCardRoundedHolo() : ShaderUtil.getInstance().getShaderCardRounded();
             if (shouldApplyHolo) {

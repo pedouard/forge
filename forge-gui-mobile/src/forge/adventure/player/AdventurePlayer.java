@@ -1622,6 +1622,11 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         return Config.instance().getSettingData().fairDuels;
     }
 
+    /** Custom: whether tougher enemies may use Forge's AI-tested (Genetic AI) decks. */
+    public static boolean usesGeneticEnemyDecks() {
+        return Config.instance().getSettingData().geneticEnemyDecks;
+    }
+
     /** Multiplier on enemy chase speed and notice range, 1 without stealth items (never below 0.5). */
     public float stealthFactor() {
         float factor = 1f;
@@ -1991,14 +1996,15 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         if (wantsStrongestEnemyDecks())
             return maxDecks - 1;
         // custom: faster progression, every net win against this enemy unlocks its next (harder) deck
-        int deckNumber = 0;
-        if (statistic.getWinLossRecord().get(enemyName) != null) {
-            int playerWins = statistic.getWinLossRecord().get(enemyName).getKey();
-            int enemyWins = statistic.getWinLossRecord().get(enemyName).getValue();
-            if (playerWins > enemyWins)
-                deckNumber = Math.min(playerWins - enemyWins, maxDecks - 1);
-        }
-        return deckNumber;
+        return Math.min(getNetWinsAgainst(enemyName), maxDecks - 1);
+    }
+
+    /** Custom: wins minus losses against the named enemy, never below 0. */
+    public int getNetWinsAgainst(String enemyName) {
+        var record = statistic.getWinLossRecord().get(enemyName);
+        if (record == null)
+            return 0;
+        return Math.max(record.getKey() - record.getValue(), 0);
     }
 
     public void removeQuest(AdventureQuestData quest) {

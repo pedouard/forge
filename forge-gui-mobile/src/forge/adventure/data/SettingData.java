@@ -28,6 +28,8 @@ public class SettingData {
     public boolean disableCrackedItems;
     // custom: the player's items and blessings don't change duels (no extra cards, life or hand size)
     public boolean fairDuels = true;
+    // custom: tougher enemies (arena, challenge, enemies beaten past their own decks) use Forge AI-tested decks
+    public boolean geneticEnemyDecks = true;
     // read only to move it to the excluded sets, since an unknown field would reset every setting
     public boolean excludeAlchemyVariants;
     public boolean generateLDADecks;

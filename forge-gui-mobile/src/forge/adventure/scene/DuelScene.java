@@ -22,6 +22,7 @@ import forge.adventure.util.AdventureEventController;
 import forge.adventure.util.CardUtil;
 import forge.adventure.util.Config;
 import forge.adventure.util.Current;
+import forge.adventure.util.GeneticEnemyDecks;
 import forge.adventure.util.Reward;
 import forge.assets.FBufferedImage;
 import forge.assets.FSkin;
@@ -435,7 +436,30 @@ public class DuelScene extends ForgeScene {
         return arenaBattleChallenge || (eventData == null && !enemy.getData().copyPlayerDeck);
     }
 
+    /**
+     * Custom: whether this enemy plays one of Forge's AI-tested (Genetic AI) decks instead of its own. Only with the
+     * setting on, never in events, never for enemies copying the player's deck and never in a boss fight (bosses
+     * and the enemies fighting next to them keep their signature decks). Arena duels and the challenge item always
+     * use them; otherwise once the player has climbed past all of the enemy's own decks: net wins against it (wins
+     * minus losses) of at least its deck count, and at least 2.
+     */
+    private boolean wantsGeneticEnemyDeck(EnemyData e) {
+        if (!AdventurePlayer.usesGeneticEnemyDecks() || e == null || eventData != null || e.copyPlayerDeck || e.boss)
+            return false;
+        if (enemy != null && enemy.getData() != null && enemy.getData().boss)
+            return false;
+        if (isArena || Current.player().hasChallenge())
+            return true;
+        int ownDecks = e.deck == null ? 0 : e.deck.length;
+        return Current.player().getNetWinsAgainst(e.getName()) >= Math.max(ownDecks, 2);
+    }
+
     private Deck generateEnemyDeck(EnemyData e) {
+        if (wantsGeneticEnemyDeck(e)) {
+            Deck genetic = GeneticEnemyDecks.pick(e.colors);
+            if (genetic != null)
+                return genetic;
+        }
         if (arenaBattleChallenge) {
             if (Config.instance().getConfigData().enableGeneticAI)
                 return Aggregates.random(DeckProxy.getAllGeneticAIDecks()).getDeck();
@@ -614,11 +638,14 @@ public class DuelScene extends ForgeScene {
             }
             if (deck == null) {
                 isDeckMissing = true;
-                boolean canUseGeneticAI = Config.instance().getConfigData().enableGeneticAI;
+                // custom: the genetic fallback also applies with the AI-tested decks setting, picking a deck in the enemy's colors
+                Deck fallback = null;
+                if (this.eventData == null && (Config.instance().getConfigData().enableGeneticAI || AdventurePlayer.usesGeneticEnemyDecks()))
+                    fallback = GeneticEnemyDecks.pick(currentEnemy.colors);
                 isDeckMissingMsg = localizer.getMessage("advDeckMissingForEnemy", currentEnemy.getDisplayName())
-                        + (this.eventData == null ? (canUseGeneticAI ? localizer.getMessage("advGeneticAiDeckWillBeUsed") : localizer.getMessage("advPlayerDeckWillBeUsed")) : localizer.getMessage("advPlayerDeckWillBeUsed"));
+                        + (fallback != null ? localizer.getMessage("advGeneticAiDeckWillBeUsed") : localizer.getMessage("advPlayerDeckWillBeUsed"));
                 System.err.println(isDeckMissingMsg);
-                deck = this.eventData == null && canUseGeneticAI ? Aggregates.random(DeckProxy.getAllGeneticAIDecks()).getDeck() : this.playerDeck;
+                deck = fallback != null ? fallback : this.playerDeck;
             }
             //A copy of the player's deck keeps the player's commander, already checked by applyAdventureDeckRules.
             if (deck != this.playerDeck && mainGameType.getDeckFormat().hasCommander() && !allowsIllegalCommander(oppEffects))

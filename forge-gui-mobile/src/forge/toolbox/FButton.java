@@ -281,8 +281,30 @@ public class FButton extends FDisplayObject implements IButton {
         }
     }
 
+    /** Adventure-only face drawn with Lamplight shapes instead of the button sprite (used by the duel dialogs). */
+    public enum LampStyle { NONE, NORMAL, PRIMARY }
+    private LampStyle lampStyle = LampStyle.NONE;
+
+    public void setLampStyle(LampStyle style) {
+        lampStyle = style == null ? LampStyle.NONE : style;
+    }
+
+    private void drawLamp(Graphics g) {
+        final float w = getWidth(), h = getHeight();
+        final boolean primary = lampStyle == LampStyle.PRIMARY;
+        Lamplight.drawButton(g, w, h, primary, (isHovered() && !pressed) || isToggled(), pressed);
+        if (!StringUtils.isEmpty(text)) {
+            final float pad = Math.min(PADDING / 2, w / 8);
+            g.drawText(text, font, Lamplight.buttonText(primary, isEnabled()), pad, 0, w - 2 * pad, h, false, Align.center, true);
+        }
+    }
+
     @Override
     public void draw(Graphics g) {
+        if (lampStyle != LampStyle.NONE && Lamplight.on()) {
+            drawLamp(g);
+            return;
+        }
         if (Frost.isOn() /*&& corner == Corner.None*/) {
             drawFrosted(g);
             return;

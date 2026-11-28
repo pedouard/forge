@@ -71,7 +71,7 @@ public final class CardFlightOverlay {
     private static long lastLeaveStartNanos;
     private static int leaveBatchIndex;
 
-    private static volatile Parsed parsed = new Parsed(null, Style.ROTATE);
+    private static volatile Parsed parsed = new Parsed(null, Style.SLIDE);
     private static volatile boolean enabled = true;
 
     private CardFlightOverlay() { }
@@ -93,12 +93,12 @@ public final class CardFlightOverlay {
     }
 
     private static Style parse(String v) {
-        if (v == null) { return Style.ROTATE; }
+        // custom: no backflip, the Rotate style (and the default) slide the card straight in instead
+        if (v == null) { return Style.SLIDE; }
         switch (v.trim().toLowerCase()) {
             case "off": case "false": return Style.OFF;
-            case "slide": return Style.SLIDE;
             case "popup": return Style.POPUP;
-            default: return Style.ROTATE;
+            default: return Style.SLIDE;
         }
     }
 
@@ -123,7 +123,7 @@ public final class CardFlightOverlay {
         private Texture splatter;  // LEAVE: drawn over a destroyed card
         private boolean cancelled; // LEAVE: turned out not to be a departure (e.g. control change)
         private float fromCx, fromCy, toCx, toCy, fromH, toH;
-        private Style style = Style.ROTATE;
+        private Style style = Style.SLIDE;
         private boolean moved; // ENTER: a card already on the battlefield changing rows
         private boolean toHidden;   // ENTER: destination is scrolled out of view, so the flight stops at the edge and fades out
         private boolean fromHidden; // ENTER: a moved card started out of view, so the flight fades in from the edge

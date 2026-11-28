@@ -81,6 +81,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
     ImageToolTip tooltip;
     Reward reward;
     public TextraButton autoSell;
+    /** Custom: loot screens, next to autoSell: mark/unmark the card's NAME as "always auto-sell". */
+    public TextraButton alwaysSell;
     public TypingLabel ownedLabel;
 
     final int preview_w = 488; //Width and height for generated images.
@@ -295,6 +297,51 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
         autoSell.getColor().a = reward.isAutoSell() ? 1f : 0.7f;
 
         calcAutoSellWidth();
+        positionAlwaysSell();
+    }
+
+    private boolean isNameMarked() {
+        return reward != null && reward.getCard() != null && AdventurePlayer.current().isAutoSellName(reward.getCard().getName());
+    }
+
+    private void updateAlwaysSell() {
+        if (alwaysSell == null)
+            return;
+        String label = Forge.getLocalizer().getMessageorUseDefault("lblAutoSellAlways", "Always");
+        boolean marked = isNameMarked();
+        alwaysSell.setText(marked ? "[%85][+Sell] " + label : "[%85][GRAY]" + label);
+        alwaysSell.getColor().a = marked ? 1f : 0.7f;
+        float h = autoSell != null ? autoSell.getHeight() : alwaysSell.getTextraLabel().layout.getHeight() * 1.8f;
+        alwaysSell.setSize(alwaysSell.getTextraLabel().layout.getWidth() + 6f, h);
+        positionAlwaysSell();
+    }
+
+    private void positionAlwaysSell() {
+        if (alwaysSell != null && autoSell != null)
+            alwaysSell.setPosition(autoSell.getX() + autoSell.getWidth() + 2f, autoSell.getY());
+    }
+
+    /** Toggles the card's name for every loot card of that name on screen. */
+    private void toggleAlwaysSell() {
+        if (reward == null || reward.getCard() == null)
+            return;
+        String name = reward.getCard().getName();
+        boolean marked = !AdventurePlayer.current().isAutoSellName(name);
+        AdventurePlayer.current().setAutoSellName(name, marked);
+        if (getParent() == null) {
+            updateAlwaysSell();
+            setAutoSell(marked);
+            return;
+        }
+        for (Actor actor : getParent().getChildren()) {
+            if (actor instanceof RewardActor) {
+                RewardActor other = (RewardActor) actor;
+                if (other.reward != null && other.reward.getCard() != null && name.equals(other.reward.getCard().getName())) {
+                    other.updateAlwaysSell();
+                    other.setAutoSell(marked);
+                }
+            }
+        }
     }
 
     private void calcAutoSellWidth() {
@@ -341,6 +388,15 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
                             updateAutoSell();
                         }
                     });
+                    if (canAutoSell) {
+                        alwaysSell = Controls.newTextButton("");
+                        alwaysSell.addListener(new ClickListener() {
+                            public void clicked(InputEvent event, float x, float y) {
+                                toggleAlwaysSell();
+                            }
+                        });
+                        updateAlwaysSell();
+                    }
                 }
                 
                 int ownedCount = AdventurePlayer.current().getCollectionCards(true).count(reward.card);
@@ -1146,6 +1202,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
     public void clearLabel() {
         if (autoSell != null)
             autoSell.remove();
+        if (alwaysSell != null)
+            alwaysSell.remove();
 
         if (ownedLabel != null)
             ownedLabel.remove();
@@ -1162,6 +1220,11 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
             autoSell.setPosition(this.getX(), this.getY());
             getParent().addActor(autoSell);
             autoSell.setVisible(false);
+            if (alwaysSell != null) {
+                positionAlwaysSell();
+                getParent().addActor(alwaysSell);
+                alwaysSell.setVisible(false);
+            }
         }
 
         if (reward.type.equals(Reward.Type.Card) && ownedLabel != null) {
@@ -1260,6 +1323,10 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
 
             if (autoSell != null && !autoSell.isVisible() && flipProcess == 1) {
                 autoSell.setVisible(true);
+                if (alwaysSell != null) {
+                    updateAlwaysSell();
+                    alwaysSell.setVisible(true);
+                }
 
                 PaperCard pc = reward.getCard();
 

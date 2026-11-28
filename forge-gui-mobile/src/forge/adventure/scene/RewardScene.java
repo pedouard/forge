@@ -757,17 +757,24 @@ public class RewardScene extends UIScene {
 
             actor.setBounds(lastRowXAdjust + xOff + cardWidth * (i % numberOfColumns) + spacing, yOff + cardHeight * currentRow + spacing, cardWidth - spacing * 2, cardHeight - spacing * 2);
 
-            TextraButton autoSellNameButton = null;
             if (type == Type.Shop) {
-                autoSellNameButton = newAutoSellNameButton(actor, reward);
                 if (currentRow != ((i + 1) / numberOfColumns))
                     yOff += buttonHeight;
 
                 BuyButton buyCardButton = new BuyButton(shopActor.getObjectId(), i, actor, reward, doneButton, shopActor.getPriceModifier());
                 generated.add(buyCardButton);
+                // sellable cards share the buy button's row with a compact auto-sell toggle on its right
+                TextraButton autoSellNameButton = newAutoSellNameButton(buyCardButton, reward);
                 if (!skipCard) {
                     cardGroup.addActor(buyCardButton);
                     addToSelectable(buyCardButton);
+                }
+                if (autoSellNameButton != null) {
+                    generated.add(autoSellNameButton);
+                    if (!skipCard) {
+                        cardGroup.addActor(autoSellNameButton);
+                        addToSelectable(autoSellNameButton);
+                    }
                 }
                 if (isDeckReward(reward)) {
                     TextraButton decklistButton = Controls.newTextButton(Forge.getLocalizer().getMessage("lblViewDecklist"),
@@ -796,14 +803,6 @@ public class RewardScene extends UIScene {
             if (!skipCard) {
                 cardGroup.addActor(actor);
             }
-            if (autoSellNameButton != null) {
-                // added after the card so it is drawn on top of it and gets the clicks
-                generated.add(autoSellNameButton);
-                if (!skipCard) {
-                    cardGroup.addActor(autoSellNameButton);
-                    addToSelectable(autoSellNameButton);
-                }
-            }
             i++;
         }
         cardScroller.layout();
@@ -816,18 +815,33 @@ public class RewardScene extends UIScene {
         }
     }
 
+    // Share of a shop card's button row taken by its auto-sell toggle; the buy button keeps the rest.
+    private static final float AUTO_SELL_TOGGLE_SHARE = 0.32f;
+    // Background tint of a toggle whose card name is marked auto-sell.
+    private static final Color AUTO_SELL_ON_TINT = new Color(1f, 0.78f, 0.25f, 1f);
+
     /**
-     * Creates the per-card "Auto-Sell" toggle shown at the bottom of a card offered in a shop.
-     * It marks or unmarks the card's name as "always auto-sell"; marked cards are drawn greyed out.
-     * Returns null for rewards that are not sellable cards.
+     * Splits a shop card's buy button: its right part becomes a compact toggle that marks or unmarks
+     * the card's name as "always auto-sell" (marked cards are drawn greyed out, every offer of that name at once).
+     * Returns null, leaving the buy button whole, for rewards that are not sellable cards.
      */
-    private TextraButton newAutoSellNameButton(RewardActor actor, Reward reward) {
+    private TextraButton newAutoSellNameButton(BuyButton buyButton, Reward reward) {
         if (!Reward.Type.Card.equals(reward.getType()) || reward.getCard() == null || reward.getCard().hasNoSellValue())
             return null;
         String cardName = reward.getCard().getName();
-        TextraButton button = Controls.newTextButton("", () -> toggleAutoSellName(cardName));
+        TextraButton button = new TextraButton("", buyButton.getStyle(), Controls.getTextraFont());
+        button.addListener(new ClickListener() {
+            @Override
+            public void clicked(InputEvent event, float x, float y) {
+                toggleAutoSellName(cardName);
+            }
+        });
+        float fullWidth = buyButton.getWidth();
+        float toggleWidth = fullWidth * AUTO_SELL_TOGGLE_SHARE;
+        buyButton.setWidth(fullWidth - toggleWidth);
+        button.setBounds(buyButton.getX() + fullWidth - toggleWidth, buyButton.getY(), toggleWidth, buyButton.getHeight());
         autoSellNameButtons.put(button, cardName);
-        updateAutoSellNameButton(button, cardName, actor);
+        updateAutoSellNameButton(button, cardName);
         return button;
     }
 
@@ -836,23 +850,30 @@ public class RewardScene extends UIScene {
         player.setAutoSellName(cardName, !player.isAutoSellName(cardName));
         for (Map.Entry<TextraButton, String> entry : autoSellNameButtons.entrySet()) {
             if (cardName.equals(entry.getValue()))
-                updateAutoSellNameButton(entry.getKey(), cardName, null);
+                updateAutoSellNameButton(entry.getKey(), cardName);
         }
     }
 
-    private void updateAutoSellNameButton(TextraButton button, String cardName, RewardActor actor) {
+    /**
+     * Shows a toggle as ON (lit coin and text on a gold background) or OFF (dimmed), the text dropped when it does not fit.
+     */
+    private void updateAutoSellNameButton(TextraButton button, String cardName) {
         boolean marked = AdventurePlayer.current().isAutoSellName(cardName);
-        String label = Forge.getLocalizer().getMessage("lblAutoSell");
-        button.setText(marked ? "[%70][+Sell] " + label : "[%70][GRAY]" + label);
-        button.getColor().a = marked ? 1f : 0.75f;
-        float centerX = actor != null ? actor.getX() + actor.getWidth() / 2 : button.getX() + button.getWidth() / 2;
-        float maxWidth = actor != null ? actor.getWidth() : button.getWidth() * 2;
-        float height = button.getTextraLabel().layout.getHeight() * 1.8f;
-        float width = Math.min(button.getTextraLabel().layout.getWidth() + 8f, maxWidth);
-        button.setSize(width, height);
-        button.setX(centerX - width / 2);
-        if (actor != null)
-            button.setY(actor.getY() + 2f);
+        String label = Forge.getLocalizer().getMessageorUseDefault("lblAutoSellShort", "Auto");
+        String color = marked ? "" : "[GRAY]";
+        setFittingText(button, "[%70][+Sell]\n" + color + label, "[%70][+Sell]");
+        button.setColor(marked ? AUTO_SELL_ON_TINT : Color.WHITE);
+        button.getColor().a = marked ? 1f : 0.5f;
+    }
+
+    /**
+     * Sets the text of a button, or the shorter fallback when the text is wider or taller than the button.
+     */
+    private static void setFittingText(TextraButton button, String text, String fallback) {
+        button.setText(text);
+        if (button.getTextraLabel().layout.getWidth() > button.getWidth() - 4f
+                || button.getTextraLabel().layout.getHeight() > button.getHeight())
+            button.setText(fallback);
     }
 
     private void updateBuyButtons() {
@@ -899,9 +920,15 @@ public class RewardScene extends UIScene {
         void updateOwned() {
             if (Type.Shop != type)
                 return;
-            if (collectionPool != null && Reward.Type.Card.equals(reward.getType()))
-                setText("[%75][+GoldCoin] " + price + "\n" + Forge.getLocalizer().getMessage("lblOwned") + ": " + collectionPool.count(reward.getCard()));
-            else if (Reward.Type.Item.equals(reward.getType()))
+            if (collectionPool != null && Reward.Type.Card.equals(reward.getType())) {
+                // Maxed: the player owns as many copies as are worth owning; still buyable, extras get auto-sold
+                boolean maxed = AdventurePlayer.current().isCopyLimitReached(reward.getCard());
+                rewardActor.setMaxed(maxed);
+                String owned = Forge.getLocalizer().getMessage("lblOwned") + ": " + collectionPool.count(reward.getCard());
+                String maxedTag = maxed ? " [ORANGE]" + RewardActor.getMaxedText() : "";
+                setFittingText(this, "[%75][+GoldCoin] " + price + "\n" + owned + maxedTag,
+                        "[%60][+GoldCoin] " + price + "\n" + (maxed ? "[ORANGE]" + RewardActor.getMaxedText() : owned));
+            } else if (Reward.Type.Item.equals(reward.getType()))
                 setText("[%75][+GoldCoin] " + price + "\n" + Forge.getLocalizer().getMessage("lblOwned") + ": " + AdventurePlayer.current().countItem(reward.getItem().name));
         }
 

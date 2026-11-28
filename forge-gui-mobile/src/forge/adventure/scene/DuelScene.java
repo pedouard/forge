@@ -373,7 +373,7 @@ public class DuelScene extends ForgeScene {
         FOptionPane popup = new FOptionPane(message, null, title, null, cardDisplay, buttons, 0, result -> {
             // a card whose name is marked auto-sell was already flagged when it was added
             if (won && result == 1 && !Current.player().isAutoSellName(card.getName())) {
-                Current.player().autoSellCards.add(card);
+                Current.player().flagForAutoSell(card);
             }
             if (onDone != null) onDone.run();
         });

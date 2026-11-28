@@ -95,6 +95,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
     boolean sold = false;
     boolean flipOnClick;
     private boolean hover, hasbackface;
+    // The player already owns as many copies of this card as are worth owning: drawn slightly dimmed.
+    private boolean maxed;
     boolean loaded = true;
     boolean alternate = false;
     boolean isRewardShop, showOverlay, canAutoSell;
@@ -343,9 +345,12 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
                 
                 int ownedCount = AdventurePlayer.current().getCollectionCards(true).count(reward.card);
                 this.isNew = ownedCount == 0;
+                // loot screens tag maxed cards here; shops tag them on their buy buttons
+                this.maxed = AdventurePlayer.current().isCopyLimitReached(reward.getCard());
                 String textContent = this.isNew
                     ? "{WAVE}{STYLE=SHADOW}{COLOR=LIME}[%85]" + Forge.getLocalizer().getMessage("lblNew")
-                    : "{COLOR=WHITE}{STYLE=BLACKEN}[%65]" + Forge.getLocalizer().getMessage("lblOwned")  + ": " + ownedCount;
+                    : "{COLOR=WHITE}{STYLE=BLACKEN}[%65]" + Forge.getLocalizer().getMessage("lblOwned")  + ": " + ownedCount
+                        + (maxed && !isRewardShop ? " {COLOR=ORANGE}" + getMaxedText() : "");
                 ownedLabel = Controls.newTypingLabel(textContent);
 
                 hasbackface = reward.getCard().hasBackFace();
@@ -1186,6 +1191,21 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
                 && AdventurePlayer.current().isAutoSellName(reward.getCard().getName());
     }
 
+    /**
+     * The short tag shown on cards whose copy limit the player already reached.
+     */
+    public static String getMaxedText() {
+        return Forge.getLocalizer().getMessageorUseDefault("lblMaxed", "Maxed");
+    }
+
+    public boolean isMaxed() {
+        return maxed;
+    }
+
+    public void setMaxed(boolean maxed) {
+        this.maxed = maxed;
+    }
+
     public void sold() {
         // TODO add new card to be sold???
         if (sold)
@@ -1435,9 +1455,11 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
             Color batchColor = batch.getColor();
             float radius = Forge.enableUIMask.equals("Full") && !shouldDisplayText && loaded ? (float) (image.getHeight() / image.getWidth()) * 20 : 0f;
             batch.end();
+            boolean greyed = sold || isAutoSellNameInShop();
             if (hover | hasKeyboardFocus())
                 batch.setColor(0.5f, 0.5f, 0.5f, 1);
-            boolean greyed = sold || isAutoSellNameInShop();
+            else if (maxed && !greyed)
+                batch.setColor(0.75f, 0.75f, 0.75f, 1);
             boolean shouldApplyHolo = isFoil && !shouldDisplayText && loaded && !greyed;
             ShaderProgram shaderProgram = shouldApplyHolo ? ShaderUtil.getInstance().getShaderCardRoundedHolo() : ShaderUtil.getInstance().getShaderCardRounded();
             if (shouldApplyHolo) {

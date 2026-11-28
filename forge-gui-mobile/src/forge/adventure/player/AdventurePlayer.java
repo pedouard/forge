@@ -21,6 +21,7 @@ import forge.adventure.world.WorldSave;
 import forge.card.ColorSet;
 import forge.deck.CardPool;
 import forge.deck.Deck;
+import forge.deck.DeckFormat;
 import forge.deck.DeckProxy;
 import forge.deck.DeckSection;
 import forge.item.InventoryItem;
@@ -910,6 +911,8 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         // One printing per card name: older saves hold many printings of the same card, merged here for good
         CanonicalPrintings.invalidateAll();
         convertToCanonicalPrintings(null);
+        // Copies beyond what is worth owning (e.g. a 5th copy) are sold on the next shop visit
+        flagUnwantedCopiesInCollection();
 
         RewardData.invalidateCardPool();
         onLifeTotalChangeList.emit();
@@ -1095,8 +1098,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         card = CanonicalPrintings.canonical(card);
         cards.add(card, amount);
         newCards.add(card, amount);
-        if (isAutoSellName(card.getName()))
-            flagSpareCopies(card);
+        flagUnwantedCopies(card);
     }
 
     public void addCards(ItemPool<PaperCard> cardPool) {
@@ -1104,9 +1106,51 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
             PaperCard card = CanonicalPrintings.canonical(entry.getKey());
             cards.add(card, entry.getValue());
             newCards.add(card, entry.getValue());
-            if (isAutoSellName(card.getName()))
-                flagSpareCopies(card);
+            flagUnwantedCopies(card);
         }
+    }
+
+    /** Copies of a card worth owning when its rules set no other limit. */
+    public static final int DEFAULT_COPY_LIMIT = 4;
+
+    /**
+     * The most copies of this card worth owning, from the deck construction rules:
+     * unlimited for basic lands and "any number" cards, the card's own number when it sets one
+     * (e.g. 7 for Seven Dwarves, 9 for Nazgul), otherwise 4.
+     */
+    public static int getCopyLimit(PaperCard card) {
+        if (DeckFormat.canHaveAnyNumberOf(card))
+            return Integer.MAX_VALUE;
+        Integer specific = DeckFormat.canHaveSpecificNumberInDeck(card);
+        if (specific != null && specific > 0)
+            return specific;
+        return DEFAULT_COPY_LIMIT;
+    }
+
+    /**
+     * Copies owned of this card name, across all printings, including copies flagged for auto-sell.
+     */
+    public int countOwnedByName(String name) {
+        return name == null ? 0 : cards.countByName(name);
+    }
+
+    /**
+     * Whether the player already owns as many copies of this card as are worth owning.
+     */
+    public boolean isCopyLimitReached(PaperCard card) {
+        if (card == null)
+            return false;
+        int limit = getCopyLimit(card);
+        return limit != Integer.MAX_VALUE && countOwnedByName(card.getName()) >= limit;
+    }
+
+    /**
+     * Flags one more copy of this card for auto-sell, as long as one of that name is not flagged yet.
+     */
+    public void flagForAutoSell(PaperCard card) {
+        card = CanonicalPrintings.canonical(card);
+        if (cards.countByName(card.getName()) > countFlaggedByName(card.getName()))
+            flagCopies(Collections.singletonList(card), 1);
     }
 
     /**
@@ -1131,13 +1175,12 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
             return;
         if (on) {
             autoSellNames.add(name);
-            List<PaperCard> owned = new ArrayList<>();
             for (Map.Entry<PaperCard, Integer> entry : cards) {
-                if (name.equals(entry.getKey().getName()))
-                    owned.add(entry.getKey());
+                if (name.equals(entry.getKey().getName())) {
+                    flagUnwantedCopies(entry.getKey());
+                    break; // flagging works on the whole name
+                }
             }
-            for (PaperCard pc : owned)
-                flagSpareCopies(pc);
         } else {
             autoSellNames.remove(name);
             autoSellCards.removeIf(pc -> name.equals(pc.getName()));
@@ -1145,16 +1188,107 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     }
 
     /**
-     * Flags the copies of this printing that no deck needs for auto-sell:
-     * owned - max copies used by a single deck - copies already flagged, never negative.
-     * Cards without sell value are never flagged.
+     * How many copies of a card name to keep out of auto-sell, or -1 to leave that name alone.
+     * A name marked "always auto-sell" keeps only the copies its decks use; any other card keeps
+     * at least its copy limit (see {@link #getCopyLimit}) and never fewer than its decks use.
      */
-    private void flagSpareCopies(PaperCard card) {
-        if (card.hasNoSellValue())
+    private int copiesToKeep(PaperCard card, int usedInDecks) {
+        if (isAutoSellName(card.getName()))
+            return usedInDecks;
+        int limit = getCopyLimit(card);
+        if (limit == Integer.MAX_VALUE)
+            return -1;
+        return Math.max(limit, usedInDecks);
+    }
+
+    /**
+     * Flags for auto-sell the copies of this card's name the player has no use for:
+     * owned - copies to keep - copies already flagged, never negative (see {@link #copiesToKeep}).
+     * Counts are by card name across all printings. Cards without sell value are never flagged.
+     */
+    private void flagUnwantedCopies(PaperCard card) {
+        String name = card.getName();
+        int keep = copiesToKeep(card, getCopiesUsedInDecksByName(name));
+        if (keep < 0)
             return;
-        int spare = cards.count(card) - getCopiesUsedInDecks(card) - autoSellCards.count(card);
-        if (spare > 0)
-            autoSellCards.add(card, spare);
+        int extra = cards.countByName(name) - keep - countFlaggedByName(name);
+        if (extra <= 0)
+            return;
+        List<PaperCard> printings = new ArrayList<>();
+        printings.add(card);
+        for (Map.Entry<PaperCard, Integer> entry : cards) {
+            if (name.equals(entry.getKey().getName()) && !entry.getKey().equals(card))
+                printings.add(entry.getKey());
+        }
+        flagCopies(printings, extra);
+    }
+
+    /**
+     * Flags up to {@code amount} copies of these printings for auto-sell, never more copies of a printing
+     * than are owned and never a printing without sell value.
+     */
+    private void flagCopies(List<PaperCard> printings, int amount) {
+        for (PaperCard pc : printings) {
+            if (amount <= 0)
+                break;
+            if (pc.hasNoSellValue())
+                continue;
+            int n = Math.min(amount, cards.count(pc) - autoSellCards.count(pc));
+            if (n > 0) {
+                autoSellCards.add(pc, n);
+                amount -= n;
+            }
+        }
+    }
+
+    private int countFlaggedByName(String name) {
+        return autoSellCards.countAll(pc -> name.equals(pc.getName()));
+    }
+
+    /**
+     * The most copies of this card name, across printings, used by a single deck.
+     */
+    private int getCopiesUsedInDecksByName(String name) {
+        int copiesUsed = 0;
+        for (Deck d : decks)
+            copiesUsed = Math.max(copiesUsed, d.countByName(name));
+        return copiesUsed;
+    }
+
+    /**
+     * Flags the unwanted copies (see {@link #flagUnwantedCopies}) of every card in the collection, e.g. on load.
+     * Counts every name in one pass instead of searching the collection for each name.
+     */
+    public void flagUnwantedCopiesInCollection() {
+        Map<String, List<PaperCard>> printings = new HashMap<>();
+        Map<String, Integer> owned = new HashMap<>();
+        for (Map.Entry<PaperCard, Integer> entry : cards) {
+            String name = entry.getKey().getName();
+            printings.computeIfAbsent(name, k -> new ArrayList<>()).add(entry.getKey());
+            owned.merge(name, entry.getValue(), Integer::sum);
+        }
+        Map<String, Integer> flagged = new HashMap<>();
+        for (Map.Entry<PaperCard, Integer> entry : autoSellCards)
+            flagged.merge(entry.getKey().getName(), entry.getValue(), Integer::sum);
+        Map<String, Integer> used = new HashMap<>();
+        for (Deck d : decks) {
+            Map<String, Integer> inDeck = new HashMap<>();
+            for (Map.Entry<DeckSection, CardPool> section : d) {
+                for (Map.Entry<PaperCard, Integer> entry : section.getValue())
+                    inDeck.merge(entry.getKey().getName(), entry.getValue(), Integer::sum);
+            }
+            for (Map.Entry<String, Integer> entry : inDeck.entrySet())
+                used.merge(entry.getKey(), entry.getValue(), Math::max);
+        }
+        for (Map.Entry<String, List<PaperCard>> entry : printings.entrySet()) {
+            String name = entry.getKey();
+            int keep = copiesToKeep(entry.getValue().get(0), used.getOrDefault(name, 0));
+            if (keep < 0)
+                continue;
+            int extra = owned.get(name) - keep - flagged.getOrDefault(name, 0);
+            if (extra > 0)
+                flagCopies(entry.getValue(), extra);
+        }
     }
 
     /**
@@ -1178,13 +1312,12 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
                 PaperCard rewardCard = CanonicalPrintings.canonical(reward.getCard());
                 cards.add(rewardCard);
                 newCards.add(rewardCard);
-                if (reward.isAutoSell()) {
-                    autoSellCards.add(rewardCard);
+                int flaggedBefore = autoSellCards.countAll();
+                if (reward.isAutoSell())
+                    flagForAutoSell(rewardCard);
+                flagUnwantedCopies(rewardCard);
+                if (autoSellCards.countAll() != flaggedBefore)
                     refreshEditor();
-                } else if (isAutoSellName(rewardCard.getName())) {
-                    flagSpareCopies(rewardCard);
-                    refreshEditor();
-                }
                 break;
             case Gold:
                 addGold(reward.getCount());

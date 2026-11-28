@@ -379,6 +379,11 @@ public class VStack extends FDropDown {
     private static final float GLASS_ALPHA_COMPOSITE = 0.8f;
 
     private static Color glassTint(Color c, float k) {
+        if (forge.toolbox.Lamplight.on()) {
+            //Lamplight: blend the card colour into walnut, so colourless and artifact entries are warm, not grey
+            float w = 0.45f;
+            return new Color((c.r * k) * w + (43 / 255f) * (1 - w), (c.g * k) * w + (34 / 255f) * (1 - w), (c.b * k) * w + (25 / 255f) * (1 - w), 0.95f);
+        }
         return new Color(c.r * k, c.g * k, c.b * k, 0.92f); //a soft wash of the card colour over the base
     }
 
@@ -508,6 +513,10 @@ public class VStack extends FDropDown {
             String rawText = stackInstance.getText()
                 .replace("\\r", "\r")
                 .replace("\\n", "\n");
+            if (forge.toolbox.Lamplight.on()) {
+                //Lamplight: drop engine tags like "[Phase: Goblin Worker]" from the displayed text
+                rawText = rawText.replaceAll("\\s*\\[[^\\[\\]]*:[^\\[\\]]*\\]\\s*$", "");
+            }
             if (stackInstance.isOptionalTrigger() &&
                     stackInstance0.getActivatingPlayer().equals(MatchController.instance.getCurrentPlayer())) {
                 rawText = "(OPTIONAL) " + rawText;

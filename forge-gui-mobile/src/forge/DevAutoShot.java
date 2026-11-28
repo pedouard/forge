@@ -115,6 +115,15 @@ public final class DevAutoShot {
                         System.out.println("DevAutoShot console> " + arg + " => "
                                 + forge.adventure.stage.ConsoleCommandInterpreter.getInstance().command(arg));
                         break;
+                    case "gamestate": { //gamestate FILE: apply a Forge game-state file (dev-mode format) to the running duel
+                        forge.gamemodes.match.HostedMatch hm = forge.screens.match.MatchController.getHostedMatch();
+                        if (hm == null || hm.getGame() == null) { System.err.println("DevAutoShot: no duel running"); break; }
+                        forge.game.GameState state = new forge.game.GameState();
+                        try (java.io.FileInputStream stateIn = new java.io.FileInputStream(arg.trim())) { state.parse(stateIn); }
+                        state.applyToGame(hm.getGame());
+                        System.out.println("DevAutoShot gamestate applied: " + arg);
+                        break;
+                    }
                     case "shot":
                         next = 0;
                         break;

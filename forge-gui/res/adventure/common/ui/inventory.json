@@ -1,156 +1,219 @@
 {
-  "width": 480,
-  "height": 270,
-  "yDown": true,
-  "elements": [
-    {
-      "type": "Image",
-      "name": "lastScreen",
-      "width": 480,
-      "height": 270
-    },
-    {
-      "type": "Image",
-      "image": "ui/equipment.png",
-      "x": 8,
-      "y": 8,
-      "width": 129,
-      "height": 243
-    },
-    {
-      "type": "ImageButton",
-      "name": "Equipment_Ability1",
-      "style": "item_frame_static",
-      "width": 20,
-      "height": 20,
-      "x": 17,
-      "y": 20
-    },
-    {
-      "type": "ImageButton",
-      "name": "Equipment_Ability2",
-      "style": "item_frame_static",
-      "width": 20,
-      "height": 20,
-      "x": 107,
-      "y": 20
-    },
-    {
-      "type": "ImageButton",
-      "name": "Equipment_Neck",
-      "style": "item_frame_static",
-      "width": 20,
-      "height": 20,
-      "x": 62,
-      "y": 40
-    },
-    {
-      "type": "ImageButton",
-      "name": "Equipment_Body",
-      "style": "item_frame_static",
-      "width": 20,
-      "height": 20,
-      "x": 62,
-      "y": 85
-    },
-    {
-      "type": "ImageButton",
-      "name": "Equipment_Boots",
-      "style": "item_frame_static",
-      "width": 20,
-      "height": 20,
-      "x": 62,
-      "y": 220
-    },
-    {
-      "type": "ImageButton",
-      "name": "Equipment_Left",
-      "style": "item_frame_static",
-      "width": 20,
-      "height": 20,
-      "x": 17,
-      "y": 130
-    },
-    {
-      "type": "ImageButton",
-      "name": "Equipment_Right",
-      "style": "item_frame_static",
-      "width": 20,
-      "height": 20,
-      "x": 107,
-      "y": 130
-    },
-    {
-      "type": "Scroll",
-      "name": "inventory",
-      "x": 145,
-      "y": 110,
-      "width": 330,
-      "height": 100
-    },
-    {
-      "type": "Window",
-      "x": 145,
-      "y": 8,
-      "width": 330,
-      "height": 98
-    },
-    {
-      "type": "Label",
-      "name": "item_description",
-      "x": 155,
-      "y": 12,
-      "width": 310,
-      "height": 94
-    },
-    {
-      "type": "TextButton",
-      "name": "return",
-      "text": "tr(lblBack)",
-      "binding": "Back",
-      "width": 60,
-      "height": 30,
-      "x": 400,
-      "y": 222
-    },
-    {
-      "type": "TextButton",
-      "name": "equip",
-      "text": "tr(lblEquip)",
-      "binding": "Equip",
-      "width": 60,
-      "height": 30,
-      "x": 320,
-      "y": 222
-    },
-    {
-      "type": "TextButton",
-      "name": "use",
-      "text": "tr(lblUse)",
-      "binding": "Use",
-      "width": 60,
-      "height": 30,
-      "x": 240,
-      "y": 222
-    },
-    {
-      "type": "TextButton",
-      "name": "delete",
-      "text": "tr(lblDispose)",
-      "binding": "Status",
-      "width": 60,
-      "height": 30,
-      "x": 160,
-      "y": 222
-    },
-    {
-      "type": "TextButton",
-      "name": "repair",
-      "text": "[%80][+ToolBox] tr(lblRepair)",
-      "width": 42,
-      "height": 22,
-      "x": 152,
-      "y": 80
-    }
-  ]
+    "width":  480,
+    "height":  270,
+    "yDown":  true,
+    "elements":  [
+                     {
+                         "type":  "Image",
+                         "name":  "lastScreen",
+                         "width":  480,
+                         "height":  270
+                     },
+                     {
+                         "type":  "Window",
+                         "x":  8,
+                         "y":  8,
+                         "width":  129,
+                         "height":  243
+                     },
+                     {
+                         "type":  "Label",
+                         "text":  "[#E9A83C]Equipped",
+                         "x":  18,
+                         "y":  12,
+                         "width":  110,
+                         "height":  16
+                     },
+                     {
+                         "type":  "ImageButton",
+                         "name":  "Equipment_Ability1",
+                         "style":  "item_frame_static",
+                         "width":  20,
+                         "height":  20,
+                         "x":  18,
+                         "y":  184
+                     },
+                     {
+                         "type":  "ImageButton",
+                         "name":  "Equipment_Ability2",
+                         "style":  "item_frame_static",
+                         "width":  20,
+                         "height":  20,
+                         "x":  18,
+                         "y":  214
+                     },
+                     {
+                         "type":  "ImageButton",
+                         "name":  "Equipment_Neck",
+                         "style":  "item_frame_static",
+                         "width":  20,
+                         "height":  20,
+                         "x":  18,
+                         "y":  34
+                     },
+                     {
+                         "type":  "ImageButton",
+                         "name":  "Equipment_Body",
+                         "style":  "item_frame_static",
+                         "width":  20,
+                         "height":  20,
+                         "x":  18,
+                         "y":  64
+                     },
+                     {
+                         "type":  "ImageButton",
+                         "name":  "Equipment_Boots",
+                         "style":  "item_frame_static",
+                         "width":  20,
+                         "height":  20,
+                         "x":  18,
+                         "y":  154
+                     },
+                     {
+                         "type":  "ImageButton",
+                         "name":  "Equipment_Left",
+                         "style":  "item_frame_static",
+                         "width":  20,
+                         "height":  20,
+                         "x":  18,
+                         "y":  94
+                     },
+                     {
+                         "type":  "ImageButton",
+                         "name":  "Equipment_Right",
+                         "style":  "item_frame_static",
+                         "width":  20,
+                         "height":  20,
+                         "x":  18,
+                         "y":  124
+                     },
+                     {
+                         "type":  "Scroll",
+                         "name":  "inventory",
+                         "x":  145,
+                         "y":  110,
+                         "width":  330,
+                         "height":  100
+                     },
+                     {
+                         "type":  "Window",
+                         "x":  145,
+                         "y":  8,
+                         "width":  330,
+                         "height":  98
+                     },
+                     {
+                         "type":  "Label",
+                         "name":  "item_description",
+                         "x":  155,
+                         "y":  12,
+                         "width":  310,
+                         "height":  94
+                     },
+                     {
+                         "type":  "TextButton",
+                         "name":  "return",
+                         "text":  "tr(lblBack)",
+                         "binding":  "Back",
+                         "width":  60,
+                         "height":  30,
+                         "x":  400,
+                         "y":  222
+                     },
+                     {
+                         "type":  "TextButton",
+                         "name":  "equip",
+                         "text":  "tr(lblEquip)",
+                         "binding":  "Equip",
+                         "width":  60,
+                         "height":  30,
+                         "x":  320,
+                         "y":  222
+                     },
+                     {
+                         "type":  "TextButton",
+                         "name":  "use",
+                         "text":  "tr(lblUse)",
+                         "binding":  "Use",
+                         "width":  60,
+                         "height":  30,
+                         "x":  240,
+                         "y":  222
+                     },
+                     {
+                         "type":  "TextButton",
+                         "name":  "delete",
+                         "text":  "[#D8644A]tr(lblDispose)",
+                         "binding":  "Status",
+                         "width":  60,
+                         "height":  30,
+                         "x":  160,
+                         "y":  222
+                     },
+                     {
+                         "type":  "TextButton",
+                         "name":  "repair",
+                         "text":  "[%80][+ToolBox] tr(lblRepair)",
+                         "width":  42,
+                         "height":  22,
+                         "x":  152,
+                         "y":  80
+                     },
+                     {
+                         "type":  "Label",
+                         "text":  "[#BBA98A]Neck",
+                         "x":  46,
+                         "y":  36,
+                         "width":  86,
+                         "height":  16
+                     },
+                     {
+                         "type":  "Label",
+                         "text":  "[#BBA98A]Body",
+                         "x":  46,
+                         "y":  66,
+                         "width":  86,
+                         "height":  16
+                     },
+                     {
+                         "type":  "Label",
+                         "text":  "[#BBA98A]Left hand",
+                         "x":  46,
+                         "y":  96,
+                         "width":  86,
+                         "height":  16
+                     },
+                     {
+                         "type":  "Label",
+                         "text":  "[#BBA98A]Right hand",
+                         "x":  46,
+                         "y":  126,
+                         "width":  86,
+                         "height":  16
+                     },
+                     {
+                         "type":  "Label",
+                         "text":  "[#BBA98A]Boots",
+                         "x":  46,
+                         "y":  156,
+                         "width":  86,
+                         "height":  16
+                     },
+                     {
+                         "type":  "Label",
+                         "text":  "[#BBA98A]Ability",
+                         "x":  46,
+                         "y":  186,
+                         "width":  86,
+                         "height":  16
+                     },
+                     {
+                         "type":  "Label",
+                         "text":  "[#BBA98A]Ability",
+                         "x":  46,
+                         "y":  216,
+                         "width":  86,
+                         "height":  16
+                     }
+                 ]
 }

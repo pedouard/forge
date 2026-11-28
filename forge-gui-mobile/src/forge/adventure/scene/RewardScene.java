@@ -47,6 +47,7 @@ import forge.util.ItemPool;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -84,6 +85,8 @@ public class RewardScene extends UIScene {
     Type type;
     Array<Actor> generated = new Array<>(32);
     private final List<RewardActor> rewardList = new ArrayList<>(32);
+    // Shop toggles marking a card name as "always auto-sell", with the card name each one controls.
+    private final Map<TextraButton, String> autoSellNameButtons = new HashMap<>();
     static public final float CARD_WIDTH = 550f;
     static public final float CARD_HEIGHT = 400f;
     static public final float CARD_WIDTH_TO_HEIGHT = CARD_WIDTH / CARD_HEIGHT;
@@ -576,6 +579,7 @@ public class RewardScene extends UIScene {
         }
         addToSelectable(doneButton);
         generated.clear();
+        autoSellNameButtons.clear();
 
         Actor card = this.cachedCardsContainerActor;
         //reset pos
@@ -753,7 +757,9 @@ public class RewardScene extends UIScene {
 
             actor.setBounds(lastRowXAdjust + xOff + cardWidth * (i % numberOfColumns) + spacing, yOff + cardHeight * currentRow + spacing, cardWidth - spacing * 2, cardHeight - spacing * 2);
 
+            TextraButton autoSellNameButton = null;
             if (type == Type.Shop) {
+                autoSellNameButton = newAutoSellNameButton(actor, reward);
                 if (currentRow != ((i + 1) / numberOfColumns))
                     yOff += buttonHeight;
 
@@ -790,6 +796,14 @@ public class RewardScene extends UIScene {
             if (!skipCard) {
                 cardGroup.addActor(actor);
             }
+            if (autoSellNameButton != null) {
+                // added after the card so it is drawn on top of it and gets the clicks
+                generated.add(autoSellNameButton);
+                if (!skipCard) {
+                    cardGroup.addActor(autoSellNameButton);
+                    addToSelectable(autoSellNameButton);
+                }
+            }
             i++;
         }
         cardScroller.layout();
@@ -800,6 +814,45 @@ public class RewardScene extends UIScene {
             updateBuyButtons();
             updateRestockButton();
         }
+    }
+
+    /**
+     * Creates the per-card "Auto-Sell" toggle shown at the bottom of a card offered in a shop.
+     * It marks or unmarks the card's name as "always auto-sell"; marked cards are drawn greyed out.
+     * Returns null for rewards that are not sellable cards.
+     */
+    private TextraButton newAutoSellNameButton(RewardActor actor, Reward reward) {
+        if (!Reward.Type.Card.equals(reward.getType()) || reward.getCard() == null || reward.getCard().hasNoSellValue())
+            return null;
+        String cardName = reward.getCard().getName();
+        TextraButton button = Controls.newTextButton("", () -> toggleAutoSellName(cardName));
+        autoSellNameButtons.put(button, cardName);
+        updateAutoSellNameButton(button, cardName, actor);
+        return button;
+    }
+
+    private void toggleAutoSellName(String cardName) {
+        AdventurePlayer player = AdventurePlayer.current();
+        player.setAutoSellName(cardName, !player.isAutoSellName(cardName));
+        for (Map.Entry<TextraButton, String> entry : autoSellNameButtons.entrySet()) {
+            if (cardName.equals(entry.getValue()))
+                updateAutoSellNameButton(entry.getKey(), cardName, null);
+        }
+    }
+
+    private void updateAutoSellNameButton(TextraButton button, String cardName, RewardActor actor) {
+        boolean marked = AdventurePlayer.current().isAutoSellName(cardName);
+        String label = Forge.getLocalizer().getMessage("lblAutoSell");
+        button.setText(marked ? "[%70][+Sell] " + label : "[%70][GRAY]" + label);
+        button.getColor().a = marked ? 1f : 0.75f;
+        float centerX = actor != null ? actor.getX() + actor.getWidth() / 2 : button.getX() + button.getWidth() / 2;
+        float maxWidth = actor != null ? actor.getWidth() : button.getWidth() * 2;
+        float height = button.getTextraLabel().layout.getHeight() * 1.8f;
+        float width = Math.min(button.getTextraLabel().layout.getWidth() + 8f, maxWidth);
+        button.setSize(width, height);
+        button.setX(centerX - width / 2);
+        if (actor != null)
+            button.setY(actor.getY() + 2f);
     }
 
     private void updateBuyButtons() {

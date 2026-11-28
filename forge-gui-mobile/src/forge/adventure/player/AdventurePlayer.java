@@ -146,6 +146,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         statistic.clear();
         newCards.clear();
         autoSellCards.clear();
+        autoSellNames.clear();
         favoriteCards.clear();
         AdventureEventController.clear();
         AdventureQuestController.clear();
@@ -160,6 +161,8 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
 
     public final ItemPool<PaperCard> newCards = new ItemPool<>(PaperCard.class);
     public final ItemPool<PaperCard> autoSellCards = new ItemPool<>(PaperCard.class);
+    // Card names the player never wants: their spare copies are always flagged for auto-sell.
+    private final Set<String> autoSellNames = new HashSet<>();
     public final Set<PaperCard> favoriteCards = new HashSet<>();
 
     public void create(String n, Deck startingDeck, boolean male, int race, int avatar, boolean isFantasy,
@@ -880,6 +883,11 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
                     autoSellCards.add(pc);
             }
         }
+        if (data.containsKey("autoSellNames")) {
+            String[] names = (String[]) data.readObject("autoSellNames");
+            if (names != null)
+                autoSellNames.addAll(Arrays.asList(names));
+        }
         if (data.containsKey("favoriteCards")) {
             PaperCard[] items = (PaperCard[]) data.readObject("favoriteCards");
             for (PaperCard pc : items) {
@@ -1037,6 +1045,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
 
         data.storeObject("newCards", newCards.toFlatList().toArray(new PaperCard[0]));
         data.storeObject("autoSellCards", autoSellCards.toFlatList().toArray(new PaperCard[0]));
+        data.storeObject("autoSellNames", autoSellNames.toArray(new String[0]));
         data.storeObject("favoriteCards", favoriteCards.toArray(new PaperCard[0]));
 
         return data;
@@ -1086,6 +1095,8 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         card = CanonicalPrintings.canonical(card);
         cards.add(card, amount);
         newCards.add(card, amount);
+        if (isAutoSellName(card.getName()))
+            flagSpareCopies(card);
     }
 
     public void addCards(ItemPool<PaperCard> cardPool) {
@@ -1093,7 +1104,57 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
             PaperCard card = CanonicalPrintings.canonical(entry.getKey());
             cards.add(card, entry.getValue());
             newCards.add(card, entry.getValue());
+            if (isAutoSellName(card.getName()))
+                flagSpareCopies(card);
         }
+    }
+
+    /**
+     * Whether the player marked this card name as "always auto-sell".
+     */
+    public boolean isAutoSellName(String name) {
+        return name != null && autoSellNames.contains(name);
+    }
+
+    public Set<String> getAutoSellNames() {
+        return Collections.unmodifiableSet(autoSellNames);
+    }
+
+    /**
+     * Marks or unmarks a card name as "always auto-sell".
+     * Marking flags every spare copy of that name (copies not needed by any deck) for auto-sell,
+     * and later copies of that name are flagged as they enter the collection.
+     * Unmarking returns all flagged copies of that name to the collection.
+     */
+    public void setAutoSellName(String name, boolean on) {
+        if (name == null)
+            return;
+        if (on) {
+            autoSellNames.add(name);
+            List<PaperCard> owned = new ArrayList<>();
+            for (Map.Entry<PaperCard, Integer> entry : cards) {
+                if (name.equals(entry.getKey().getName()))
+                    owned.add(entry.getKey());
+            }
+            for (PaperCard pc : owned)
+                flagSpareCopies(pc);
+        } else {
+            autoSellNames.remove(name);
+            autoSellCards.removeIf(pc -> name.equals(pc.getName()));
+        }
+    }
+
+    /**
+     * Flags the copies of this printing that no deck needs for auto-sell:
+     * owned - max copies used by a single deck - copies already flagged, never negative.
+     * Cards without sell value are never flagged.
+     */
+    private void flagSpareCopies(PaperCard card) {
+        if (card.hasNoSellValue())
+            return;
+        int spare = cards.count(card) - getCopiesUsedInDecks(card) - autoSellCards.count(card);
+        if (spare > 0)
+            autoSellCards.add(card, spare);
     }
 
     /**
@@ -1119,6 +1180,9 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
                 newCards.add(rewardCard);
                 if (reward.isAutoSell()) {
                     autoSellCards.add(rewardCard);
+                    refreshEditor();
+                } else if (isAutoSellName(rewardCard.getName())) {
+                    flagSpareCopies(rewardCard);
                     refreshEditor();
                 }
                 break;

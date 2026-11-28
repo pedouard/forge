@@ -32,15 +32,6 @@ public final class Lamplight {
     private static final int[] BAD = {216, 100, 74};
 
     // Drawing colours for Lamplight widgets (dialog panels, buttons). None of them is close to a remapped glass colour.
-    public static final Color C_PANEL = rgb(29, 23, 18, 0.97f);
-    public static final Color C_PANEL2 = rgb(43, 34, 25, 1f);
-    public static final Color C_PANEL_HI = rgb(58, 46, 33, 1f);
-    public static final Color C_BRASS = rgb(195, 154, 91, 1f);
-    public static final Color C_BRASS_DIM = rgb(93, 69, 40, 1f);
-    public static final Color C_GOLD = rgb(233, 168, 60, 1f);
-    public static final Color C_GOLD_INK = rgb(36, 24, 10, 1f);
-    public static final Color C_INK = rgb(244, 232, 207, 1f);
-    public static final Color C_INK_DIM = rgb(187, 169, 138, 1f);
     public static final Color C_WELL = new Color(0f, 0f, 0f, 0.33f);   //recessed rows and slots
     public static final Color C_SCRIM = new Color(0f, 0f, 0f, 0.35f);  //extra shade behind a centred dialog
     private static final Color BTN_BOTTOM = rgb(37, 29, 21, 1f);
@@ -60,7 +51,7 @@ public final class Lamplight {
     }
 
     /** A walnut panel with a brass edge, a dim inner brass line and brass studs on the top corners (mockup ".d-lamp .pn"). */
-    public static void drawPanel(forge.Graphics g, float x, float y, float w, float h) {
+    public static void drawDialogPanel(forge.Graphics g, float x, float y, float w, float h) {
         g.fillRect(C_PANEL, x, y, w, h);
         g.drawRect(forge.util.Utils.scale(1.5f), C_BRASS, x, y, w, h);
         final float inset = forge.util.Utils.scale(4);

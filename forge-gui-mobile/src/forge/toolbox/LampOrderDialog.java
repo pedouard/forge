@@ -253,7 +253,7 @@ public class LampOrderDialog<T> extends FOverlay {
     protected void drawBackground(Graphics g) {
         super.drawBackground(g);
         g.fillRect(Lamplight.C_SCRIM, 0, 0, getWidth(), getHeight());
-        Lamplight.drawPanel(g, px, py, pw, ph);
+        Lamplight.drawDialogPanel(g, px, py, pw, ph);
         final float innerW = pw - 2 * PAD;
         float y = py + PAD;
         plainRenderer.drawText(g, title, TITLE_FONT, Lamplight.C_GOLD, px + PAD, y, innerW, titleH, y, titleH, true, Align.left, true);

@@ -214,7 +214,9 @@ public abstract class GameStage extends Stage {
         probe.setWidth(width);
         probe.skipToTheEnd();
         probe.layout();
-        return Math.max(label.getPrefHeight(), probe.getPrefHeight());
+        // TextraTypist's measured height leaves out part of the last line's descenders, which are deep
+        // in a TrueType font, so add half a line of room
+        return Math.max(label.getPrefHeight(), probe.getPrefHeight()) + probe.getFont().cellHeight * 0.5f;
     }
 
     /** Adds the dialog's text last, scrolling with a more-arrow when the rest of the dialog leaves too little room. */

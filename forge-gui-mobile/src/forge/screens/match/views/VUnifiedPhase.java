@@ -110,13 +110,6 @@ public class VUnifiedPhase extends FDisplayObject {
         return Math.round(Math.max(Utils.scale(170), max + 3 * PAD_X + 2 * getArrowSize()));
     }
 
-    private VPlayerPanel findPanel(PlayerView player) {
-        for (VPlayerPanel panel : panels.get()) {
-            if (panel.getPlayer().equals(player)) { return panel; }
-        }
-        return null;
-    }
-
     @Override
     public boolean tap(float x, float y, int count) {
         if (!VPlayerPanel.isUnifiedPhase()) { return false; }
@@ -140,13 +133,8 @@ public class VUnifiedPhase extends FDisplayObject {
         g.fillRect(open ? BAND_OPEN : BAND, 0, 0, w, h);
         g.drawLine(1, EDGE, 0, 0, 0, h);
 
-        //the name carries the stop colour of the player whose turn it is, like the old panel button did
-        Color textColor = IDLE_TEXT;
-        if (phase != null && turn != null) {
-            final VPlayerPanel panel = findPanel(turn);
-            final VPhaseIndicator.PhaseLabel label = panel == null ? null : panel.getPhaseIndicator().getLabel(phase);
-            textColor = VPhaseIndicator.getPhaseColor(true, label != null && label.getStopAtPhase()).getColor();
-        }
+        //custom: plain text, the turn and progress are shown by the center phase bar (VPhaseProgress)
+        final Color textColor = phase != null && turn != null ? Color.WHITE : IDLE_TEXT;
         final float padX = PAD_X;
         final float arrow = getArrowSize();
         g.drawText(getPhaseName(phase), NAME_FONT, textColor, padX, 0, w - 3 * padX - 2 * arrow, h, false, Align.center, true);

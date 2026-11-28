@@ -1,10 +1,8 @@
 package forge.screens.match.views;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.utils.Align;
 
 import forge.Graphics;
-import forge.assets.FSkinFont;
 import forge.game.GameView;
 import forge.game.phase.PhaseType;
 import forge.game.player.PlayerView;
@@ -12,21 +10,39 @@ import forge.screens.match.MatchController;
 import forge.util.Utils;
 
 /**
- * Custom addition: a draw-only phase progress bar centered between the two battlefields. One dot per step (same order as
- * {@link VUnifiedPhase#ORDER}, grouped beginning | main 1 | combat | main 2 | end), a triangle pointing at the player whose
- * turn it is and the current step's name. It is not a display object, so it never takes taps away from the field.
+ * Custom addition: a draw-only phase progress bar centered between the two battlefields. One marker per step (same order
+ * as {@link VUnifiedPhase#ORDER}, grouped beginning | main 1 | combat | main 2 | end), each step with its own shape and
+ * size so the bar reads without text, plus a triangle pointing at the player whose turn it is. The step name stays in the
+ * top-right label. It is not a display object, so it never takes taps away from the field.
  */
 public final class VPhaseProgress {
+    private enum Shape { CIRCLE, CARD, SQUARE, DIAMOND, TRIANGLE, ATTACK }
+
+    /** Shape and half size (in unscaled px) of each step, in {@link VUnifiedPhase#ORDER}. */
+    private static final Shape[] SHAPES = {
+        Shape.CIRCLE,   //upkeep
+        Shape.CARD,     //draw
+        Shape.SQUARE,   //main 1
+        Shape.DIAMOND,  //begin combat
+        Shape.ATTACK,   //declare attackers: points toward the defending side
+        Shape.SQUARE,   //declare blockers: a shield
+        Shape.TRIANGLE, //first strike damage
+        Shape.DIAMOND,  //combat damage
+        Shape.DIAMOND,  //end combat
+        Shape.SQUARE,   //main 2
+        Shape.CIRCLE,   //end step
+        Shape.CIRCLE    //cleanup
+    };
+    private static final float[] SIZES = {2.4f, 2.8f, 4.4f, 2.4f, 3.8f, 3.0f, 2.6f, 3.8f, 2.4f, 4.4f, 2.4f, 1.5f};
+
     /** Index of the first step of each group after the first one, a small extra gap goes before it. */
     private static final int[] GROUP_STARTS = {2, 3, 9, 10};
 
-    private static final FSkinFont NAME_FONT = FSkinFont.get(11);
-    private static final float HEIGHT = Utils.scale(16);
+    private static final float CURRENT_SCALE = 1.3f;
+    private static final float HEIGHT = Utils.scale(18);
     private static final float PAD_X = Utils.scale(8);
-    private static final float DOT_STEP = Utils.scale(10); //center to center
-    private static final float GROUP_GAP = Utils.scale(6);
-    private static final float DOT_RADIUS = Utils.scale(2.5f);
-    private static final float CURRENT_RADIUS = Utils.scale(3.5f);
+    private static final float SPACING = Utils.scale(4.5f); //edge to edge between markers
+    private static final float GROUP_GAP = Utils.scale(5);
     private static final float ARROW = Utils.scale(4); //half width of the turn triangle
     private static final float GAP = Utils.scale(7);
 
@@ -37,24 +53,20 @@ public final class VPhaseProgress {
     private static final Color IDLE = new Color(1f, 1f, 1f, 0.35f);
     private static final Color SCRATCH = new Color(); //render thread only
 
-    private static float nameWidth = -1f;
-
     private VPhaseProgress() {
     }
 
-    private static float getNameWidth() {
-        if (nameWidth < 0f) { //measured once, so the pill never changes width with the step name
-            float max = NAME_FONT.getBounds(VUnifiedPhase.getPhaseName(PhaseType.UNTAP)).width;
-            for (PhaseType phase : VUnifiedPhase.ORDER) {
-                max = Math.max(max, NAME_FONT.getBounds(VUnifiedPhase.getPhaseName(phase)).width);
-            }
-            nameWidth = Math.round(max);
-        }
-        return nameWidth;
+    /** Half width of a marker slot: room for the marker at its current-step size. */
+    private static float slotHalf(int i) {
+        return Utils.scale(SIZES[i]) * CURRENT_SCALE;
     }
 
-    private static float getDotsWidth() {
-        return DOT_STEP * (VUnifiedPhase.ORDER.length - 1) + GROUP_GAP * GROUP_STARTS.length + 2 * CURRENT_RADIUS;
+    private static float getMarkersWidth() {
+        float w = GROUP_GAP * GROUP_STARTS.length + SPACING * (SIZES.length - 1);
+        for (int i = 0; i < SIZES.length; i++) {
+            w += 2 * slotHalf(i);
+        }
+        return w;
     }
 
     public static float getHeight() {
@@ -85,9 +97,7 @@ public final class VPhaseProgress {
         final Color accent = myTurn ? MY_TURN : THEIR_TURN;
         final int current = indexOf(phase);
 
-        final float nameW = getNameWidth();
-        final float dotsW = getDotsWidth();
-        final float w = Math.round(2 * PAD_X + 2 * ARROW + GAP + dotsW + GAP + nameW);
+        final float w = Math.round(2 * PAD_X + 2 * ARROW + GAP + getMarkersWidth());
         final float h = HEIGHT;
         final float left = Math.round(centerX - w / 2);
         final float top = Math.round(centerY - h / 2);
@@ -105,27 +115,84 @@ public final class VPhaseProgress {
             g.fillTriangle(accent, ax - ARROW, cy + ah, ax + ARROW, cy + ah, ax, cy - ah);
         }
 
-        //dots: passed = filled, current = bright, larger and ringed, upcoming = hollow
-        float x = left + PAD_X + 2 * ARROW + GAP + CURRENT_RADIUS;
+        //markers: passed = filled, current = bright, larger and outlined in white, upcoming = outline only
+        float x = left + PAD_X + 2 * ARROW + GAP;
         int group = 0;
-        for (int i = 0; i < VUnifiedPhase.ORDER.length; i++) {
+        final float line = Math.max(1f, Utils.scale(1));
+        for (int i = 0; i < SIZES.length; i++) {
             if (group < GROUP_STARTS.length && GROUP_STARTS[group] == i) {
                 x += GROUP_GAP;
                 group++;
             }
+            final float half = slotHalf(i);
+            final float mx = x + half;
+            final float size = Utils.scale(SIZES[i]);
+            //the attack arrow points away from the attacker, toward the defending side
+            final boolean pointUp = myTurn;
             if (i < current) {
                 SCRATCH.set(accent.r, accent.g, accent.b, 0.7f);
-                g.fillCircle(SCRATCH, x, cy, DOT_RADIUS);
+                drawShape(g, SHAPES[i], mx, cy, size, pointUp, SCRATCH, true, 0);
             } else if (i == current) {
-                g.fillCircle(accent, x, cy, CURRENT_RADIUS);
-                g.drawCircle(Math.max(1f, Utils.scale(1)), Color.WHITE, x, cy, CURRENT_RADIUS);
+                drawShape(g, SHAPES[i], mx, cy, size * CURRENT_SCALE, pointUp, accent, true, 0);
+                drawShape(g, SHAPES[i], mx, cy, size * CURRENT_SCALE, pointUp, Color.WHITE, false, line);
             } else {
-                g.drawCircle(1, IDLE, x, cy, DOT_RADIUS);
+                drawShape(g, SHAPES[i], mx, cy, size, pointUp, IDLE, false, 1);
             }
-            x += DOT_STEP;
+            x += 2 * half + SPACING;
         }
+    }
 
-        final float nameX = left + PAD_X + 2 * ARROW + GAP + dotsW + GAP;
-        g.drawText(VUnifiedPhase.getPhaseName(phase), NAME_FONT, Color.WHITE, nameX, top, nameW, h, false, Align.left, true);
+    private static void drawShape(Graphics g, Shape shape, float cx, float cy, float s, boolean pointUp, Color color,
+                                  boolean fill, float thickness) {
+        switch (shape) {
+            case CIRCLE:
+                if (fill) { g.fillCircle(color, cx, cy, s); } else { g.drawCircle(thickness, color, cx, cy, s); }
+                break;
+            case CARD: { //upright rectangle with card proportions
+                final float hw = s * 0.68f;
+                if (fill) { g.fillRect(color, cx - hw, cy - s, 2 * hw, 2 * s); } else { g.drawRect(thickness, color, cx - hw, cy - s, 2 * hw, 2 * s); }
+                break;
+            }
+            case SQUARE: {
+                final float r = s * 0.35f;
+                if (fill) { g.fillRoundRect(color, cx - s, cy - s, 2 * s, 2 * s, r); } else { g.drawRoundRect(thickness, color, cx - s, cy - s, 2 * s, 2 * s, r); }
+                break;
+            }
+            case DIAMOND:
+                if (fill) {
+                    g.fillTriangle(color, cx - s, cy, cx + s, cy, cx, cy - s);
+                    g.fillTriangle(color, cx - s, cy, cx + s, cy, cx, cy + s);
+                } else {
+                    polygon(g, color, thickness, cx - s, cy, cx, cy - s, cx + s, cy, cx, cy + s);
+                }
+                break;
+            case TRIANGLE: //small upward triangle
+                triangle(g, color, fill, thickness, cx, cy, s, true);
+                break;
+            case ATTACK:
+                triangle(g, color, fill, thickness, cx, cy, s, pointUp);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static void triangle(Graphics g, Color color, boolean fill, float thickness, float cx, float cy, float s, boolean up) {
+        final float tip = up ? cy - s : cy + s;
+        final float base = up ? cy + s * 0.8f : cy - s * 0.8f;
+        if (fill) {
+            g.fillTriangle(color, cx - s, base, cx + s, base, cx, tip);
+        } else {
+            polygon(g, color, thickness, cx - s, base, cx + s, base, cx, tip);
+        }
+    }
+
+    /** Closed outline through the given x, y pairs. */
+    private static void polygon(Graphics g, Color color, float thickness, float... xy) {
+        final int n = xy.length / 2;
+        for (int i = 0; i < n; i++) {
+            final int j = (i + 1) % n;
+            g.drawLine(thickness, color, xy[2 * i], xy[2 * i + 1], xy[2 * j], xy[2 * j + 1]);
+        }
     }
 }

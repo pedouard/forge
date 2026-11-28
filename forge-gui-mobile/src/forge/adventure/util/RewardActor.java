@@ -293,8 +293,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
 
     private void updateAutoSell() {
         reward.setAutoSell(!reward.isAutoSell());
-        autoSell.setText(reward.isAutoSell() ? "[%85][+Sell]" + priceTag : "[%85][GRAY] " + priceTag);
-        autoSell.getColor().a = reward.isAutoSell() ? 1f : 0.7f;
+        autoSell.setText(reward.isAutoSell() ? "[%85][+Sell]" + priceTag : "[%85][#BBA98A] " + priceTag);
+        autoSell.getColor().a = reward.isAutoSell() ? 1f : 0.95f;
 
         calcAutoSellWidth();
         positionAlwaysSell();
@@ -309,8 +309,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
             return;
         String label = Forge.getLocalizer().getMessageorUseDefault("lblAutoSellAlways", "Always");
         boolean marked = isNameMarked();
-        alwaysSell.setText(marked ? "[%85][+Sell] " + label : "[%85][GRAY]" + label);
-        alwaysSell.getColor().a = marked ? 1f : 0.7f;
+        alwaysSell.setText(marked ? "[%85][+Sell] " + label : "[%85][#BBA98A]" + label);
+        alwaysSell.getColor().a = marked ? 1f : 0.95f;
         float h = autoSell != null ? autoSell.getHeight() : alwaysSell.getTextraLabel().layout.getHeight() * 1.8f;
         alwaysSell.setSize(alwaysSell.getTextraLabel().layout.getWidth() + 6f, h);
         positionAlwaysSell();
@@ -370,8 +370,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
                 if (!reward.isNoSell) {
                     int sellPrice = AdventurePlayer.current().cardSellPrice(reward.getCard());
                     priceTag = FModel.getPreferences().getPrefBoolean(FPref.ADV_DISPLAY_PRICE_IN_REWARD_SCREEN) && sellPrice > 0 ? String.valueOf(sellPrice) : "";
-                    autoSell = Controls.newTextButton("[%85][GRAY] " + priceTag);
-                    autoSell.getColor().a = 0.7f; // semi-transparent by default
+                    autoSell = Controls.newTextButton("[%85][#BBA98A] " + priceTag);
+                    autoSell.getColor().a = 0.95f; // Lamplight: readable by default
                     autoSell.addListener(new InputListener() {
                         @Override
                         public void enter(InputEvent event, float x, float y, int pointer, Actor fromActor) {
@@ -379,7 +379,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
                         }
                         @Override
                         public void exit(InputEvent event, float x, float y, int pointer, Actor toActor) {
-                            if (!reward.isAutoSell()) autoSell.getColor().a = 0.7f;
+                            if (!reward.isAutoSell()) autoSell.getColor().a = 0.95f;
                         }
                     });
                     calcAutoSellWidth();
@@ -1217,7 +1217,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
         flipProcess = 0;
         SoundSystem.instance.play(SoundEffectType.FlipCard, false);
         if (canAutoSell && autoSell != null) {
-            autoSell.setPosition(this.getX(), this.getY());
+            //Lamplight: the sell controls sit under the card instead of over its rules text
+            autoSell.setPosition(this.getX(), this.getY() - autoSell.getHeight() - 1f);
             getParent().addActor(autoSell);
             autoSell.setVisible(false);
             if (alwaysSell != null) {
@@ -1229,13 +1230,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
 
         if (reward.type.equals(Reward.Type.Card) && ownedLabel != null) {
             if (isNew) {
-                if (canAutoSell && autoSell != null) {
-                    ownedLabel.setPosition(
-                        autoSell.getX() + autoSell.getWidth() / 2 - ownedLabel.layout.getWidth() / 2,
-                        autoSell.getY() + autoSell.getHeight());
-                } else {
-                    ownedLabel.setPosition(this.getX(), this.getY() + 5);
-                }
+                //Lamplight: "New" is a tag on the card's top edge, clear of the rules text
+                ownedLabel.setPosition(this.getX() + 2f, this.getY() + this.getHeight() - ownedLabel.layout.getHeight() * 0.6f);
             } else {
                 ownedLabel.setPosition(this.getX(), this.getY() - ownedLabel.layout.getHeight() / 2);
             }
@@ -1364,6 +1360,8 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
         oldProjectionTransform.set(batch.getProjectionMatrix());
         applyProjectionMatrix(batch);
 
+        //the shop's auto-sell toggle is drawn just before each card at half alpha; never inherit that colour
+        batch.setColor(1, 1, 1, 1);
         if (hover | hasKeyboardFocus())
             batch.setColor(0.5f, 0.5f, 0.5f, 1);
 

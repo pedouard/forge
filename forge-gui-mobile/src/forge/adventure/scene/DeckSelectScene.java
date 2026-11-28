@@ -230,12 +230,14 @@ public class DeckSelectScene extends UIScene {
             TextraButton button = buttons.get(key);
             if (button != null) {
                 button.setColor(defColor);
+                button.setText(Current.player().getDeck(key).getName());
             }
         }
 
         if (buttons.containsKey(slot)) {
+            //Lamplight: the selected deck is marked in gold instead of tinting the whole button dark red
             TextraButton button = buttons.get(slot);
-            button.setColor(Color.RED);
+            button.setText("[#E9A83C]◆ " + Current.player().getDeck(slot).getName() + " ◆");
         }
         Current.player().setSelectedDeckSlot(slot);
 

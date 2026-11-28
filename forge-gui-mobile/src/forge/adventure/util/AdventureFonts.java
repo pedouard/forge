@@ -84,6 +84,21 @@ public final class AdventureFonts {
      * then scaled by the same 1/k as the BitmapFont.
      */
     public static Font textra(BitmapFont bitmapFont, float xAdjust, float yAdjust, float widthAdjust, float heightAdjust) {
+        return textra(bitmapFont, xAdjust, yAdjust, widthAdjust, heightAdjust, 0f);
+    }
+
+    /**
+     * Button variant: TextraTypist centres a line by its full cell, and a TrueType font's deep descenders make
+     * centred text sit low. Growing the cell by {@link #BUTTON_CELL_LIFT} x the font size centres it (measured
+     * off-screen); it also widens line spacing, so only buttons, which are mostly one line, use it.
+     */
+    public static final float BUTTON_CELL_LIFT = 0.5f;
+
+    public static Font textraButton(BitmapFont bitmapFont) {
+        return textra(bitmapFont, 0f, 2f, 0f, 1f, BUTTON_CELL_LIFT);
+    }
+
+    private static Font textra(BitmapFont bitmapFont, float xAdjust, float yAdjust, float widthAdjust, float heightAdjust, float cellLift) {
         float scale = bitmapFont.getData().scaleX;
         if (scale >= 0.999f) {
             // pixel font (no supersampling): keep the original behaviour
@@ -93,8 +108,9 @@ public final class AdventureFonts {
         bitmapFont.getData().setScale(1f);
         Font font;
         try {
-            // the adjust values were tuned for the old pixel font, so a TrueType font gets none
-            font = new Font(bitmapFont, 0f, 0f, 0f, 0f);
+            // the adjust values were tuned for the old pixel font, so a TrueType font gets none (buttons: see cellLift)
+            float size = bitmapFont.getData().lineHeight / 1.2f;
+            font = new Font(bitmapFont, 0f, 0f, 0f, cellLift * size);
         } finally {
             bitmapFont.getData().setScale(scale, scaleY);
         }

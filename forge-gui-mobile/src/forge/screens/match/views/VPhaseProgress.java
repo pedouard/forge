@@ -3,6 +3,7 @@ package forge.screens.match.views;
 import com.badlogic.gdx.graphics.Color;
 
 import forge.Graphics;
+import forge.assets.FImage;
 import forge.game.GameView;
 import forge.game.phase.PhaseType;
 import forge.game.player.PlayerView;
@@ -12,7 +13,8 @@ import forge.util.Utils;
 /**
  * Custom addition: a draw-only phase progress bar centered between the two battlefields. One marker per step (same order
  * as {@link VUnifiedPhase#ORDER}, grouped beginning | main 1 | combat | main 2 | end), each step with its own shape and
- * size so the bar reads without text, plus a triangle pointing at the player whose turn it is. The step name stays in the
+ * size so the bar reads without text. Whose turn it is: their portrait at the left end, and the bar in their colour (blue
+ * for the human, red for anyone else). The step name stays in the
  * top-right label. It is not a display object, so it never takes taps away from the field.
  */
 public final class VPhaseProgress {
@@ -43,15 +45,15 @@ public final class VPhaseProgress {
     private static final float PAD_X = Utils.scale(8);
     private static final float SPACING = Utils.scale(4.5f); //edge to edge between markers
     private static final float GROUP_GAP = Utils.scale(5);
-    private static final float ARROW = Utils.scale(4); //half width of the turn triangle
+    private static final float AVATAR_INSET = Utils.scale(2); //room between the turn player's portrait and the bar edge
     private static final float GAP = Utils.scale(7);
 
-    private static final Color GLASS = new Color(30 / 255f, 35 / 255f, 40 / 255f, 0.62f); //same glass as VUnifiedPhase
-    private static final Color EDGE = new Color(1f, 1f, 1f, 0.12f);
-    private static final Color MY_TURN = new Color(0x5EC8FFFF); //the human at the bottom
-    private static final Color THEIR_TURN = new Color(0xFF8A5CFF); //anyone else
+    private static final Color GLASS = new Color(30 / 255f, 35 / 255f, 40 / 255f, 0.9f); //VUnifiedPhase's glass, nearly opaque so the divider line doesn't show through
+    //blue for the human at the bottom, red for anyone else: far apart in hue, and off the exact glass colours Lamplight.remap rewrites
+    private static final Color MY_TURN = new Color(0x5AB6F0FF);
+    private static final Color THEIR_TURN = new Color(0xE2564CFF);
     private static final Color IDLE = new Color(1f, 1f, 1f, 0.35f);
-    private static final Color IDLE_LAMPLIGHT = new Color(244 / 255f, 232 / 255f, 207 / 255f, 0.6f); //Lamplight ink: upcoming steps stay readable over the art
+    private static final Color IDLE_LAMPLIGHT = new Color(236 / 255f, 238 / 255f, 241 / 255f, 0.6f); //theme ink: upcoming steps stay readable over the art
     private static final Color SCRATCH = new Color(); //render thread only
 
     private VPhaseProgress() {
@@ -98,26 +100,36 @@ public final class VPhaseProgress {
         final Color accent = myTurn ? MY_TURN : THEIR_TURN;
         final int current = indexOf(phase);
 
-        final float w = Math.round(2 * PAD_X + 2 * ARROW + GAP + getMarkersWidth());
         final float h = HEIGHT;
+        final float face = h - 2 * AVATAR_INSET; //portrait of the player whose turn it is, at the left end
+        final float w = Math.round(PAD_X + AVATAR_INSET + face + GAP + getMarkersWidth() + PAD_X);
         final float left = Math.round(centerX - w / 2);
         final float top = Math.round(centerY - h / 2);
         final float cy = top + h / 2;
 
-        g.fillRoundRect(GLASS, left, top, w, h, h / 2);
-        g.drawRoundRect(1, EDGE, left, top, w, h, h / 2);
+        //the bar takes the turn player's colour: a faint wash and a coloured edge
+        //(the edge is a filled pill under a slightly smaller one: an outlined round rect leaves seams at the ends)
+        final float edge = Math.max(1f, Utils.scale(1.2f));
+        final float ih = h - 2 * edge;
+        SCRATCH.set(accent.r, accent.g, accent.b, 0.9f);
+        g.fillRoundRect(SCRATCH, left, top, w, h, h / 2);
+        g.fillRoundRect(GLASS, left + edge, top + edge, w - 2 * edge, ih, ih / 2);
+        SCRATCH.set(accent.r, accent.g, accent.b, 0.16f);
+        g.fillRoundRect(SCRATCH, left + edge, top + edge, w - 2 * edge, ih, ih / 2);
 
-        //turn triangle: up toward the top panel on the opponent's turn, down toward the bottom panel on the human's turn
-        final float ax = left + PAD_X + ARROW;
-        final float ah = ARROW * 0.9f;
-        if (myTurn) {
-            g.fillTriangle(accent, ax - ARROW, cy - ah, ax + ARROW, cy - ah, ax, cy + ah);
+        //whose turn: their portrait framed in their colour (a triangle here read like one more step)
+        final float fx = left + PAD_X + AVATAR_INSET;
+        final float fy = top + AVATAR_INSET;
+        final FImage avatar = MatchController.getPlayerAvatar(turn);
+        if (avatar != null) {
+            g.drawImage(avatar, fx, fy, face, face);
         } else {
-            g.fillTriangle(accent, ax - ARROW, cy + ah, ax + ARROW, cy + ah, ax, cy - ah);
+            g.fillRect(accent, fx, fy, face, face);
         }
+        g.drawRect(Math.max(1.5f, Utils.scale(1.5f)), accent, fx, fy, face, face);
 
         //markers: passed = filled, current = bright, larger and outlined in white, upcoming = outline only
-        float x = left + PAD_X + 2 * ARROW + GAP;
+        float x = fx + face + GAP;
         int group = 0;
         final float line = Math.max(1f, Utils.scale(1));
         for (int i = 0; i < SIZES.length; i++) {

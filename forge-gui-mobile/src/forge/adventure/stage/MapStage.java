@@ -51,6 +51,8 @@ import java.util.Queue;
 public class MapStage extends GameStage {
 
     public static MapStage instance;
+    /** Custom: arena JSON of the loaded map, if it has an arena (used by the "arena" dev console command). */
+    public String arenaJson;
     final Array<MapActor> actors = new Array<>();
     public com.badlogic.gdx.physics.box2d.World gdxWorld;
     public TiledMap tiledMap;
@@ -642,6 +644,7 @@ public class MapStage extends GameStage {
                         }
                         break;
                     case "arena":
+                        arenaJson = prop.get("arena").toString(); //custom: for the "arena" dev console command
                         addMapActor(obj, new OnCollide(() -> {
                             ArenaData arenaData = JSONStringLoader.parse(ArenaData.class, prop.get("arena").toString(), "");
                             ArenaScene.instance().loadArenaData(arenaData, WorldSave.getCurrentSave().getWorld().getRandom().nextLong());

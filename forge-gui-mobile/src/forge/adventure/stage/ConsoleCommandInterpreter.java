@@ -227,6 +227,14 @@ public class ConsoleCommandInterpreter {
                 return "Spawn " + s[0];
             return "Can not find enemy " + s[0];
         });
+        registerCommand(new String[]{"arena"}, s -> { //custom: open the current town's arena (testing)
+            MapStage map = MapStage.getInstance();
+            if (map == null || map.arenaJson == null) return "No arena on this map";
+            ArenaData arenaData = forge.adventure.util.JSONStringLoader.parse(ArenaData.class, map.arenaJson, "");
+            forge.adventure.scene.ArenaScene.instance().loadArenaData(arenaData, 0L);
+            Forge.switchScene(forge.adventure.scene.ArenaScene.instance());
+            return "arena opened";
+        });
         registerCommand(new String[]{"give", "gold"}, s -> {
             if (s.length < 1) return "Command needs 1 parameter: Amount.";
             int amount;

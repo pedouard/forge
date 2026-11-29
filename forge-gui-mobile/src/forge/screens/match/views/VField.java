@@ -22,6 +22,7 @@ public class VField extends FContainer {
     private boolean flipped;
     private float commandZoneWidth;
     private float innerCover; //compact zone tabs: width at the end of the inner row that the command zone box covers
+    private float zoneBand; //Adventure: height of the band along the outer edge that the card zone box shares with the land row
     private float fieldModifier;
     private float endPadding;
     private float contentAlignment; //0 cards start on the left, 0.5 they are centered, 1 they end on the right
@@ -253,6 +254,13 @@ public class VField extends FContainer {
         revalidate();
     }
 
+    void setZoneBand(float band) {
+        band = Math.round(Math.max(0f, band));
+        if (zoneBand == band) { return; }
+        zoneBand = band;
+        revalidate();
+    }
+
     void setContentAlignment(float alignment) {
         if (contentAlignment == alignment) { return; }
         contentAlignment = alignment;
@@ -289,17 +297,19 @@ public class VField extends FContainer {
     @Override
     protected void doLayout(float width, float height) {
         float size1 = height / 2, size2 = height / 2, gap = 0;
+        float y1, y2;
         if (forge.toolbox.Lamplight.on()) {
             size2 = height * ADVENTURE_LAND_ROW_SHARE;
-            size1 = height - size2;
-            gap = height * 0.06f; //keeps the big cards clear of the phase bar on the divider
-        }
-        float y1, y2;
-        if (flipped) {
+            final float band = Math.max(size2, zoneBand); //an open hand box sits beside the lands, so the other permanents stay above both
+            size1 = height - band;
+            gap = height * 0.05f; //keeps the big cards clear of the phase bar on the divider
+            y1 = flipped ? band : gap;
+            y2 = flipped ? 0 : height - size2;
+        } else if (flipped) {
             y1 = size2;
             y2 = 0;
         } else {
-            y1 = gap;
+            y1 = 0;
             y2 = size1;
         }
         row1.setBounds(0, y1, (width - innerCover) - fieldModifier, size1 - gap);

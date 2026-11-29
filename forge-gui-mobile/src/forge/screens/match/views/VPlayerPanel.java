@@ -68,6 +68,7 @@ public class VPlayerPanel extends FContainer {
 
     //alternate landscape layout: the open card zone is a box in the panel's outer corner with the command zone above it
     private static final float ALT_ZONE_HEIGHT_RATIO = 0.5f;  //box height as a fraction of panel height
+    private static final float ADVENTURE_ZONE_HEIGHT_RATIO = 0.42f; //Adventure: the box shares a band with the (smaller) land row
     private static final float ALT_MANA_LABEL_RATIO = 0.6f;     //width of one mana icon in the alternate layout, as a fraction of the box height
     private static final float ALT_ZONE_MAX_WIDTH_RATIO = 0.45f; //the box grows with its cards up to this fraction of the space between the tab columns
     private static int altZoneLayoutCache = -1;
@@ -1415,7 +1416,7 @@ public class VPlayerPanel extends FContainer {
     //at the other end of the panel, while the field keeps its whole area and the box covers what is under it
     private void updateCompactOverlayLayout(float width, float height, float x, float regionWidth) {
         final boolean flipped = isFlipped();
-        final float boxHeight = Math.round(height * ALT_ZONE_HEIGHT_RATIO);
+        final float boxHeight = Math.round(height * (forge.toolbox.Lamplight.on() ? ADVENTURE_ZONE_HEIGHT_RATIO : ALT_ZONE_HEIGHT_RATIO));
         final float inset = COMPACT_ZONE_INSET; //the cards are a little smaller than the box, so the rounded frame drawn around them has room
         final float boxWidth = getBoxWidth(regionWidth * ALT_ZONE_MAX_WIDTH_RATIO, boxHeight - 2 * inset) + 2 * inset;
         final float boxTop = flipped ? 0 : height - boxHeight;
@@ -1452,6 +1453,8 @@ public class VPlayerPanel extends FContainer {
         final float innerCover = commandProgress > 0 ? Math.max(0f, fieldRight - (boxEdge - cmdWidth - COMPACT_ZONE_GAP)) : 0f;
         field.setEndPadding(0f);
         field.setZoneCovers(outerCover, innerCover);
+        //Adventure: the card zone box and the land row share a band along the outer edge; the other permanents keep the full width above it
+        field.setZoneBand(forge.toolbox.Lamplight.on() && covers ? boxHeight + COMPACT_ZONE_GAP : 0f);
         field.setFieldModifier(0);
     }
 

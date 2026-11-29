@@ -265,13 +265,28 @@ public class DeckSelectScene extends UIScene {
         String name = deck.getName() == null || deck.getName().isEmpty() ? "-" : deck.getName();
         int count = deck.getMain() == null ? 0 : deck.getMain().countAll();
         String colors = count == 0 ? "" : Controls.colorIdToTypingString(mainColors(deck));
-        String ink = selected ? "[#E9A83C]" : count == 0 ? "[#7D6F5C]" : "[#F4E8CF]";
-        //[] resets the colour before the mana symbols, so they keep their own colours
-        //the symbols stay at the name's size: inline images scaled below the surrounding text sink under its baseline
-        button.setText("[%90]" + ink + (selected ? "▸ " : "   ") + name + "[]  " + colors + "  [%80][#BBA98A]" + count + " cards");
-        button.getTextraLabel().setAlignment(Align.left);
-        button.getTextraLabel().layout();
+        String ink = selected ? "[#E9A83C]" : count == 0 ? "[#6C717A]" : "[#ECEEF1]";
+        //name, mana symbols and card count are three labels side by side: inline images sharing a line with text of
+        //another size sink below its baseline, alone in their own label they are centred on the row like the text
+        TextraLabel[] extra = rowExtras.get(button);
+        if (extra == null) {
+            extra = new TextraLabel[]{Controls.newTextraLabel(""), Controls.newTextraLabel(""), Controls.newTextraLabel("")};
+            rowExtras.put(button, extra);
+            //name on the left; symbols and card count in right-aligned columns, so they line up from row to row.
+            //All three are plain labels (the button's own label sits higher), sized to their text and centred on the row.
+            button.clearChildren();
+            button.add(extra[2]).left().padLeft(4).expandX();
+            button.add(extra[0]).right().padRight(10);
+            button.add(extra[1]).right().width(44).padRight(8);
+            extra[1].setAlignment(Align.right);
+        }
+        extra[2].setText("[%90]" + ink + (selected ? "▸ " : "   ") + name);
+        extra[0].setText("[%85]" + colors);
+        extra[1].setText("[%90][#A7ADB6]" + count + " cards"); //same size as the name, so both share a baseline
+        button.invalidateHierarchy();
     }
+
+    private final java.util.Map<TextraButton, TextraLabel[]> rowExtras = new java.util.HashMap<>();
 
     /** Colours of the main deck's spells (cost colours, no sideboard, no lands), for the deck's mana symbols. */
     private static forge.card.ColorSet mainColors(Deck deck) {
@@ -310,10 +325,10 @@ public class DeckSelectScene extends UIScene {
         sb.append("[%125][#E9A83C]").append(deck.getName()).append("[]  ");
         if (total > 0) sb.append(Controls.colorIdToTypingString(mainColors(deck)));
         sb.append("[%]");
-        sb.append("\n[%90][#BBA98A]").append(total).append(" cards · ").append(side).append(" in sideboard[]\n");
-        sb.append("[%90][#F4E8CF]").append(creatures).append(" creatures · ").append(spells).append(" other spells · ").append(lands).append(" lands[]\n");
+        sb.append("\n[%90][#A7ADB6]").append(total).append(" cards · ").append(side).append(" in sideboard[]\n");
+        sb.append("[%90][#ECEEF1]").append(creatures).append(" creatures · ").append(spells).append(" other spells · ").append(lands).append(" lands[]\n");
         if (nonLand > 0)
-            sb.append("[%90][#BBA98A]Average mana value ").append(String.format(java.util.Locale.US, "%.1f", cmcSum / (float) nonLand)).append("[]\n");
+            sb.append("[%90][#A7ADB6]Average mana value ").append(String.format(java.util.Locale.US, "%.1f", cmcSum / (float) nonLand)).append("[]\n");
         sb.append("\n[%85][#E9A83C]Mana curve[]");
         detail.setText(sb.toString());
         detail.layout();
@@ -325,9 +340,9 @@ public class DeckSelectScene extends UIScene {
             Table col = new Table();
             float h = 2 + 52f * curve[c] / max;
             Image bar = new Image(Controls.getSkin().newDrawable("white-pixel", new Color(0.91f, 0.66f, 0.24f, curve[c] == 0 ? 0.25f : 0.9f)));
-            col.add(Controls.newTextraLabel("[%70][#BBA98A]" + (curve[c] == 0 ? "" : String.valueOf(curve[c])))).row();
+            col.add(Controls.newTextraLabel("[%70][#A7ADB6]" + (curve[c] == 0 ? "" : String.valueOf(curve[c])))).row();
             col.add(bar).width(18).height(h).bottom().row();
-            col.add(Controls.newTextraLabel("[%70][#BBA98A]" + (c == 6 ? "6+" : String.valueOf(c))));
+            col.add(Controls.newTextraLabel("[%70][#A7ADB6]" + (c == 6 ? "6+" : String.valueOf(c))));
             curveTable.add(col).bottom().padLeft(3).padRight(3);
         }
     }

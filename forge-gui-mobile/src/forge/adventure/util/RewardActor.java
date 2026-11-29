@@ -300,7 +300,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
 
     private void updateAutoSell() {
         reward.setAutoSell(!reward.isAutoSell());
-        autoSell.setText(reward.isAutoSell() ? "[%85][+Sell]" + priceTag : "[%85][#BBA98A] " + priceTag);
+        autoSell.setText(reward.isAutoSell() ? "[%85][+Sell]" + priceTag : "[%85][#A7ADB6] " + priceTag);
         autoSell.getColor().a = reward.isAutoSell() ? 1f : 0.95f;
 
         calcAutoSellWidth();
@@ -316,7 +316,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
             return;
         String label = Forge.getLocalizer().getMessageorUseDefault("lblAutoSellAlways", "Always");
         boolean marked = isNameMarked();
-        alwaysSell.setText(marked ? "[%85][+Sell] " + label : "[%85][#BBA98A]" + label);
+        alwaysSell.setText(marked ? "[%85][+Sell] " + label : "[%85][#A7ADB6]" + label);
         alwaysSell.getColor().a = marked ? 1f : 0.95f;
         float h = autoSell != null ? autoSell.getHeight() : alwaysSell.getTextraLabel().layout.getHeight() * 1.8f;
         alwaysSell.setSize(alwaysSell.getTextraLabel().layout.getWidth() + 6f, h);
@@ -377,7 +377,7 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
                 if (!reward.isNoSell) {
                     int sellPrice = AdventurePlayer.current().cardSellPrice(reward.getCard());
                     priceTag = FModel.getPreferences().getPrefBoolean(FPref.ADV_DISPLAY_PRICE_IN_REWARD_SCREEN) && sellPrice > 0 ? String.valueOf(sellPrice) : "";
-                    autoSell = Controls.newTextButton("[%85][#BBA98A] " + priceTag);
+                    autoSell = Controls.newTextButton("[%85][#A7ADB6] " + priceTag);
                     autoSell.getColor().a = 0.95f; // Lamplight: readable by default
                     autoSell.addListener(new InputListener() {
                         @Override

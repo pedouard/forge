@@ -103,7 +103,7 @@
                      {
                          "type":  "TextButton",
                          "name":  "Exit",
-                         "text":  "[#BBA98A]tr(lblExit)",
+                         "text":  "[#A7ADB6]tr(lblExit)",
                          "selectable":  true,
                          "width":  62,
                          "height":  22,
@@ -113,7 +113,7 @@
                      {
                          "type":  "TextButton",
                          "name":  "Switch",
-                         "text":  "[#BBA98A]tr(lblClassic)",
+                         "text":  "[#A7ADB6]tr(lblClassic)",
                          "selectable":  true,
                          "width":  62,
                          "height":  22,

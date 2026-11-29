@@ -43,7 +43,7 @@ New-Frame 'hud.png'          @($outline,$brass,$panel,$brassDim) $fill -Corners
 New-Frame 'minimap.png'      @($outline,$brass,$panel,$panel,$brassDim,$outline) $CLEAR -Cardinals
 New-Frame 'avatarhud.png'    @($outline,$brass,$brassDim) $CLEAR
 
-# Inventory paper doll: Lamplight frame and walnut ground, the original silhouette kept as a warm grey
+# Inventory paper doll: theme frame and panel ground, the original silhouette kept as a neutral grey
 function New-Doll([string]$file) {
   $path = Join-Path $uiDir $file
   $o = Join-Path $origDir $file
@@ -51,8 +51,8 @@ function New-Doll([string]$file) {
   $src = [System.Drawing.Bitmap]::FromFile($o); $w = $src.Width; $h = $src.Height
   $b = New-Object System.Drawing.Bitmap $w, $h, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
   $rings = @($outline, $brass, $panel, $brassDim)
-  $doll = [System.Drawing.Color]::FromArgb(255, 122, 108, 90)
-  $dollHi = [System.Drawing.Color]::FromArgb(255, 150, 134, 112)
+  $doll = [System.Drawing.Color]::FromArgb(255, 98, 104, 114)
+  $dollHi = [System.Drawing.Color]::FromArgb(255, 124, 131, 142)
   for ($y=0; $y -lt $h; $y++) { for ($x=0; $x -lt $w; $x++) {
     $d = [Math]::Min([Math]::Min($x,$y), [Math]::Min($w-1-$x, $h-1-$y))
     if ($d -lt $rings.Count) { $b.SetPixel($x,$y,$rings[$d]); continue }

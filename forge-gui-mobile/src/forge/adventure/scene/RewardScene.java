@@ -124,31 +124,29 @@ public class RewardScene extends UIScene {
 
     private String doneLabel = "";
 
-    /** Loot: the main button says what it will do, "Reveal all" while cards are face down, then "Collect" (and how many cards it sells). */
+    /** Loot: the main button says what it will do, "Reveal all" while cards are face down, then "Collect". */
     private void updateDoneLabel() {
         if (!(type == Type.Loot || type == Type.EventReward || type == Type.QuestReward) || !Forge.isLandscapeMode())
             return;
         boolean hidden = false;
-        int selling = 0;
         for (Actor actor : new Array.ArrayIterator<>(generated)) {
-            if (actor instanceof RewardActor rewardActor) {
-                if (!rewardActor.isFlipped())
-                    hidden = true;
-                else if (rewardActor.getReward() != null && rewardActor.getReward().isAutoSell())
-                    selling++;
+            if (actor instanceof RewardActor rewardActor && !rewardActor.isFlipped()) {
+                hidden = true;
+                break;
             }
         }
+        //cards marked to sell are shown on the cards themselves; the button only needs to say whether it reveals or collects
         String label = hidden ? Forge.getLocalizer().getMessageorUseDefault("lblRevealAll", "Reveal all")
-                : Forge.getLocalizer().getMessageorUseDefault("lblCollect", "Collect") + (selling > 0 ? " [%80]· sell " + selling : "");
+                : Forge.getLocalizer().getMessageorUseDefault("lblCollect", "Collect");
         if (label.equals(doneLabel))
             return;
         doneLabel = label;
-        doneButton.setText("[#F0D39A]" + label);
+        doneButton.setText("[%90][#F0D39A]" + label);
     }
 
     private void updateSellAllButton() {
         String label = Forge.getLocalizer().getMessageorUseDefault("lblSellAllNew", "Sell all");
-        sellAllButton.setText(autoSell ? "[%85][#E9A83C]■ " + label : "[%85][#BBA98A]□ " + label);
+        sellAllButton.setText(autoSell ? "[%85][#E9A83C]■ " + label : "[%85][#A7ADB6]□ " + label);
     }
 
     private RewardScene() {
@@ -752,7 +750,7 @@ public class RewardScene extends UIScene {
                 sellAllButton.setVisible(true);
                 addToSelectable(sellAllButton);
                 lootTitle.setText("[%125][#E9A83C]" + Forge.getLocalizer().getMessageorUseDefault("lblSpoils", "Spoils")
-                        + "[]   [%85][#BBA98A]" + Forge.getLocalizer().getMessageorUseDefault("lblRevealHint", "click a card to reveal it"));
+                        + "[]   [%85][#A7ADB6]" + Forge.getLocalizer().getMessageorUseDefault("lblRevealHint", "click a card to reveal it"));
                 lootTitle.pack();
                 lootTitle.setPosition(card.getX() + (card.getWidth() - lootTitle.getWidth()) / 2, Scene.getIntendedHeight() - 6 - lootTitle.getHeight());
                 lootTitle.setVisible(true);
@@ -957,7 +955,7 @@ public class RewardScene extends UIScene {
     private void updateAutoSellNameButton(TextraButton button, String cardName) {
         boolean marked = AdventurePlayer.current().isAutoSellName(cardName);
         String label = Forge.getLocalizer().getMessageorUseDefault("lblAutoSellShort", "Auto");
-        String color = marked ? "" : "[#BBA98A]"; //Lamplight dim ink: off, but still readable
+        String color = marked ? "" : "[#A7ADB6]"; //Lamplight dim ink: off, but still readable
         setFittingText(button, "[%70][+Sell]\n" + color + label, "[%70][+Sell]");
         button.setColor(marked ? AUTO_SELL_ON_TINT : Color.WHITE);
         button.getColor().a = marked ? 1f : 0.85f; //readable even when off

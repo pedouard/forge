@@ -67,7 +67,7 @@ public class StartScene extends UIScene {
         version.skipToTheEnd();
         if (Forge.isLandscapeMode()) {
             //Lamplight: keep the version fully on screen, bottom right and quiet
-            version.setText("[%70][#BBA98A]v." + Forge.getDeviceAdapter().getVersionString());
+            version.setText("[%70][#A7ADB6]v." + Forge.getDeviceAdapter().getVersionString());
             version.skipToTheEnd();
             version.pack();
             version.setPosition(Scene.getIntendedWidth() - version.getWidth() - 6, 4);
@@ -75,7 +75,7 @@ public class StartScene extends UIScene {
         ui.addActor(version);
         if (Forge.isLandscapeMode()) {
             //Lamplight: the game's name above the menu column, in the title face
-            TypingLabel title = new TypingLabel("[%125][#F4E8CF]Forge [#E9A83C]Adventure", Controls.getSkin(), Controls.getTextraFont("title"));
+            TypingLabel title = new TypingLabel("[%125][#ECEEF1]Forge [#E9A83C]Adventure", Controls.getSkin(), Controls.getTextraFont("title"));
             title.skipToTheEnd();
             title.pack();
             title.setPosition(22, Scene.getIntendedHeight() - 8 - title.getHeight());
@@ -359,7 +359,7 @@ public class StartScene extends UIScene {
                         lastSaveLabel = Controls.newTextraLabel("");
                         ui.addActor(lastSaveLabel);
                     }
-                    lastSaveLabel.setText("[%80][#BBA98A]" + Config.instance().getPlane() + " · " + when);
+                    lastSaveLabel.setText("[%80][#A7ADB6]" + Config.instance().getPlane() + " · " + when);
                     lastSaveLabel.pack();
                     //centred just under the Continue button
                     lastSaveLabel.setPosition(continueButton.getX() + (continueButton.getWidth() - lastSaveLabel.getWidth()) / 2,

@@ -25,18 +25,18 @@ public final class Lamplight {
     private static final boolean NO_REMAP = System.getenv("FORGE_NO_REMAP") != null;
 
     // Lamplight tokens (tools/ui-theme/lamplight.json)
-    private static final int[] PANEL = {29, 23, 18};
-    private static final int[] PANEL2 = {43, 34, 25};
-    private static final int[] PANEL_HI = {58, 46, 33};
-    private static final int[] OUTLINE = {18, 14, 10};
-    private static final int[] BRASS = {195, 154, 91};
+    private static final int[] PANEL = {28, 30, 34};
+    private static final int[] PANEL2 = {40, 43, 48};
+    private static final int[] PANEL_HI = {54, 58, 65};
+    private static final int[] OUTLINE = {14, 15, 18};
+    private static final int[] BRASS = {143, 151, 163};
     private static final int[] GOLD = {233, 168, 60};
     private static final int[] BAD = {216, 100, 74};
 
     // Drawing colours for Lamplight widgets (dialog panels, buttons). None of them is close to a remapped glass colour.
     public static final Color C_WELL = new Color(0f, 0f, 0f, 0.33f);   //recessed rows and slots
     public static final Color C_SCRIM = new Color(0f, 0f, 0f, 0.35f);  //extra shade behind a centred dialog
-    private static final Color BTN_BOTTOM = rgb(37, 29, 21, 1f);
+    private static final Color BTN_BOTTOM = rgb(34, 36, 40, 1f);
     private static final Color PRI_TOP = rgb(240, 184, 80, 1f);
     private static final Color PRI_TOP_HOVER = rgb(248, 202, 110, 1f);
     private static final Color PRI_BOTTOM = rgb(201, 138, 38, 1f);
@@ -128,23 +128,23 @@ public final class Lamplight {
     // Drawing kit for FScreen widgets restyled in Lamplight (the Adventure deck editor): panels with
     // a brass double line, walnut buttons, chips, mana pips. None of these colours are remapped.
 
-    public static final Color C_OUTLINE = hex(0x0b0806);
-    public static final Color C_PANEL = hex(0x1d1712);
+    public static final Color C_OUTLINE = hex(0x090a0c);
+    public static final Color C_PANEL = hex(0x1c1e22);
     public static final Color C_PANEL_A = new Color(C_PANEL.r, C_PANEL.g, C_PANEL.b, 242 / 255f);
-    public static final Color C_PANEL2 = hex(0x2b2219);
-    public static final Color C_PANEL_HI = hex(0x3a2e21);
-    public static final Color C_PANEL_LO = hex(0x251d15);
-    public static final Color C_BRASS = hex(0xc39a5b);
-    public static final Color C_BRASS_DIM = hex(0x5d4528);
+    public static final Color C_PANEL2 = hex(0x282b30);
+    public static final Color C_PANEL_HI = hex(0x363a41);
+    public static final Color C_PANEL_LO = hex(0x222428);
+    public static final Color C_BRASS = hex(0x8f97a3);
+    public static final Color C_BRASS_DIM = hex(0x474c55);
     public static final Color C_GOLD = hex(0xe9a83c);
     public static final Color C_GOLD_HI = hex(0xf7d48a);
     public static final Color C_GOLD_LO = hex(0xc98a26);
     public static final Color C_GOLD_BTN = hex(0xf0b850);
     public static final Color C_GOLD_INK = hex(0x24180a);
     public static final Color C_GOLD_COIN = hex(0xe9c157);
-    public static final Color C_INK = hex(0xf4e8cf);
-    public static final Color C_INK_DIM = hex(0xbba98a);
-    public static final Color C_INK_DISABLED = hex(0x7d6f5c);
+    public static final Color C_INK = hex(0xeceef1);
+    public static final Color C_INK_DIM = hex(0xa7adb6);
+    public static final Color C_INK_DISABLED = hex(0x6c717a);
     public static final Color C_BAD = hex(0xd8644a);
     public static final Color C_SHADE = new Color(0, 0, 0, 0.62f);
     public static final Color C_GOLD_WASH = new Color(C_GOLD.r, C_GOLD.g, C_GOLD.b, 0.16f);

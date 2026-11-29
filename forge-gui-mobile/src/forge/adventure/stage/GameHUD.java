@@ -841,7 +841,7 @@ public class GameHUD extends Stage {
     private static String hudButton(String icon, String label, boolean disabled) {
         if (!labeledHud())
             return disabled ? "[%120][GRAY][+" + icon + "]" : "[%120][+" + icon + "]";
-        return disabled ? "[%85][#7D6F5C]" + label : "[%85]" + label;
+        return disabled ? "[%85][#6C717A]" + label : "[%85]" + label;
     }
 
     private void updateBookmarkActor(boolean value) {

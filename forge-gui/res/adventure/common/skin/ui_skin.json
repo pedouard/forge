@@ -15,19 +15,19 @@
 		"hex": "e9a83cff"
 	},
 	"RGBA_204_200_200_255": {
-		"hex": "9a8b73ff"
+		"hex": "8a9099ff"
 	},
 	"RGBA_255_255_255_255": {
 		"hex": "ffffffff"
 	},
 	"RGBA_38_23_3_50": {
-		"hex": "1d1712d9"
+		"hex": "1c1e22d9"
 	},
 	"LAMP_INK": {
-		"hex": "f4e8cfff"
+		"hex": "eceef1ff"
 	},
 	"RGBA_74_84_98_AA": {
-		"hex": "5d4528cc"
+		"hex": "474c55cc"
 	}
 },
 "com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable": {

@@ -312,6 +312,9 @@ public class SettingsPage extends TabPage<SettingsScreen> {
                     VPrompt.reloadSeparateUndo();
                 }
             }, 1);
+        lstSettings.addItem(new BooleanSetting(FPref.UI_AUTO_TARGET_SINGLE,
+            Forge.getLocalizer().getMessage("lblAutoTargetSingle"),
+            Forge.getLocalizer().getMessage("nlAutoTargetSingle")), 1);
         lstSettings.addItem(new CustomSelectSetting(FPref.UI_AUTO_DECISION_MODE,
             Forge.getLocalizer().getMessage("lblAutoYieldsAndTriggers"),
             Forge.getLocalizer().getMessage("nlpAutoDecisionMode"),

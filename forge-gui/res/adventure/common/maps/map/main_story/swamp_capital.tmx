@@ -56,28 +56,22 @@
     <property name="arena">{
 
     &quot;enemyPool&quot;:[
-	&quot;Adept Black Wizard&quot;,
-	&quot;Apprentice Black Wizard&quot;,
-	&quot;Assassin&quot;,
-	&quot;Banshee&quot;,
-	&quot;Challenger 20&quot;,
-	&quot;Challenger 21&quot;,
-	&quot;Challenger 22&quot;,
-	&quot;Curselord&quot;,
-	&quot;Dark Knight&quot;,
-	&quot;Dawnhart Witch&quot;,
-	&quot;Death Knight&quot;,
-	&quot;Dross Gladiator&quot;,
-	&quot;Harpy&quot;,
-	&quot;Harpy 2&quot;,
-	&quot;High Vampire&quot;,
-	&quot;Lich&quot;,
-	&quot;Master Black Wizard&quot;,
-	&quot;Necromancer&quot;,
-	&quot;Rat Ninja&quot;,
-	&quot;Vampire&quot;,
-	&quot;Vampire Lord&quot;,
-	&quot;Witch&quot;
+	&quot;Arena Mono-Black Midrange Champion&quot;,
+	&quot;Arena Jund Delirium Champion&quot;,
+	&quot;Arena Zombie Master Champion&quot;,
+	&quot;Arena Red Sliver Champion&quot;,
+	&quot;Arena Ancient Vampire Champion&quot;,
+	&quot;Arena Lifegain Champion&quot;,
+	&quot;Arena Fallen Angel Champion&quot;,
+	&quot;Arena Challenger Champion&quot;,
+	&quot;Arena Golgari Midrange Champion&quot;,
+	&quot;Arena Goblin Stalker Champion&quot;,
+	&quot;Arena Rakdos Midrange Champion&quot;,
+	&quot;Arena Rakdos Lizards Champion&quot;,
+	&quot;Arena Eldrazi Tron Champion&quot;,
+	&quot;Arena Golgari Midrange Champion 2&quot;,
+	&quot;Arena Undead Shuffler Champion&quot;,
+	&quot;Arena Esper Affinity Champion&quot;
 	],
     &quot;rounds&quot;:3,
     &quot;entryFee&quot;:100,
@@ -85,18 +79,12 @@
         {
             &quot;type&quot;: &quot;gold&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 100
-        }
-    ],[
-        {
-            &quot;type&quot;: &quot;gold&quot;,
-            &quot;probability&quot;: 1,
-            &quot;count&quot;: 200
+            &quot;count&quot;: 300
         },
         {
             &quot;type&quot;: &quot;card&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 1,
+            &quot;count&quot;: 2,
             &quot;rarity&quot;: [
                 &quot;Rare&quot;
             ],
@@ -106,22 +94,37 @@
         {
             &quot;type&quot;: &quot;gold&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 200
-        },
-        {
-            &quot;type&quot;: &quot;item&quot;,
-            &quot;probability&quot;: 1,
-            &quot;count&quot;: 1,
-            &quot;itemNames&quot;: [&quot;Death Ring&quot;,&quot;Dark Armor&quot;,&quot;Dark Shield&quot;,&quot;Dark Boots&quot;]
+            &quot;count&quot;: 500
         },
         {
             &quot;type&quot;: &quot;card&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 2,
+            &quot;count&quot;: 3,
+            &quot;rarity&quot;: [
+                &quot;Rare&quot;,
+                &quot;Mythic Rare&quot;
+            ],
+            &quot;colors&quot;: [&quot;black&quot;]
+        }
+    ],[
+        {
+            &quot;type&quot;: &quot;gold&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 1000
+        },
+        {
+            &quot;type&quot;: &quot;card&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 3,
             &quot;rarity&quot;: [
                 &quot;Mythic Rare&quot;
             ],
             &quot;colors&quot;: [&quot;black&quot;]
+        },
+        {
+            &quot;type&quot;: &quot;deckCard&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 2
         }
     ]
     ]

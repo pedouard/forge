@@ -15,6 +15,7 @@ import forge.adventure.util.AdventureQuestEvent;
 import forge.adventure.util.AdventureQuestEventType;
 import forge.adventure.util.Current;
 import forge.util.Aggregates;
+import forge.util.IterableUtil;
 
 import java.io.Serializable;
 import java.util.*;
@@ -364,6 +365,7 @@ public class AdventureQuestData implements Serializable {
     {
         ArrayList<EnemyData> matchesTags = new ArrayList<>();
         for(EnemyData data: new Array.ArrayIterator<>(WorldData.getAllEnemies())) {
+            if (data.arenaOnly) continue; //custom: arena champions stay in the arena
             ArrayList<String> candidateTags = new ArrayList<>(Arrays.asList(data.questTags));
             int tagCount = candidateTags.size();
 
@@ -378,7 +380,7 @@ public class AdventureQuestData implements Serializable {
             }
         }
         if (matchesTags.isEmpty()){
-            return new EnemyData(Aggregates.random(WorldData.getAllEnemies()));
+            return new EnemyData(Aggregates.random(IterableUtil.filter(WorldData.getAllEnemies(), e -> !e.arenaOnly)));
         }
         else{
             return new EnemyData(Aggregates.random(matchesTags));

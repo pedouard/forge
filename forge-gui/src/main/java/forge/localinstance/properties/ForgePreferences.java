@@ -151,11 +151,13 @@ public class ForgePreferences extends AbstractPreferences<ForgePreferences.FPref
         YIELD_INTERRUPT_ON_TRIGGERS ("false"),
         YIELD_INTERRUPT_ON_REVEAL ("false"),
         YIELD_INTERRUPT_ON_MASS_REMOVAL ("false"),
-        YIELD_AUTO_PASS_NO_ACTIONS ("false"),
+        YIELD_AUTO_PASS_NO_ACTIONS ("true"), //custom: on by default, combat flows without OK presses
         YIELD_AUTO_PASS_RESPECTS_INTERRUPTS ("false"),
         YIELD_AVAILABLE_ACTIONS_BUDGET_MS ("0"),
-        YIELD_SKIP_PHASE_DELAY ("false"),
-        YIELD_SKIP_RESOLVE_DELAY ("false"),
+        YIELD_SKIP_PHASE_DELAY ("true"),
+        YIELD_SKIP_RESOLVE_DELAY ("true"),
+        YIELD_AUTO_RESOLVE_OWN ("true"), //custom: your own spell or ability on top of the stack resolves without asking you
+
         YIELD_SUPPRESS_ON_OWN_TURN ("true"),
         YIELD_SUPPRESS_AFTER_END ("true"),
         YIELD_DECLINE_SCOPE_STACK_YIELD ("NEVER"),
@@ -169,6 +171,7 @@ public class ForgePreferences extends AbstractPreferences<ForgePreferences.FPref
         UI_ALLOW_ORDER_GRAVEYARD_WHEN_NEEDED ("Never"),
         UI_UNDO_MODE (ForgeConstants.UNDO_MODE_FREE),
         UI_SEPARATE_UNDO_BUTTON ("true"),
+        UI_AUTO_TARGET_SINGLE ("true"), //custom: Arena-style, auto-pick the only legal target of your spell or ability
         UI_DEFAULT_FONT_SIZE("12"),
         UI_CARD_ART_FORMAT("Full"),
         UI_SELECT_FROM_CARD_DISPLAYS("true"),

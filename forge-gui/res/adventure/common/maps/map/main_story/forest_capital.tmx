@@ -144,34 +144,16 @@
     <property name="arena">{
 
     &quot;enemyPool&quot;:[
-	&quot;Adept Green Wizard&quot;,
-	&quot;Apprentice Green Wizard&quot;,
-	&quot;Beastmaster&quot;,
-	&quot;Centaur&quot;,
-	&quot;Centaur Warrior&quot;,
-	&quot;Challenger 20&quot;,
-	&quot;Challenger 21&quot;,
-	&quot;Challenger 22&quot;,
-	&quot;Copper Host Infector&quot;,
-	&quot;Dark Enchanter&quot;,
-	&quot;Eldraine Faerie&quot;,
-	&quot;Elf&quot;,
-	&quot;Elf warrior&quot;,
-	&quot;Faerie&quot;,
-	&quot;High Elf&quot;,
-	&quot;Loamspeaker&quot;,
-	&quot;Master Green Wizard&quot;,
-	&quot;Mindclaw Shaman&quot;,
-	&quot;Runelord&quot;,
-	&quot;Satyr&quot;,
-	&quot;Simic Wizard&quot;,
-	&quot;Shaman&quot;,
-	&quot;Shaman of Zedruu&quot;,
-	&quot;Treefolk&quot;,
-	&quot;Treefolk Guardian&quot;,
-	&quot;Viashino&quot;,
-	&quot;Werewolf&quot;,
-	&quot;Wild-Magic Sorcerer&quot;,
+	&quot;Arena Living End Champion&quot;,
+	&quot;Arena Selesnya Company Champion&quot;,
+	&quot;Arena Jund Delirium Champion&quot;,
+	&quot;Arena Red Sliver Champion&quot;,
+	&quot;Arena Golgari Midrange Champion&quot;,
+	&quot;Arena Merfolk Lord Champion&quot;,
+	&quot;Arena Living End Champion 2&quot;,
+	&quot;Arena Golgari Midrange Champion 2&quot;,
+	&quot;Arena Squirrel Champion&quot;,
+	&quot;Arena Selesnya Ouroboroid Champion&quot;
 	],
     &quot;rounds&quot;:3,
     &quot;entryFee&quot;:100,
@@ -179,18 +161,12 @@
         {
             &quot;type&quot;: &quot;gold&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 100
-        }
-    ],[
-        {
-            &quot;type&quot;: &quot;gold&quot;,
-            &quot;probability&quot;: 1,
-            &quot;count&quot;: 200
+            &quot;count&quot;: 300
         },
         {
             &quot;type&quot;: &quot;card&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 1,
+            &quot;count&quot;: 2,
             &quot;rarity&quot;: [
                 &quot;Rare&quot;
             ],
@@ -200,22 +176,37 @@
         {
             &quot;type&quot;: &quot;gold&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 200
-        },
-        {
-            &quot;type&quot;: &quot;item&quot;,
-            &quot;probability&quot;: 1,
-            &quot;count&quot;: 1,
-            &quot;itemNames&quot;: [&quot;Dungeon Map&quot;,&quot;Mad Staff&quot;,&quot;Gold Boots&quot;,&quot;Disrupting Scepter&quot;]
+            &quot;count&quot;: 500
         },
         {
             &quot;type&quot;: &quot;card&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 2,
+            &quot;count&quot;: 3,
+            &quot;rarity&quot;: [
+                &quot;Rare&quot;,
+                &quot;Mythic Rare&quot;
+            ],
+            &quot;colors&quot;: [&quot;green&quot;]
+        }
+    ],[
+        {
+            &quot;type&quot;: &quot;gold&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 1000
+        },
+        {
+            &quot;type&quot;: &quot;card&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 3,
             &quot;rarity&quot;: [
                 &quot;Mythic Rare&quot;
             ],
             &quot;colors&quot;: [&quot;green&quot;]
+        },
+        {
+            &quot;type&quot;: &quot;deckCard&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 2
         }
     ]
     ]

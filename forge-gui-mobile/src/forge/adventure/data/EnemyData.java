@@ -53,6 +53,8 @@ public class EnemyData implements Serializable {
     public boolean ignoreBiomeEffect = false;
     public boolean ignoreDungeonEffect = false;
     public boolean ignoreExcludedSets = false;
+    /** Custom: fought only in town arenas, never spawned in the world, picked as a quest target or an event opponent. */
+    public boolean arenaOnly = false;
 
     public EnemyData() {
     }
@@ -87,6 +89,7 @@ public class EnemyData implements Serializable {
         ignoreBiomeEffect   = enemyData.ignoreBiomeEffect;
         ignoreDungeonEffect = enemyData.ignoreDungeonEffect;
         ignoreExcludedSets = enemyData.ignoreExcludedSets;
+        arenaOnly       = enemyData.arenaOnly;
         if (enemyData.scale == 0.0f) {
             scale = 1.0f;
         }

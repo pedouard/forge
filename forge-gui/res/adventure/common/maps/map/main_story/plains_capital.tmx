@@ -128,36 +128,25 @@
     <property name="arena">{
 
     &quot;enemyPool&quot;:[
-	&quot;Adept White Wizard&quot;,
-	&quot;Adventurer&quot;,
-	&quot;Apprentice White Wizard&quot;,
-	&quot;Archer&quot;,
-	&quot;Archer Elite&quot;,
-	&quot;Archaeologist&quot;,
-	&quot;Armored Knight&quot;,
-	&quot;Cathar&quot;,
-	&quot;Challenger 20&quot;,
-	&quot;Challenger 21&quot;,
-	&quot;Challenger 22&quot;,
-	&quot;Cleric&quot;,
-	&quot;Dawnhart Witch&quot;,
-	&quot;Disciple of Teferi&quot;,
-	&quot;Dwarf Pilot&quot;,
-	&quot;Eldraine Knight&quot;,
-	&quot;Horseman&quot;,
-	&quot;Human&quot;,
-	&quot;Human elite&quot;,
-	&quot;Human guard&quot;,
-	&quot;Human Mercenary&quot;,
-	&quot;Knight&quot;,
-	&quot;Knight Mercenary&quot;,
-	&quot;Kor Warrior&quot;,
-	&quot;Master White Wizard&quot;,
-	&quot;Monk&quot;,
-	&quot;Runelord&quot;,
-	&quot;Orthodoxy Duelist&quot;,
-	&quot;Orzhov Cleric&quot;,
-	&quot;White Dwarf&quot;
+	&quot;Arena Human Captain Champion&quot;,
+	&quot;Arena Royal King Champion&quot;,
+	&quot;Arena Mono-White Angels Champion&quot;,
+	&quot;Arena Selesnya Company Champion&quot;,
+	&quot;Arena Adept White Wizard Champion&quot;,
+	&quot;Arena Boros Dwarves Champion&quot;,
+	&quot;Arena Lifegain Champion&quot;,
+	&quot;Arena Fallen Angel Champion&quot;,
+	&quot;Arena Boros Dragons Champion&quot;,
+	&quot;Arena Boros Prowess Champion&quot;,
+	&quot;Arena Boros Energy Champion&quot;,
+	&quot;Arena Leonin Warrior Champion&quot;,
+	&quot;Arena White Aggro Champion&quot;,
+	&quot;Arena Master White Wizard Champion&quot;,
+	&quot;Arena Challenger Champion 2&quot;,
+	&quot;Arena Hammer Time Champion&quot;,
+	&quot;Arena Selesnya Ouroboroid Champion&quot;,
+	&quot;Arena Azorius Flash Champion&quot;,
+	&quot;Arena Esper Affinity Champion&quot;
 	],
     &quot;rounds&quot;:3,
     &quot;entryFee&quot;:100,
@@ -165,18 +154,12 @@
         {
             &quot;type&quot;: &quot;gold&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 100
-        }
-    ],[
-        {
-            &quot;type&quot;: &quot;gold&quot;,
-            &quot;probability&quot;: 1,
-            &quot;count&quot;: 200
+            &quot;count&quot;: 300
         },
         {
             &quot;type&quot;: &quot;card&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 1,
+            &quot;count&quot;: 2,
             &quot;rarity&quot;: [
                 &quot;Rare&quot;
             ],
@@ -186,22 +169,37 @@
         {
             &quot;type&quot;: &quot;gold&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 200
-        },
-        {
-            &quot;type&quot;: &quot;item&quot;,
-            &quot;probability&quot;: 1,
-            &quot;count&quot;: 1,
-            &quot;itemNames&quot;: [&quot;Gold Armor&quot;,&quot;Gold Shield&quot;,&quot;Gold Boots&quot;,&quot;Bronze Sword&quot;]
+            &quot;count&quot;: 500
         },
         {
             &quot;type&quot;: &quot;card&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 2,
+            &quot;count&quot;: 3,
+            &quot;rarity&quot;: [
+                &quot;Rare&quot;,
+                &quot;Mythic Rare&quot;
+            ],
+            &quot;colors&quot;: [&quot;white&quot;]
+        }
+    ],[
+        {
+            &quot;type&quot;: &quot;gold&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 1000
+        },
+        {
+            &quot;type&quot;: &quot;card&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 3,
             &quot;rarity&quot;: [
                 &quot;Mythic Rare&quot;
             ],
             &quot;colors&quot;: [&quot;white&quot;]
+        },
+        {
+            &quot;type&quot;: &quot;deckCard&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 2
         }
     ]
     ]

@@ -3959,7 +3959,13 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
         final GameView gameView = getGui().getGameView();
         if (gameView == null) return false;
         final StackItemView top = gameView.peekStack();
-        if (top != null) return !isMacroActive() && top.isAbility() && shouldAutoYield(top.getKey());
+        if (top != null) {
+            if (isMacroActive()) return false;
+            //custom: like MTG Arena, your own spell or ability resolves unless someone responds (their item lands on top)
+            if (yieldController.getBoolPref(FPref.YIELD_AUTO_RESOLVE_OWN) && getLocalPlayerView() != null
+                    && getLocalPlayerView().equals(top.getActivatingPlayer())) return true;
+            return top.isAbility() && shouldAutoYield(top.getKey());
+        }
         final PlayerView turnPlayer = gameView.getPlayerTurn();
         final PhaseType phase = gameView.getPhase();
         return turnPlayer != null && phase != null && isUiSetToSkipPhase(turnPlayer, phase);

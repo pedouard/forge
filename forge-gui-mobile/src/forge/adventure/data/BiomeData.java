@@ -54,6 +54,7 @@ public class BiomeData implements Serializable {
             if (enemies == null)
                 return enemyList;
             for (EnemyData data : new Array.ArrayIterator<>(WorldData.getAllEnemies())) {
+                if (data.arenaOnly) continue; //custom: arena champions never spawn in the world
                 for (String enemyName : enemies) {
                     if (data.getName().equals(enemyName)) {
                         enemyList.add(data);

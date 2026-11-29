@@ -77,6 +77,11 @@ public class VGameMenu extends FDropDownMenu {
         addItem(new FMenuItem(autoPassLabel, Forge.hdbuttons ? FSkinImage.HDYIELD : FSkinImage.WARNING, e -> {
             YieldController.toggleAutoPassNoActions(MatchController.instance.getGameController());
         }));
+        final boolean autoResolve = FModel.getPreferences().getPrefBoolean(FPref.YIELD_AUTO_RESOLVE_OWN);
+        addItem(new FMenuItem(Forge.getLocalizer().getMessageorUseDefault(autoResolve ? "lblAutoResolveOwnOn" : "lblAutoResolveOwn",
+                autoResolve ? "My spells resolve at once: On" : "My spells resolve at once: Off"),
+                Forge.hdbuttons ? FSkinImage.HDYIELD : FSkinImage.WARNING, e ->
+                YieldController.toggleAutoResolveOwn(MatchController.instance.getGameController())));
         addItem(new FMenuItem(Forge.getLocalizer().getMessage("lblResetSavedAbilityOrders"), FSkinImage.WARNING, e ->
                 MatchController.instance.getGameController().sendYieldUpdate(new YieldUpdate.ClearAbilityOrders())
         ));

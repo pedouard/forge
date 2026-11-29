@@ -119,38 +119,22 @@
     <property name="arena">{
 
     &quot;enemyPool&quot;:[
-	&quot;Adept Red Wizard&quot;,
-	&quot;Apprentice Red Wizard&quot;,
-	&quot;Ashmouth Devil&quot;,
-	&quot;Axgard Dwarf&quot;,
-	&quot;Barbarian&quot;,
-	&quot;Berserker&quot;,
-	&quot;Boggart&quot;,
-	&quot;Challenger 1&quot;,
-	&quot;Challenger 2&quot;,
-	&quot;Challenger 3&quot;,
-	&quot;Challenger 4&quot;,
-	&quot;Dwarf&quot;,
-	&quot;Dwarf Demolisher&quot;,
-	&quot;Dwarf Mercenary&quot;,
-	&quot;Dwarf Pilot&quot;,
-	&quot;Efreet&quot;,
-	&quot;Furnace Goblin&quot;,
-	&quot;Gladiator&quot;,
-	&quot;Goblin Chief&quot;,
-	&quot;Goblin Warrior&quot;,
-	&quot;Khan&quot;,
-	&quot;Kobold Dragoncaller&quot;,
-	&quot;Kobold Shaman&quot;,
-	&quot;Master Red Wizard&quot;,
-	&quot;Minotaur Flayer&quot;,
-	&quot;Pyromancer&quot;,
-	&quot;Shaman&quot;,
-	&quot;Shaman of Zedruu&quot;,
-	&quot;Troll&quot;,
-	&quot;Vampire Lord&quot;,
-	&quot;Viashino&quot;,
-	&quot;Yeti&quot;
+	&quot;Arena Living End Champion&quot;,
+	&quot;Arena Jund Delirium Champion&quot;,
+	&quot;Arena Boros Dwarves Champion&quot;,
+	&quot;Arena Red Sliver Champion&quot;,
+	&quot;Arena Mono-Red Aggro Champion&quot;,
+	&quot;Arena Izzet Aggro Champion&quot;,
+	&quot;Arena Boros Dragons Champion&quot;,
+	&quot;Arena Boros Prowess Champion&quot;,
+	&quot;Arena Goblin Stalker Champion&quot;,
+	&quot;Arena Boros Energy Champion&quot;,
+	&quot;Arena Boros Burn Champion&quot;,
+	&quot;Arena Red Dragon Champion&quot;,
+	&quot;Arena Rakdos Midrange Champion&quot;,
+	&quot;Arena Rakdos Lizards Champion&quot;,
+	&quot;Arena Goblin Chief Champion&quot;,
+	&quot;Arena Mono-Red Burn Champion&quot;
 	],
     &quot;rounds&quot;:3,
     &quot;entryFee&quot;:100,
@@ -158,18 +142,12 @@
         {
             &quot;type&quot;: &quot;gold&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 100
-        }
-    ],[
-        {
-            &quot;type&quot;: &quot;gold&quot;,
-            &quot;probability&quot;: 1,
-            &quot;count&quot;: 200
+            &quot;count&quot;: 300
         },
         {
             &quot;type&quot;: &quot;card&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 1,
+            &quot;count&quot;: 2,
             &quot;rarity&quot;: [
                 &quot;Rare&quot;
             ],
@@ -179,22 +157,37 @@
         {
             &quot;type&quot;: &quot;gold&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 200
-        },
-        {
-            &quot;type&quot;: &quot;item&quot;,
-            &quot;probability&quot;: 1,
-            &quot;count&quot;: 1,
-            &quot;itemNames&quot;: [&quot;Aladdin's Ring&quot;,&quot;Axt&quot;,&quot;Ring of Immortals&quot;,&quot;Jandor's Ring&quot;]
+            &quot;count&quot;: 500
         },
         {
             &quot;type&quot;: &quot;card&quot;,
             &quot;probability&quot;: 1,
-            &quot;count&quot;: 2,
+            &quot;count&quot;: 3,
+            &quot;rarity&quot;: [
+                &quot;Rare&quot;,
+                &quot;Mythic Rare&quot;
+            ],
+            &quot;colors&quot;: [&quot;red&quot;]
+        }
+    ],[
+        {
+            &quot;type&quot;: &quot;gold&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 1000
+        },
+        {
+            &quot;type&quot;: &quot;card&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 3,
             &quot;rarity&quot;: [
                 &quot;Mythic Rare&quot;
             ],
             &quot;colors&quot;: [&quot;red&quot;]
+        },
+        {
+            &quot;type&quot;: &quot;deckCard&quot;,
+            &quot;probability&quot;: 1,
+            &quot;count&quot;: 2
         }
     ]
     ]

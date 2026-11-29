@@ -13,16 +13,22 @@ import forge.Forge;
 import forge.adventure.character.EnemySprite;
 import forge.adventure.data.ArenaData;
 import forge.adventure.data.EnemyData;
+import forge.adventure.data.RewardData;
 import forge.adventure.data.WorldData;
 import forge.adventure.stage.GameHUD;
 import forge.adventure.stage.IAfterMatch;
 import forge.adventure.stage.MapStage;
 import forge.adventure.stage.WorldStage;
 import forge.adventure.util.*;
+import forge.card.CardRulesPredicates;
+import forge.deck.Deck;
 import forge.gui.FThreads;
+import forge.item.PaperCard;
+import forge.item.PaperCardPredicates;
 import forge.screens.TransitionScreen;
 import forge.util.ScreenUtil;
 
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -178,6 +184,10 @@ public class ArenaScene extends UIScene implements IAfterMatch {
             }
         }
         if (winner) {
+            // the duel just won was against the last enemy; DuelScene stores the deck it actually used
+            Deck beaten = Current.latestDeck();
+            if (beaten != null && !enemies.get(enemies.size - 1).getData().copyPlayerDeck)
+                beatenDecks.add(beaten);
             markLostFighter(fighters.get(fighters.size - 2).actor);
             moveFighter(fighters.get(fighters.size - 1).actor, false);
             winners.add(fighters.get(fighters.size - 1));
@@ -268,13 +278,26 @@ public class ArenaScene extends UIScene implements IAfterMatch {
             Array<Reward> data = new Array<>();
             for (int i = 0; i < roundsWon; i++) {
                 for (int j = 0; j < arenaData.rewards[i].length; j++) {
-                    data.addAll(arenaData.rewards[i][j].generate(false, null, true));
+                    RewardData reward = arenaData.rewards[i][j];
+                    List<PaperCard> deckCards = "deckCard".equals(reward.type) ? randomBeatenDeckCards() : null;
+                    data.addAll(reward.generate(false, deckCards, true));
                 }
             }
             RewardScene.instance().loadRewards(data, RewardScene.Type.EventReward, null);
             Forge.switchScene(RewardScene.instance());
         }
         return true;
+    }
+
+    /** Cards of a random deck beaten in this arena, without basic lands or restricted editions, like enemy deckCard loot. */
+    private List<PaperCard> randomBeatenDeckCards() {
+        if (beatenDecks.isEmpty())
+            return null;
+        Deck deck = beatenDecks.random();
+        return deck.getMain()
+                .getFilteredPool(PaperCardPredicates.onlyPrintedInEditions(Config.instance().getConfigData().restrictedEditions).negate())
+                .getFilteredPool(PaperCardPredicates.fromRules(CardRulesPredicates.NOT_BASIC_LAND))
+                .toFlatList();
     }
 
     @Override
@@ -285,6 +308,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
 
     Array<EnemySprite> enemies = new Array<>();
     Array<ArenaRecord> fighters = new Array<>();
+    private final Array<Deck> beatenDecks = new Array<>();
     Actor player;
 
     public void loadArenaData(ArenaData data, long seed) {
@@ -297,6 +321,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
 
         enemies.clear();
         fighters.clear();
+        beatenDecks.clear();
         arenaPlane.clear();
         roundsWon = 0;
         int numberOfEnemies = (int) (Math.pow(2f, data.rounds) - 1);

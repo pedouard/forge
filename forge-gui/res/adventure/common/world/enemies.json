@@ -334,7 +334,6 @@
     "name": "Adept White Wizard",
     "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz2.atlas",
     "deck": [
-      "decks/standard/whitewizard_medium_aggro.dck",
       "decks/standard/whitewizard_medium_basri.dck",
       "decks/standard/whitewizard_medium_control.dck",
       "decks/standard/whitewizard_medium_knight.dck"
@@ -1052,7 +1051,7 @@
     "name": "Ancient Vampire",
     "sprite": "sprites/enemy/undead/vampire_4.atlas",
     "deck": [
-      "decks/standard/ancientvampire.dck"
+      "decks/standard/challenger_22_rakdos_vampires.dck"
     ],
     "ai": "",
     "flying": true,
@@ -5007,8 +5006,6 @@
     "nameOverride": "Challenger",
     "sprite": "sprites/enemy/aberration/challenger.atlas",
     "deck": [
-      "decks/standard/challenger_21_azorius_control.dck",
-      "decks/standard/challenger_21_dimir_rogue.dck",
       "decks/standard/challenger_21_mono-green_stompy.dck",
       "decks/standard/challenger_21_mono-red_aggro.dck"
     ],
@@ -8574,7 +8571,7 @@
     "nameOverride": "Red Dragon",
     "sprite": "sprites/enemy/dragon/dragon.atlas",
     "deck": [
-      "decks/standard/dragon.dck"
+      "decks/standard/redwizard_hard_dragons.dck"
     ],
     "ai": "",
     "flying": true,
@@ -10873,7 +10870,7 @@
     "name": "Fallen Angel",
     "sprite": "sprites/enemy/celestial/fallen_angel.atlas",
     "deck": [
-      "decks/standard/fallen_angel.dck"
+      "decks/standard/angelwarrior.dck"
     ],
     "ai": "",
     "flying": true,
@@ -13678,7 +13675,7 @@
     "name": "Goblin Chief",
     "sprite": "sprites/enemy/humanoid/goblin/wolf_rider_2.atlas",
     "deck": [
-      "decks/standard/goblin_chief_medium.dck"
+      "decks/standard/goblinking.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -13937,7 +13934,7 @@
     "name": "Goblin Stalker",
     "sprite": "sprites/enemy/humanoid/goblin/goblin_4.atlas",
     "deck": [
-      "decks/standard/evilgoblin.dck"
+      "decks/standard/blackwizard_medium_goblins.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -16847,7 +16844,7 @@
     "nameOverride": "",
     "sprite": "sprites/enemy/humanoid/human/knight/braveknight.atlas",
     "deck": [
-      "decks/standard/humanelite.dck"
+      "decks/standard/whitewizard_hard_humansoldier.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -19008,7 +19005,7 @@
     "name": "Leonin Warrior",
     "sprite": "sprites/enemy/humanoid/leonin/lion.atlas",
     "deck": [
-      "decks/standard/leoninwarrior.dck"
+      "decks/standard/leoninswordsmith.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -20353,7 +20350,6 @@
     "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas",
     "deck": [
       "decks/standard/whitewizard_hard_humility.dck",
-      "decks/standard/whitewizard_hard_hatebears.dck",
       "decks/standard/whitewizard_hard_humansoldier.dck",
       "decks/standard/whitewizard_hard_armaggedon.dck",
       "decks/standard/whitewizard_hard_enchantments.dck"
@@ -20659,7 +20655,7 @@
     "name": "Merfolk Lord",
     "sprite": "sprites/enemy/humanoid/merfolk/merfolk_lord.atlas",
     "deck": [
-      "decks/standard/merfolk_lord2.dck"
+      "decks/standard/merfolk_elite.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -24986,7 +24982,7 @@
     "name": "Royal King",
     "sprite": "sprites/enemy/humanoid/human/knight/king_large.atlas",
     "deck": [
-      "decks/standard/whiteking.dck"
+      "decks/standard/whitewizard_medium_knight.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -26722,7 +26718,7 @@
     "nameOverride": "Red Sliver",
     "sprite": "sprites/enemy/aberration/sliver_red.atlas",
     "deck": [
-      "decks/standard/sliver_red.dck"
+      "decks/standard/sliver_recruitersliver.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -27457,7 +27453,7 @@
     "name": "Squirrel",
     "sprite": "sprites/enemy/beast/smallmammals/squirrel.atlas",
     "deck": [
-      "decks/standard/squirrel.dck"
+      "decks/standard/greensquirrel.dck"
     ],
     "ai": "",
     "spawnRate": 0.5,
@@ -29234,7 +29230,7 @@
     "name": "Undead Shuffler",
     "sprite": "sprites/enemy/undead/undeadshuffler.atlas",
     "deck": [
-      "decks/standard/undeadshuffler.dck"
+      "decks/standard/skeleton_champion.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -31687,7 +31683,7 @@
     "name": "Zombie Master",
     "sprite": "sprites/enemy/undead/lich_3.atlas",
     "deck": [
-      "decks/standard/zombie_black_hard.dck"
+      "decks/standard/zombie_black_medium.dck"
     ],
     "ai": "",
     "spawnRate": 0.4,
@@ -31728,5 +31724,719 @@
       "IdentityBlack",
       "BiomeBlack"
     ]
+  },
+  {
+    "name": "Arena Living End Champion",
+    "nameOverride": "Living End Champion",
+    "sprite": "s",
+    "deck": [
+      "decks/arena/net_modern_18_living_end.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "URG",
+    "questTags": []
+  },
+  {
+    "name": "Arena Human Captain Champion",
+    "nameOverride": "Human Captain Champion",
+    "sprite": "sprites/enemy/humanoid/human/knight/braveknight.atlas",
+    "deck": [
+      "decks/arena/standard_humanelite.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "W",
+    "questTags": []
+  },
+  {
+    "name": "Arena Mono-Black Midrange Champion",
+    "nameOverride": "Mono-Black Midrange Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/black_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_pioneer_27_mono_black_midrange.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "B",
+    "questTags": []
+  },
+  {
+    "name": "Arena Royal King Champion",
+    "nameOverride": "Royal King Champion",
+    "sprite": "sprites/enemy/humanoid/human/knight/king_large.atlas",
+    "deck": [
+      "decks/arena/standard_whiteking.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "W",
+    "questTags": []
+  },
+  {
+    "name": "Arena Mono-White Angels Champion",
+    "nameOverride": "Mono-White Angels Champion",
+    "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas",
+    "deck": [
+      "decks/arena/net_standard_38_mono_white_angels.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "W",
+    "questTags": []
+  },
+  {
+    "name": "Arena Selesnya Company Champion",
+    "nameOverride": "Selesnya Company Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_pioneer_12_selesnya_company.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WG",
+    "questTags": []
+  },
+  {
+    "name": "Arena Adept White Wizard Champion",
+    "nameOverride": "Adept White Wizard Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz2.atlas",
+    "deck": [
+      "decks/arena/standard_whitewizard_medium_aggro.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "W",
+    "questTags": []
+  },
+  {
+    "name": "Arena Jund Delirium Champion",
+    "nameOverride": "Jund Delirium Champion",
+    "sprite": "s",
+    "deck": [
+      "decks/arena/net_standard_48_jund_delirium.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "BRG",
+    "questTags": []
+  },
+  {
+    "name": "Arena Boros Dwarves Champion",
+    "nameOverride": "Boros Dwarves Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_standard_15_boros_dwarves.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WR",
+    "questTags": []
+  },
+  {
+    "name": "Arena Zombie Master Champion",
+    "nameOverride": "Zombie Master Champion",
+    "sprite": "sprites/enemy/undead/lich_3.atlas",
+    "deck": [
+      "decks/arena/standard_zombie_black_hard.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "B",
+    "questTags": []
+  },
+  {
+    "name": "Arena Red Sliver Champion",
+    "nameOverride": "Red Sliver Champion",
+    "sprite": "sprites/enemy/aberration/sliver_red.atlas",
+    "deck": [
+      "decks/arena/standard_sliver_red.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "BRG",
+    "questTags": []
+  },
+  {
+    "name": "Arena Mono-Red Aggro Champion",
+    "nameOverride": "Mono-Red Aggro Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/red_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_standard_23_mono_red_aggro.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "R",
+    "questTags": []
+  },
+  {
+    "name": "Arena Ancient Vampire Champion",
+    "nameOverride": "Ancient Vampire Champion",
+    "sprite": "sprites/enemy/undead/vampire_4.atlas",
+    "deck": [
+      "decks/arena/standard_ancientvampire.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "B",
+    "questTags": []
+  },
+  {
+    "name": "Arena Izzet Aggro Champion",
+    "nameOverride": "Izzet Aggro Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/mage_2.atlas",
+    "deck": [
+      "decks/arena/net_standard_25_izzet_aggro.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "UR",
+    "questTags": []
+  },
+  {
+    "name": "Arena Lifegain Champion",
+    "nameOverride": "Lifegain Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_standard_07_lifegain.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WB",
+    "questTags": []
+  },
+  {
+    "name": "Arena Fallen Angel Champion",
+    "nameOverride": "Fallen Angel Champion",
+    "sprite": "sprites/enemy/celestial/fallen_angel.atlas",
+    "deck": [
+      "decks/arena/standard_fallen_angel.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WB",
+    "questTags": []
+  },
+  {
+    "name": "Arena Boros Dragons Champion",
+    "nameOverride": "Boros Dragons Champion",
+    "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas",
+    "deck": [
+      "decks/arena/net_standard_04_boros_dragons.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WR",
+    "questTags": []
+  },
+  {
+    "name": "Arena Boros Prowess Champion",
+    "nameOverride": "Boros Prowess Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_pioneer_38_boros_prowess.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WR",
+    "questTags": []
+  },
+  {
+    "name": "Arena Challenger Champion",
+    "nameOverride": "Challenger Champion",
+    "sprite": "sprites/enemy/aberration/challenger.atlas",
+    "deck": [
+      "decks/arena/standard_challenger_21_dimir_rogue.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "UB",
+    "questTags": []
+  },
+  {
+    "name": "Arena Golgari Midrange Champion",
+    "nameOverride": "Golgari Midrange Champion",
+    "sprite": "sprites/enemy/fiend/scourgemaster.atlas",
+    "deck": [
+      "decks/arena/net_pioneer_01_golgari_midrange.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "BG",
+    "questTags": []
+  },
+  {
+    "name": "Arena Goblin Stalker Champion",
+    "nameOverride": "Goblin Stalker Champion",
+    "sprite": "sprites/enemy/humanoid/goblin/goblin_4.atlas",
+    "deck": [
+      "decks/arena/standard_evilgoblin.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "BR",
+    "questTags": []
+  },
+  {
+    "name": "Arena Boros Energy Champion",
+    "nameOverride": "Boros Energy Champion",
+    "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas",
+    "deck": [
+      "decks/arena/net_modern_07_boros_energy.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WR",
+    "questTags": []
+  },
+  {
+    "name": "Arena Merfolk Lord Champion",
+    "nameOverride": "Merfolk Lord Champion",
+    "sprite": "sprites/enemy/humanoid/merfolk/merfolk_lord.atlas",
+    "deck": [
+      "decks/arena/standard_merfolk_lord2.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "UG",
+    "questTags": []
+  },
+  {
+    "name": "Arena Boros Burn Champion",
+    "nameOverride": "Boros Burn Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/red_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_modern_32_boros_burn.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "R",
+    "questTags": []
+  },
+  {
+    "name": "Arena Leonin Warrior Champion",
+    "nameOverride": "Leonin Warrior Champion",
+    "sprite": "sprites/enemy/humanoid/leonin/lion.atlas",
+    "deck": [
+      "decks/arena/standard_leoninwarrior.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "W",
+    "questTags": []
+  },
+  {
+    "name": "Arena Red Dragon Champion",
+    "nameOverride": "Red Dragon Champion",
+    "sprite": "sprites/enemy/dragon/dragon.atlas",
+    "deck": [
+      "decks/arena/standard_dragon.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "R",
+    "questTags": []
+  },
+  {
+    "name": "Arena Rakdos Midrange Champion",
+    "nameOverride": "Rakdos Midrange Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/black_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_modern_15_rakdos_midrange.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "BR",
+    "questTags": []
+  },
+  {
+    "name": "Arena Living End Champion 2",
+    "nameOverride": "Living End Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/mage_2.atlas",
+    "deck": [
+      "decks/arena/net_modern_33_living_end.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "UG",
+    "questTags": []
+  },
+  {
+    "name": "Arena White Aggro Champion",
+    "nameOverride": "White Aggro Champion",
+    "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas",
+    "deck": [
+      "decks/arena/net_pauper_12_white_aggro.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "W",
+    "questTags": []
+  },
+  {
+    "name": "Arena Rakdos Lizards Champion",
+    "nameOverride": "Rakdos Lizards Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/black_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_standard_13_rakdos_lizards.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "BR",
+    "questTags": []
+  },
+  {
+    "name": "Arena Master White Wizard Champion",
+    "nameOverride": "Master White Wizard Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas",
+    "deck": [
+      "decks/arena/standard_whitewizard_hard_hatebears.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "W",
+    "questTags": []
+  },
+  {
+    "name": "Arena Eldrazi Tron Champion",
+    "nameOverride": "Eldrazi Tron Champion",
+    "sprite": "sprites/enemy/fiend/scourgemaster.atlas",
+    "deck": [
+      "decks/arena/net_modern_20_eldrazi_tron.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "B",
+    "questTags": []
+  },
+  {
+    "name": "Arena Challenger Champion 2",
+    "nameOverride": "Challenger Champion",
+    "sprite": "sprites/enemy/aberration/challenger.atlas",
+    "deck": [
+      "decks/arena/standard_challenger_21_azorius_control.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WU",
+    "questTags": []
+  },
+  {
+    "name": "Arena Hammer Time Champion",
+    "nameOverride": "Hammer Time Champion",
+    "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas",
+    "deck": [
+      "decks/arena/net_modern_34_hammer_time.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WU",
+    "questTags": []
+  },
+  {
+    "name": "Arena Golgari Midrange Champion 2",
+    "nameOverride": "Golgari Midrange Champion",
+    "sprite": "sprites/enemy/fiend/scourgemaster.atlas",
+    "deck": [
+      "decks/arena/net_standard_29_golgari_midrange.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "BG",
+    "questTags": []
+  },
+  {
+    "name": "Arena Squirrel Champion",
+    "nameOverride": "Squirrel Champion",
+    "sprite": "sprites/enemy/beast/smallmammals/squirrel.atlas",
+    "deck": [
+      "decks/arena/standard_squirrel.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "G",
+    "questTags": []
+  },
+  {
+    "name": "Arena Goblin Chief Champion",
+    "nameOverride": "Goblin Chief Champion",
+    "sprite": "sprites/enemy/humanoid/goblin/wolf_rider_2.atlas",
+    "deck": [
+      "decks/arena/standard_goblin_chief_medium.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "R",
+    "questTags": []
+  },
+  {
+    "name": "Arena Mono-Red Burn Champion",
+    "nameOverride": "Mono-Red Burn Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/red_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_modern_50_mono_red_burn.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "R",
+    "questTags": []
+  },
+  {
+    "name": "Arena Selesnya Ouroboroid Champion",
+    "nameOverride": "Selesnya Ouroboroid Champion",
+    "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas",
+    "deck": [
+      "decks/arena/net_standard_26_selesnya_ouroboroid.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WG",
+    "questTags": []
+  },
+  {
+    "name": "Arena Azorius Flash Champion",
+    "nameOverride": "Azorius Flash Champion",
+    "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas",
+    "deck": [
+      "decks/arena/net_pioneer_25_azorius_flash.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WU",
+    "questTags": []
+  },
+  {
+    "name": "Arena Undead Shuffler Champion",
+    "nameOverride": "Undead Shuffler Champion",
+    "sprite": "sprites/enemy/undead/undeadshuffler.atlas",
+    "deck": [
+      "decks/arena/standard_undeadshuffler.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "UB",
+    "questTags": []
+  },
+  {
+    "name": "Arena Esper Affinity Champion",
+    "nameOverride": "Esper Affinity Champion",
+    "sprite": "s",
+    "deck": [
+      "decks/arena/net_pauper_11_esper_affinity.dck"
+    ],
+    "ai": "",
+    "arenaOnly": true,
+    "spawnRate": 0,
+    "difficulty": 4,
+    "speed": 28,
+    "life": 20,
+    "rewards": [],
+    "colors": "WUB",
+    "questTags": []
   }
 ]

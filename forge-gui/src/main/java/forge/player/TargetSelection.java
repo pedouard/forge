@@ -19,10 +19,12 @@ package forge.player;
 
 import com.google.common.collect.Lists;
 import forge.game.*;
+import forge.game.ability.ApiType;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardUtil;
 import forge.game.card.CardView;
+import forge.game.player.Player;
 import forge.game.player.PlayerCollection;
 import forge.game.spellability.SpellAbility;
 import forge.game.spellability.SpellAbilityStackInstance;
@@ -33,6 +35,8 @@ import forge.game.zone.Zone;
 import forge.game.zone.ZoneType;
 import forge.gamemodes.match.input.InputSelectStackItems;
 import forge.gamemodes.match.input.InputSelectTargets;
+import forge.localinstance.properties.ForgePreferences.FPref;
+import forge.model.FModel;
 import forge.util.Aggregates;
 import forge.util.IterableUtil;
 import forge.util.TextUtil;
@@ -177,6 +181,15 @@ public class TargetSelection {
             }
             return ability.getTargets().add(validTargets.get(0));
         }
+        else if (validTargets.size() == 1 && candidates.size() == 1 && candidates.contains(validTargets.get(0))
+                && minTargets == 1 && maxTargets == 1 && numTargets == null && filter == null && !optional
+                && !ability.isDividedAsYouChoose() && !zones.contains(ZoneType.Stack)
+                && FModel.getPreferences().getPrefBoolean(FPref.UI_AUTO_TARGET_SINGLE)
+                && canAutoPickSingleTarget(validTargets.get(0))) {
+            //custom: Arena-style, the only legal target of a spell or ability is chosen without prompting;
+            //the cast can still be cancelled during cost payment as usual
+            return ability.getTargets().add(validTargets.get(0));
+        }
         if (!zones.contains(ZoneType.Stack) || controller.getGui().canPickStackTargets()) {
             InputSelectTargets inp = new InputSelectTargets(controller, validTargets, ability, mandatory, numTargets, divisionValues, filter, mustTargetFiltered);
             inp.showAndWait();
@@ -188,6 +201,38 @@ public class TargetSelection {
         }
         // some inputs choose cards one-by-one and need to be called again
         return choiceResult && chooseTargets(numTargets, divisionValues, filter, optional, canFilterMustTarget);
+    }
+
+    //custom: auto-pick only when it can't be a mistake - an opponent's card for a non-beneficial effect,
+    //or your own card for a clearly beneficial one. Anything else still prompts.
+    private boolean canAutoPickSingleTarget(final Card only) {
+        final Player controllerOfTarget = only.getController();
+        final boolean opponentSide = controllerOfTarget != null && controllerOfTarget.isOpponentOf(ability.getActivatingPlayer());
+        return opponentSide != isClearlyBeneficial();
+    }
+
+    private boolean isClearlyBeneficial() {
+        final ApiType api = ability.getApi();
+        if (api == null || ability.isCurse()) {
+            return false;
+        }
+        switch (api) {
+            case Pump:
+                return !isNegativeParam("NumAtt") && !isNegativeParam("NumDef");
+            case PutCounter:
+                return "P1P1".equals(ability.getParam("CounterType"));
+            case Regenerate:
+            case Protection:
+            case Untap:
+            case GainLife:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private boolean isNegativeParam(final String param) {
+        return ability.hasParam(param) && ability.getParam(param).trim().startsWith("-");
     }
 
     private boolean chooseCardFromList(final List<Card> choices, final boolean targeted, final boolean mandatory) {

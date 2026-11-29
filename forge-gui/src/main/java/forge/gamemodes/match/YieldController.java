@@ -60,6 +60,7 @@ public class YieldController {
             FPref.YIELD_AUTO_PASS_RESPECTS_INTERRUPTS,
             FPref.YIELD_SKIP_PHASE_DELAY,
             FPref.YIELD_SKIP_RESOLVE_DELAY,
+            FPref.YIELD_AUTO_RESOLVE_OWN,
             FPref.YIELD_SUPPRESS_ON_OWN_TURN,
             FPref.YIELD_SUPPRESS_AFTER_END,
             FPref.YIELD_AVAILABLE_ACTIONS_BUDGET_MS,
@@ -464,6 +465,17 @@ public class YieldController {
         prefs.setPref(FPref.YIELD_AUTO_PASS_NO_ACTIONS, newVal);
         prefs.save();
         ctrl.setYieldPref(FPref.YIELD_AUTO_PASS_NO_ACTIONS, String.valueOf(newVal));
+        return newVal;
+    }
+
+    /** Custom: toggle auto-resolving your own spells and abilities, persist, push to controller. Returns new value. */
+    public static boolean toggleAutoResolveOwn(IGameController ctrl) {
+        if (ctrl == null) return false;
+        ForgePreferences prefs = FModel.getPreferences();
+        boolean newVal = !prefs.getPrefBoolean(FPref.YIELD_AUTO_RESOLVE_OWN);
+        prefs.setPref(FPref.YIELD_AUTO_RESOLVE_OWN, newVal);
+        prefs.save();
+        ctrl.setYieldPref(FPref.YIELD_AUTO_RESOLVE_OWN, String.valueOf(newVal));
         return newVal;
     }
 

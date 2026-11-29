@@ -267,7 +267,8 @@ public class DeckSelectScene extends UIScene {
         String colors = count == 0 ? "" : Controls.colorIdToTypingString(mainColors(deck));
         String ink = selected ? "[#E9A83C]" : count == 0 ? "[#7D6F5C]" : "[#F4E8CF]";
         //[] resets the colour before the mana symbols, so they keep their own colours
-        button.setText("[%90]" + ink + (selected ? "▸ " : "   ") + name + "[]  [%70]" + colors + "[%]  [%80][#BBA98A]" + count + " cards");
+        //the symbols stay at the name's size: inline images scaled below the surrounding text sink under its baseline
+        button.setText("[%90]" + ink + (selected ? "▸ " : "   ") + name + "[]  " + colors + "  [%80][#BBA98A]" + count + " cards");
         button.getTextraLabel().setAlignment(Align.left);
         button.getTextraLabel().layout();
     }
@@ -306,8 +307,9 @@ public class DeckSelectScene extends UIScene {
             }
         }
         StringBuilder sb = new StringBuilder();
-        sb.append("[%125][#E9A83C]").append(deck.getName()).append("[][%]  ");
-        if (total > 0) sb.append("[%90]").append(Controls.colorIdToTypingString(mainColors(deck))).append("[%]");
+        sb.append("[%125][#E9A83C]").append(deck.getName()).append("[]  ");
+        if (total > 0) sb.append(Controls.colorIdToTypingString(mainColors(deck)));
+        sb.append("[%]");
         sb.append("\n[%90][#BBA98A]").append(total).append(" cards · ").append(side).append(" in sideboard[]\n");
         sb.append("[%90][#F4E8CF]").append(creatures).append(" creatures · ").append(spells).append(" other spells · ").append(lands).append(" lands[]\n");
         if (nonLand > 0)

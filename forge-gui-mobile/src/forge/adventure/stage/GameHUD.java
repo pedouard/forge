@@ -105,6 +105,7 @@ public class GameHUD extends Stage {
     private final Group mapGroup = new Group();
     private final Group hudGroup = new Group();
     private final Group menuGroup = new Group();
+    private Actor actionBar; //Lamplight landscape layout: the panel behind the bottom buttons
     private final Group avatarGroup = new Group();
     private final Vector2 touchDownCoords = new Vector2();
     private final Vector2 touchDownDirection = new Vector2();
@@ -249,7 +250,10 @@ public class GameHUD extends Stage {
         hudGroup.addActor(money);
         hudGroup.addActor(blank);
         ui.addActor(hudGroup);
-        //MENU
+        //MENU (the action bar panel behind the buttons, if the layout has one, fades together with them)
+        actionBar = ui.findActor("actionbar");
+        if (actionBar != null)
+            menuGroup.addActor(actionBar);
         menuGroup.addActor(deckActor);
         menuGroup.addActor(menuActor);
         menuGroup.addActor(logbookActor);
@@ -374,6 +378,15 @@ public class GameHUD extends Stage {
 
     public void enter() {
         updateKeys();
+        //back on the world map the HUD is always fully opaque (unless hidden on purpose); an interrupted fade could leave the bar dimmed
+        if (!MapStage.getInstance().isInMap() && !hidden) {
+            transluscent = false;
+            opacity = 1f;
+            for (Group group : new Group[]{hudGroup, menuGroup, avatarGroup}) {
+                group.clearActions();
+                group.getColor().a = 1f;
+            }
+        }
         Pixmap biomeImage = WorldSave.getCurrentSave().getWorld().getBiomeImage();
         miniMapTexture = Forge.getAssets().getNewMiniMapTexture(biomeImage);
         miniMapRegion = new TextureRegion(miniMapTexture, 0, 0, viewWidth, viewHeight);
@@ -1166,8 +1179,10 @@ public class GameHUD extends Stage {
         Action newNotification;
 
         if (Forge.isLandscapeMode()) {
+            //rises to just above the bottom action bar, so the bar doesn't cut it off
+            float restY = actionBar != null ? actionBar.getY() + actionBar.getHeight() + 2 : 0;
             newNotification = Actions.after(Actions.sequence(preconfigureNotification,
-                    Actions.moveTo(5, 0, 2f),
+                    Actions.moveTo(5, restY, 2f),
                     Actions.delay(10f),
                     Actions.alpha(0f, 3f),
                     Actions.sizeTo(0, 0)));

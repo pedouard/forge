@@ -122,6 +122,30 @@ public class RewardScene extends UIScene {
         }
     }
 
+    private String doneLabel = "";
+
+    /** Loot: the main button says what it will do, "Reveal all" while cards are face down, then "Collect" (and how many cards it sells). */
+    private void updateDoneLabel() {
+        if (!(type == Type.Loot || type == Type.EventReward || type == Type.QuestReward) || !Forge.isLandscapeMode())
+            return;
+        boolean hidden = false;
+        int selling = 0;
+        for (Actor actor : new Array.ArrayIterator<>(generated)) {
+            if (actor instanceof RewardActor rewardActor) {
+                if (!rewardActor.isFlipped())
+                    hidden = true;
+                else if (rewardActor.getReward() != null && rewardActor.getReward().isAutoSell())
+                    selling++;
+            }
+        }
+        String label = hidden ? Forge.getLocalizer().getMessageorUseDefault("lblRevealAll", "Reveal all")
+                : Forge.getLocalizer().getMessageorUseDefault("lblCollect", "Collect") + (selling > 0 ? " [%80]· sell " + selling : "");
+        if (label.equals(doneLabel))
+            return;
+        doneLabel = label;
+        doneButton.setText("[#F0D39A]" + label);
+    }
+
     private void updateSellAllButton() {
         String label = Forge.getLocalizer().getMessageorUseDefault("lblSellAllNew", "Sell all");
         sellAllButton.setText(autoSell ? "[%85][#E9A83C]■ " + label : "[%85][#BBA98A]□ " + label);
@@ -394,6 +418,8 @@ public class RewardScene extends UIScene {
     public void act(float delta) {
         stage.act(delta);
         ImageCache.getInstance().allowSingleLoad();
+        if (!doneClicked)
+            updateDoneLabel();
         if (doneClicked) {
             if (type == Type.EventReward || type == Type.Loot || type == Type.QuestReward) {
                 flipCountDown -= delta;
@@ -619,9 +645,10 @@ public class RewardScene extends UIScene {
             doneButton.setStyle(Controls.getTextButtonStyle("default"));
             doneButton.setText("[+OK]");
         } else {
-            //Lamplight: collecting the spoils is the primary action, a gold-framed "Take all"
+            //Lamplight: collecting the spoils is the primary action, gold-framed; its label follows the cards (see updateDoneLabel)
             doneButton.setStyle(Controls.getTextButtonStyle("goldframe"));
             doneButton.setText("[#F0D39A]" + Forge.getLocalizer().getMessageorUseDefault("lblTakeAll", "Take all"));
+            doneLabel = "";
         }
         for (Actor actor : new Array.ArrayIterator<>(generated)) {
             actor.remove();

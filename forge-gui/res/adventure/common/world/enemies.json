@@ -31728,7 +31728,7 @@
   {
     "name": "Arena Living End Champion",
     "nameOverride": "Living End Champion",
-    "sprite": "s",
+    "sprite": "sprites/enemy/aberration/challenger.atlas",
     "deck": [
       "decks/arena/net_modern_18_living_end.dck"
     ],
@@ -31847,7 +31847,7 @@
   {
     "name": "Arena Jund Delirium Champion",
     "nameOverride": "Jund Delirium Champion",
-    "sprite": "s",
+    "sprite": "sprites/enemy/aberration/challenger.atlas",
     "deck": [
       "decks/arena/net_standard_48_jund_delirium.dck"
     ],
@@ -32425,7 +32425,7 @@
   {
     "name": "Arena Esper Affinity Champion",
     "nameOverride": "Esper Affinity Champion",
-    "sprite": "s",
+    "sprite": "sprites/enemy/aberration/challenger.atlas",
     "deck": [
       "decks/arena/net_pauper_11_esper_affinity.dck"
     ],

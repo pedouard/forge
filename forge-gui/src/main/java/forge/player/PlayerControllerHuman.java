@@ -3961,9 +3961,11 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
         final StackItemView top = gameView.peekStack();
         if (top != null) {
             if (isMacroActive()) return false;
-            //custom: like MTG Arena, your own spell or ability resolves unless someone responds (their item lands on top)
+            //custom: like MTG Arena, a spell or ability you chose to play resolves unless someone responds (their item
+            //lands on top). Not your triggers: responding to one of them is a real play (e.g. Urza's Saga's construct
+            //ability in response to chapter III), so they keep the normal prompt, auto-passed only with no actions
             if (yieldController.getBoolPref(FPref.YIELD_AUTO_RESOLVE_OWN) && getLocalPlayerView() != null
-                    && getLocalPlayerView().equals(top.getActivatingPlayer())) return true;
+                    && getLocalPlayerView().equals(top.getActivatingPlayer()) && !top.isTrigger()) return true;
             return top.isAbility() && shouldAutoYield(top.getKey());
         }
         final PlayerView turnPlayer = gameView.getPlayerTurn();

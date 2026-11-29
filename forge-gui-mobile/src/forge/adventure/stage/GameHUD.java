@@ -165,6 +165,15 @@ public class GameHUD extends Stage {
         ui.onButtonPress("deck", this::openDeck);
         ui.onButtonPress("exittoworldmap", this::exitToWorldMap);
         ui.onButtonPress("bookmark", this::bookmark);
+        if (labeledHud()) { //desktop action bar: an icon in front of each label
+            Controls.setButtonIcon(menuActor, "Menu", HUD_ICON_SIZE);
+            Controls.setButtonIcon(bookmarkActor, "Bookmark", HUD_ICON_SIZE);
+            Controls.setButtonIcon(deckActor, "Deck", HUD_ICON_SIZE);
+            Controls.setButtonIcon(inventoryActor, "Item", HUD_ICON_SIZE);
+            Controls.setButtonIcon(logbookActor, "LogBook", HUD_ICON_SIZE);
+            Controls.setButtonIcon(exitToWorldMapActor, "ExitToWorldMap", HUD_ICON_SIZE);
+            Controls.setButtonIcon(openMapActor, "Magnifier", HUD_ICON_SIZE);
+        }
         keyCollection = ui.findActor("keyCollection");
         keyCollection.skipToTheEnd();
         lifePoints = ui.findActor("lifePoints");
@@ -841,13 +850,17 @@ public class GameHUD extends Stage {
     private static String hudButton(String icon, String label, boolean disabled) {
         if (!labeledHud())
             return disabled ? "[%120][GRAY][+" + icon + "]" : "[%120][+" + icon + "]";
-        return disabled ? "[%85][#6C717A]" + label : "[%85]" + label;
+        return disabled ? "[%85][#6C717A]" + label : "[%85]" + label; //the icon is a separate image (setButtonIcon)
     }
+
+    private static final float HUD_ICON_SIZE = 13f;
 
     private void updateBookmarkActor(boolean value) {
         if (bookmarkActor == null)
             return;
-        bookmarkActor.setText(hudButton(value ? "Bookmark" : "Unmark", value ? "Bookmark" : "Unmark", false));
+        bookmarkActor.setText(hudButton(value ? "Bookmark" : "Unmark", value ? "Mark" : "Unmark", false));
+        if (labeledHud())
+            Controls.setButtonIcon(bookmarkActor, value ? "Bookmark" : "Unmark", HUD_ICON_SIZE);
     }
 
     private void exitDungeonCallback() {
@@ -871,6 +884,7 @@ public class GameHUD extends Stage {
         if (actor instanceof TextraButton) {
             ((TextraButton) actor).setDisabled(value);
             ((TextraButton) actor).setText(((TextraButton) actor).isDisabled() ? disabled : enabled);
+            Controls.dimButtonIcon(actor, value);
         }
     }
 
@@ -892,7 +906,7 @@ public class GameHUD extends Stage {
         setAlpha(avatarGroup, visible);
 
         setDisabled(exitToWorldMapActor, !MapStage.getInstance().isInMap(), hudButton("ExitToWorldMap", "Leave", false), hudButton("ExitToWorldMap", "Leave", true));
-        setDisabled(bookmarkActor, !MapStage.getInstance().isInMap(), hudButton("Bookmark", "Bookmark", false), hudButton("Bookmark", "Bookmark", true));
+        setDisabled(bookmarkActor, !MapStage.getInstance().isInMap(), hudButton("Bookmark", "Mark", false), hudButton("Bookmark", "Mark", true));
 
         for (TextraButton button : abilityButtonMap) {
             setAlpha(button, visible);
@@ -1061,7 +1075,7 @@ public class GameHUD extends Stage {
                 if (exitDungeon) {
                     MapStage.getInstance().exitDungeon(false, false);
                     setDisabled(exitToWorldMapActor, true, hudButton("ExitToWorldMap", "Leave", false), hudButton("ExitToWorldMap", "Leave", true));
-                    setDisabled(bookmarkActor, true, hudButton("Bookmark", "Bookmark", false), hudButton("Bookmark", "Bookmark", true));
+                    setDisabled(bookmarkActor, true, hudButton("Bookmark", "Mark", false), hudButton("Bookmark", "Mark", true));
                 }
                 return true;
             }

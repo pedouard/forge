@@ -136,17 +136,21 @@ public class RewardScene extends UIScene {
             }
         }
         //cards marked to sell are shown on the cards themselves; the button only needs to say whether it reveals or collects
-        String label = hidden ? Forge.getLocalizer().getMessageorUseDefault("lblRevealAll", "Reveal all")
+        String label = hidden ? Forge.getLocalizer().getMessageorUseDefault("lblRevealSpoils", "Reveal")
                 : Forge.getLocalizer().getMessageorUseDefault("lblCollect", "Collect");
         if (label.equals(doneLabel))
             return;
         doneLabel = label;
-        doneButton.setText("[%90][#F0D39A]" + label);
+        doneButton.setText("[%85][#F0D39A]" + label);
+        Controls.setButtonIcon(doneButton, hidden ? "Flip" : "Treasure", 12f);
     }
 
     private void updateSellAllButton() {
         String label = Forge.getLocalizer().getMessageorUseDefault("lblSellAllNew", "Sell all");
-        sellAllButton.setText(autoSell ? "[%85][#E9A83C]■ " + label : "[%85][#A7ADB6]□ " + label);
+        //on: bright icon and gold text; off: dimmed icon and grey text
+        sellAllButton.setText(autoSell ? "[%85][#E9A83C]" + label : "[%85][#A7ADB6]" + label);
+        Controls.setButtonIcon(sellAllButton, "Sell", 13f);
+        Controls.dimButtonIcon(sellAllButton, !autoSell);
     }
 
     private RewardScene() {
@@ -639,13 +643,16 @@ public class RewardScene extends UIScene {
             //Lamplight: the shop's exit is a plain "Back" at the bottom right
             doneButton.setStyle(Controls.getTextButtonStyle("default"));
             doneButton.setText(Forge.getLocalizer().getMessage("lblBack"));
+            Controls.clearButtonIcon(doneButton);
         } else if (type == Type.Lost) {
             doneButton.setStyle(Controls.getTextButtonStyle("default"));
             doneButton.setText("[+OK]");
+            Controls.clearButtonIcon(doneButton);
         } else {
             //Lamplight: collecting the spoils is the primary action, gold-framed; its label follows the cards (see updateDoneLabel)
             doneButton.setStyle(Controls.getTextButtonStyle("goldframe"));
             doneButton.setText("[#F0D39A]" + Forge.getLocalizer().getMessageorUseDefault("lblTakeAll", "Take all"));
+            Controls.clearButtonIcon(doneButton); //loot types get theirs from updateDoneLabel
             doneLabel = "";
         }
         for (Actor actor : new Array.ArrayIterator<>(generated)) {

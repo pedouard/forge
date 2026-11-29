@@ -633,6 +633,66 @@ public class Controls {
         return newTextraLabel(text, getTextraFont());
     }
 
+    /**
+     * Puts an items-atlas icon in front of a button's label as its own image, centred on the row with the text.
+     * (Inline [+icon] markup sits below the baseline at small text sizes.) Key hints and other cells keep their place
+     * after the label. Calling it again swaps the icon. Returns the image, or null if the atlas has no such icon.
+     */
+    public static Image setButtonIcon(TextraButton button, String icon, float size) {
+        TextureRegion region = findItemIcon(icon);
+        if (region == null) return null;
+        for (Actor child : button.getChildren()) {
+            if (child instanceof Image image && "buttonIcon".equals(image.getName())) {
+                image.setDrawable(new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(region));
+                image.setVisible(true);
+                button.getCell(image).size(size).padRight(3).expandX().right();
+                button.getCell(button.getTextraLabel()).left();
+                button.invalidate();
+                return image;
+            }
+        }
+        Image image = new Image(region);
+        image.setName("buttonIcon");
+        image.setScaling(com.badlogic.gdx.utils.Scaling.fit);
+        Array<Actor> others = new Array<>(button.getChildren());
+        others.removeValue(button.getTextraLabel(), true);
+        button.clearChildren();
+        button.add(image).size(size).expandX().right().padRight(3);
+        button.add(button.getTextraLabel()).expandX().left();
+        for (Actor other : others)
+            button.add(other).padLeft(2);
+        return image;
+    }
+
+    /** Hides a button icon set by {@link #setButtonIcon} (the button is reused for something without one). */
+    public static void clearButtonIcon(TextraButton button) {
+        for (Actor child : button.getChildren()) {
+            if (child instanceof Image && "buttonIcon".equals(child.getName())) {
+                child.setVisible(false);
+                button.getCell(child).size(0).padRight(0).expand(0, 0);
+                button.getCell(button.getTextraLabel()).center(); //the label alone, centred again
+                button.invalidate();
+            }
+        }
+    }
+
+    /** Dims a button icon set by {@link #setButtonIcon} to match a disabled button. */
+    public static void dimButtonIcon(Actor button, boolean disabled) {
+        if (!(button instanceof TextraButton b)) return;
+        for (Actor child : b.getChildren())
+            if (child instanceof Image && "buttonIcon".equals(child.getName()))
+                child.getColor().a = disabled ? 0.35f : 1f;
+    }
+
+    private static TextureRegion findItemIcon(String icon) {
+        TextureAtlas atlas = Config.instance().getAtlas(Paths.ITEMS_ATLAS);
+        TextureRegion region = atlas.findRegion(icon);
+        if (region != null) return region;
+        for (TextureAtlas.AtlasRegion r : atlas.getRegions()) //some names in the atlas carry trailing spaces
+            if (r.name.trim().equals(icon)) return r;
+        return null;
+    }
+
     public static TextraLabel newRewardLabel(String text) {
         return newTextraLabel(text, getRewardHeaderFont());
     }

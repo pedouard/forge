@@ -162,7 +162,7 @@
                      {
                          "type":  "TextButton",
                          "name":  "bookmark",
-                         "text":  "[%85]Bookmark",
+                         "text":  "[%85]Mark",
                          "binding":  "Bookmark",
                          "width":  60,
                          "height":  20,

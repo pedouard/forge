@@ -228,6 +228,13 @@ public class ComputerUtilMana {
             // early tempo is more important so we only look at hand here
             CardCollection hand = new CardCollection(sa.getActivatingPlayer().getCardsIn(ZoneType.Hand));
             hand.remove(sa.getHostCard());
+            //custom: only count spells the mana left after this payment can still cast, otherwise a tie with an
+            //expensive card (Whelming Wave UU) keeps the wrong colour open and Sign in Blood (BB) can't be cast
+            final int manaLeft = getAvailableManaSources(sa.getActivatingPlayer(), true).size() - cost.getConvertedManaCost();
+            final CardCollection affordable = CardLists.filter(hand, c -> !c.isLand() && c.getCMC() <= manaLeft);
+            if (!affordable.isEmpty()) {
+                hand = affordable;
+            }
             AiDeckStatistics stats = AiDeckStatistics.fromCards(hand);
             Integer[] orderedColorsIdx = {0, 1, 2, 3, 4};
             // order common colors to the front, increases chance AI can play a second spell after

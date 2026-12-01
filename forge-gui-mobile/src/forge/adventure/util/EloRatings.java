@@ -77,9 +77,10 @@ public final class EloRatings {
         return (int) Math.round(rating + K * (score - expected(rating, opponent)));
     }
 
-    /** Reward factor for beating a deck rated elo: 2^((elo - 1500) / 400), so x1 at 1500 and x2 at 1900, within [0.6, 2]. */
+    /** Reward factor for beating a deck rated elo: 2^((elo - 1500) / 400), so x2 at 1900; weaker decks keep the normal rewards (x1). */
     public static double rewardMultiplier(int elo) {
-        return Math.max(0.6, Math.min(2.0, Math.pow(2.0, (elo - START) / 400.0)));
+        //custom: no reduction below the enemy's own reward table, only bonuses for strong decks
+        return Math.max(1.0, Math.min(2.0, Math.pow(2.0, (elo - START) / 400.0)));
     }
 
     /**

@@ -335,6 +335,18 @@ public class GameHUD extends Stage {
         screenToStageCoordinates(touchDownCoords.set(screenX, screenY));
         screenToStageCoordinates(touchDownDirection.set(screenX, screenY));
 
+        //custom diagnostic: a click on the action bar that doesn't reach one of its buttons (reported: bar greyed out
+        //and not clickable while its keyboard shortcuts still work) logs what is on top, to find the culprit
+        if (actionBar != null && Controls.actorContainsVector(actionBar, touchDownCoords)) {
+            final Actor hit = hit(touchDownCoords.x, touchDownCoords.y, true);
+            if (hit == null || !hit.isDescendantOf(menuGroup)) {
+                System.out.println("HUD bar click blocked by " + (hit == null ? "nothing (not touchable)" : hit.getClass().getName()
+                        + " name=" + hit.getName() + " parent=" + (hit.getParent() == null ? null : hit.getParent().getClass().getName()))
+                        + " | menuGroup visible=" + menuGroup.isVisible() + " touchable=" + menuGroup.getTouchable()
+                        + " alpha=" + menuGroup.getColor().a + " dialogOnlyInput=" + dialogOnlyInput
+                        + " deckDisabled=" + deckActor.isDisabled());
+            }
+        }
         float x = (touchDownDirection.x - miniMap.getX()) / miniMap.getWidth();
         float y = (touchDownDirection.y - miniMap.getY()) / miniMap.getHeight();
         if (Controls.actorContainsVector(gamehud, touchDownDirection)) {

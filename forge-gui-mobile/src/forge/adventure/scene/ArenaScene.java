@@ -336,7 +336,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
             EnemySprite enemy = new EnemySprite(enemyData);
             enemies.add(enemy);
             ArenaRecord record = new ArenaRecord(new Image(enemy.getAvatar()), enemyData.getDisplayName());
-            Integer elo = enemy.getElo(true); //custom: the Elo of the deck the champion brings
+            String elo = enemy.getEloText(true, true); //custom: the Elo of the deck the champion brings
             record.elo = elo == null ? "" : EloRatings.label(elo);
             fighters.add(record);
         }

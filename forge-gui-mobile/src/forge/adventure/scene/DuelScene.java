@@ -495,37 +495,88 @@ public class DuelScene extends ForgeScene {
     }
 
     /**
-     * Custom: the deck file the enemy will bring to a duel outside events, or null when it brings a generated,
-     * genetic or copied deck. Used for the Elo shown on the map and in the arena; generateEnemyDeck plays this file.
+     * Custom: whether an enemy outside events brings a Genetic AI deck: in its colors (wantsGeneticEnemyDeck) or,
+     * in hard arena duels, any one. Its sprite picks that deck once (EnemySprite.getGeneticDeck), so the Elo shown
+     * before the duel is the deck it plays.
      */
-    public static String plannedDeckPath(EnemySprite sprite, boolean arena) {
+    public static boolean usesGeneticDeck(EnemyData e, boolean arena) {
+        if (e == null)
+            return false;
+        return wantsGeneticEnemyDeck(e, arena)
+                || (arena && Current.player().isHardorInsaneDifficulty() && arenaChallengeGeneticDeck(e));
+    }
+
+    /** Custom: picks the genetic deck for usesGeneticDeck (null when none is available). */
+    public static Deck pickGeneticDeck(EnemyData e, boolean arena) {
+        if (wantsGeneticEnemyDeck(e, arena))
+            return GeneticEnemyDecks.pick(e.colors);
+        return GeneticEnemyDecks.pickAny();
+    }
+
+    /**
+     * Custom: whether generateDeck(path, ...) plays that file: a .dck always, a .json template unless fantasy mode
+     * or Forge's genetic AI option swap it for a random deck (see CardUtil.getDeck).
+     */
+    private static boolean playsDeckFile(EnemyData e, String path, boolean useGeneticAI) {
+        if (path == null)
+            return false;
+        if (!EloRatings.isAverage(path))
+            return true;
+        return !Current.player().isFantasyMode() && !(useGeneticAI && e.life > 16);
+    }
+
+    /**
+     * Custom: the elo.json key of the deck the enemy will bring to a duel outside events: its deck file, a
+     * template path (Elo = average of sample decks) or "genetic:<name>" for its pinned Genetic AI deck; null for
+     * a copied or random deck. Used for the Elo shown on the map and in the arena; generateEnemyDeck plays it.
+     * mayLoad false: does not block on parsing the genetic deck list (map drawing).
+     */
+    public static String plannedEloKey(EnemySprite sprite, boolean arena, boolean mayLoad) {
         EnemyData e = sprite == null ? null : sprite.getData();
-        if (e == null || e.copyPlayerDeck || wantsGeneticEnemyDeck(e, arena))
+        if (e == null || e.copyPlayerDeck)
             return null;
+        if (usesGeneticDeck(e, arena)) {
+            Deck genetic = sprite.getGeneticDeck(arena, mayLoad);
+            if (genetic != null || !mayLoad)
+                return EloRatings.geneticKey(genetic);
+            //no genetic deck at all: generateEnemyDeck falls back to the enemy's own decks
+        }
         boolean challenge = arena && Current.player().isHardorInsaneDifficulty(); //see arenaBattleChallenge
-        if (challenge ? arenaChallengeGeneticDeck(e) : e.usesLDADeck(useGeneticAIForEnemies()))
+        boolean useGeneticAI = !challenge && useGeneticAIForEnemies();
+        if (!challenge && e.usesLDADeck(useGeneticAI))
             return null;
-        return sprite.getDuelDeckPath();
+        String path = sprite.getDuelDeckPath();
+        return playsDeckFile(e, path, useGeneticAI) ? path : null;
     }
 
     private Deck generateEnemyDeck(EnemyData e) {
         //custom: the first enemy plays the deck its sprite picked (the Elo shown before the duel) and remembers it
         boolean first = enemy != null && e == enemy.getData();
         if (wantsGeneticEnemyDeck(e)) {
-            Deck genetic = GeneticEnemyDecks.pick(e.colors);
+            Deck genetic = first ? enemy.getGeneticDeck(isArena, true) : GeneticEnemyDecks.pick(e.colors);
             if (genetic != null)
-                return genetic;
+                return playGenetic(genetic, first);
         }
         String path = first ? enemy.getDuelDeckPath() : null;
         if (arenaBattleChallenge) {
-            if (arenaChallengeGeneticDeck(e))
-                return Aggregates.random(DeckProxy.getAllGeneticAIDecks()).getDeck();
-            if (first) enemyDeckPath = path;
+            if (arenaChallengeGeneticDeck(e)) {
+                Deck genetic = first ? enemy.getGeneticDeck(isArena, true) : GeneticEnemyDecks.pickAny();
+                return genetic == null ? null : playGenetic(genetic, first);
+            }
+            if (first && playsDeckFile(e, path, false)) enemyDeckPath = path;
             return e.generateDeck(path, Current.player().isFantasyMode(), false);
         }
         boolean useGeneticAI = useGeneticAIForEnemies();
-        if (first && !e.usesLDADeck(useGeneticAI)) enemyDeckPath = path;
+        if (first && !e.usesLDADeck(useGeneticAI) && playsDeckFile(e, path, useGeneticAI)) enemyDeckPath = path;
         return e.generateDeck(path, Current.player().isFantasyMode(), useGeneticAI);
+    }
+
+    /** Custom: a genetic deck for the duel; the first enemy's is its sprite's pinned deck, rated "genetic:<name>". */
+    private Deck playGenetic(Deck genetic, boolean first) {
+        if (!first)
+            return genetic;
+        enemyDeckPath = EloRatings.geneticKey(genetic);
+        return (Deck) genetic.copyTo(genetic.getName());
     }
 
     /** Custom: the opponent's Elo for this duel: its deck's rating, or an estimate when that deck is not rated. */
@@ -539,8 +590,10 @@ public class DuelScene extends ForgeScene {
 
     private String opponentEloText() {
         EnemyData e = enemy.getData();
-        boolean exact = (e.copyPlayerDeck && !chaosBattle) || EloRatings.of(enemyDeckPath) != null;
-        return (exact ? "" : "~") + EloRatings.label(opponentElo());
+        //a template's average and an estimate read "Elo ~1480"
+        boolean exact = (e.copyPlayerDeck && !chaosBattle)
+                || (EloRatings.of(enemyDeckPath) != null && !EloRatings.isAverage(enemyDeckPath));
+        return EloRatings.label((exact ? "" : "~") + opponentElo());
     }
 
     private void startDeckPregeneration() {
@@ -803,6 +856,7 @@ public class DuelScene extends ForgeScene {
         if (eventData == null) {
             final String playerElo = EloRatings.label(advPlayer.getDeckElo(playerDeckSlot));
             final String enemyElo = enemy.getData().nextEnemy == null ? opponentEloText() : null;
+            System.out.printf("Elo: %s brings %s (%s)%n", enemy.getName(), enemyDeckPath, opponentEloText());
             VAvatar.setBadges(p -> p.isAI() ? enemyElo : playerElo);
         } else {
             VAvatar.setBadges(null);

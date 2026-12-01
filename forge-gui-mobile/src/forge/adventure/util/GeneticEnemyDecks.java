@@ -38,7 +38,7 @@ public final class GeneticEnemyDecks {
         }
     }
 
-    private static List<Entry> cache;
+    private static volatile List<Entry> cache;
 
     private GeneticEnemyDecks() {
     }
@@ -60,6 +60,34 @@ public final class GeneticEnemyDecks {
             cache = Collections.unmodifiableList(list);
         }
         return cache;
+    }
+
+    private static volatile boolean loading;
+
+    /** True once the deck list is parsed, so picking a deck does not read ~800 files. */
+    public static boolean isLoaded() {
+        return cache != null;
+    }
+
+    /** Parses the deck list now unless it is parsed already. */
+    public static void load() {
+        all();
+    }
+
+    /** Parses the deck list on a background thread (the map shows a pinned deck's Elo once it is ready). */
+    public static void loadInBackground() {
+        if (cache != null || loading)
+            return;
+        loading = true;
+        Thread t = new Thread(GeneticEnemyDecks::all, "GeneticDeckLoad");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** A copy of any genetic deck (hard arena duels), or null when none is available. */
+    public static Deck pickAny() {
+        Entry entry = Aggregates.random(all());
+        return entry == null ? null : (Deck) entry.deck.copyTo(entry.deck.getName());
     }
 
     /** Parses an enemy colors string such as "UB" into a color mask (0 for colorless). */

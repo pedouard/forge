@@ -106,6 +106,60 @@ public class ConsoleCommandInterpreter {
         return null;
     }
 
+    /**
+     * Custom: "exportgen N DIR" writes N sample decks for every generated deck template (.json) used in this
+     * plane's enemies.json, built like a duel builds them (EnemyData.generateDeck, so CardUtil.getDeck with the
+     * enemy's colors), as DIR/<template path, / as __, no .json>__<k>.dck, plus DIR/map.csv (File,Template). The
+     * sim rates them; tools/elo-export.ps1 turns their mean into the template's Elo. Runs in the background.
+     */
+    private static String exportGeneratedDecks(String[] s) {
+        if (s.length < 2) return "Usage: exportgen <decks per template> <output dir>";
+        final int n;
+        try { n = Integer.parseInt(s[0]); } catch (NumberFormatException e) { return "Not a number: " + s[0]; }
+        final java.io.File dir = new java.io.File(s[1]);
+        Map<String, EnemyData> templates = new java.util.TreeMap<>();
+        for (EnemyData e : new Array.ArrayIterator<>(WorldData.getAllEnemies())) {
+            if (e.deck == null) continue;
+            for (String path : e.deck)
+                if (path != null && path.endsWith(".json"))
+                    templates.putIfAbsent(path, e);
+        }
+        if (!dir.isDirectory() && !dir.mkdirs()) return "Cannot create " + dir;
+        Thread t = new Thread(() -> {
+            StringBuilder map = new StringBuilder("File,Template\n");
+            int written = 0, failed = 0;
+            for (Map.Entry<String, EnemyData> entry : templates.entrySet()) {
+                String template = entry.getKey();
+                String stem = template.substring(0, template.length() - ".json".length()).replace("/", "__");
+                for (int k = 1; k <= n; k++) {
+                    try {
+                        //a template enemy's duel: no fantasy mode, no genetic AI option (they swap in random decks)
+                        Deck deck = entry.getValue().generateDeck(template, false, false);
+                        String file = stem + "__" + k + ".dck";
+                        deck.setName(stem + "__" + k);
+                        forge.deck.io.DeckSerializer.writeDeck(deck, new java.io.File(dir, file));
+                        map.append(file).append(',').append(template).append('\n');
+                        written++;
+                    } catch (Exception ex) {
+                        failed++;
+                        System.err.println("exportgen: " + template + " #" + k + ": " + ex);
+                    }
+                }
+            }
+            try {
+                java.nio.file.Files.write(new java.io.File(dir, "map.csv").toPath(),
+                        map.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            } catch (java.io.IOException ex) {
+                System.err.println("exportgen: cannot write map.csv: " + ex);
+            }
+            System.out.printf("exportgen done: %d templates, %d decks written, %d failed, in %s%n",
+                    templates.size(), written, failed, dir);
+        }, "ExportGeneratedDecks");
+        t.setDaemon(true);
+        t.start();
+        return "exportgen: " + templates.size() + " templates x " + n + " decks -> " + dir + " (background)";
+    }
+
     public String command(String text) {
         String[] words = splitOnSpace(text);
         Command currentCommand = root;
@@ -235,6 +289,7 @@ public class ConsoleCommandInterpreter {
             Forge.switchScene(forge.adventure.scene.ArenaScene.instance());
             return "arena opened";
         });
+        registerCommand(new String[]{"exportgen"}, s -> exportGeneratedDecks(s)); //custom: Elo of generated decks
         registerCommand(new String[]{"give", "gold"}, s -> {
             if (s.length < 1) return "Command needs 1 parameter: Amount.";
             int amount;
@@ -411,6 +466,30 @@ public class ConsoleCommandInterpreter {
                 return "Added item " + s[0] + ".";
             }
             return "Cannot find item " + s[0];
+        });
+        registerCommand(new String[]{"goto", "enemy"}, s -> { //custom: step onto the nearest enemy of a map (testing)
+            if (!MapStage.getInstance().isInMap()) return "Only in a map";
+            PlayerSprite player = currentSprite();
+            forge.adventure.character.EnemySprite nearest = null;
+            float best = Float.MAX_VALUE;
+            for (forge.adventure.character.MapActor a : new Array.ArrayIterator<>(MapStage.getInstance().actors)) {
+                if (!(a instanceof forge.adventure.character.EnemySprite)) continue;
+                float d = Vector2.dst2(a.getX(), a.getY(), player.getX(), player.getY());
+                if (d < best) { best = d; nearest = (forge.adventure.character.EnemySprite) a; }
+            }
+            if (nearest == null) return "No enemy here";
+            player.setPosition(nearest.getX(), nearest.getY());
+            return "Stepped onto " + nearest.getName() + " (Elo " + nearest.getEloText(false, true) + ")";
+        });
+        registerCommand(new String[]{"equip"}, s -> { //custom: equip or unequip an owned item (testing)
+            if (s.length < 1) return "Command needs 1 parameter: Item name.";
+            for (ItemData item : Current.player().getItems()) {
+                if (item.name.equalsIgnoreCase(s[0]) && item.equipmentSlot != null && !item.equipmentSlot.isEmpty()) {
+                    Current.player().equip(item);
+                    return (item.isEquipped ? "Equipped " : "Unequipped ") + item.name;
+                }
+            }
+            return "No equippable item " + s[0];
         });
         registerCommand(new String[]{"fullHeal"}, s -> {
             Current.player().fullHeal();

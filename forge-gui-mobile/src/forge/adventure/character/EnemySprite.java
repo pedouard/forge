@@ -30,6 +30,7 @@ import forge.adventure.util.Config;
 import forge.adventure.util.Controls;
 import forge.adventure.util.Current;
 import forge.adventure.util.EloRatings;
+import forge.adventure.util.GeneticEnemyDecks;
 import forge.adventure.util.MapDialog;
 import forge.adventure.util.Reward;
 import forge.adventure.util.pathfinding.MovementBehavior;
@@ -493,7 +494,7 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
         duelElo = elo;
     }
 
-    /** Custom: the deck file this enemy duels with when it plays one of its own decks (see DuelScene.plannedDeckPath). */
+    /** Custom: the deck file this enemy duels with when it plays one of its own decks (see DuelScene.plannedEloKey). */
     public String getDuelDeckPath() {
         if (data.randomizeDeck) {
             if (randomDeckPath == null)
@@ -503,13 +504,40 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
         return data.pickDeckPath();
     }
 
-    /** Custom: the Elo of the deck this enemy brings to a duel, or null when that deck is not rated or generated. */
-    public Integer getElo(boolean arena) {
-        return EloRatings.of(DuelScene.plannedDeckPath(this, arena));
+    //custom: Elo. The Genetic AI deck this enemy plays when it uses one (DuelScene.usesGeneticDeck), picked once
+    //when its Elo is first needed, so the Elo on the map is the deck it duels with.
+    private volatile Deck geneticDeck;
+
+    /**
+     * Custom: the Genetic AI deck this enemy brings to a duel, or null when it plays its own deck. mayLoad false:
+     * returns null instead of blocking while the genetic deck list is still being parsed (in the background).
+     */
+    public Deck getGeneticDeck(boolean arena, boolean mayLoad) {
+        if (!DuelScene.usesGeneticDeck(data, arena))
+            return null;
+        if (geneticDeck == null && !GeneticEnemyDecks.isLoaded()) {
+            if (!mayLoad) {
+                GeneticEnemyDecks.loadInBackground();
+                return null;
+            }
+            GeneticEnemyDecks.load(); //outside the lock below: the map keeps drawing this sprite meanwhile
+        }
+        synchronized (this) {
+            if (geneticDeck == null)
+                geneticDeck = DuelScene.pickGeneticDeck(data, arena);
+            return geneticDeck;
+        }
+    }
+
+    /**
+     * Custom: the Elo of the deck this enemy brings to a duel: "1532", "~1480" for a generated deck (its
+     * template's average), or null when that deck is not rated.
+     */
+    public String getEloText(boolean arena, boolean mayLoad) {
+        return EloRatings.shortText(DuelScene.plannedEloKey(this, arena, mayLoad));
     }
 
     private String eloText;
-    private Integer eloShown;
     private float eloCheckTimer;
 
     private void drawElo(Batch batch) {
@@ -517,12 +545,9 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
         eloCheckTimer -= Gdx.graphics.getDeltaTime();
         if (eloCheckTimer <= 0f) {
             eloCheckTimer = 1f;
-            Integer elo = null;
-            try { elo = getElo(false); } catch (Exception ignored) { }
-            if (!java.util.Objects.equals(elo, eloShown)) {
-                eloShown = elo;
-                eloText = elo == null ? null : String.valueOf(elo);
-            }
+            String text = null;
+            try { text = getEloText(false, false); } catch (Exception ignored) { }
+            eloText = text;
         }
         if (eloText == null)
             return;

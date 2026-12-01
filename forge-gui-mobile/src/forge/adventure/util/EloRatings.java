@@ -15,7 +15,8 @@ import java.util.Map;
 
 /**
  * Custom: Elo ratings. Enemy decks are rated by AI vs AI tournaments ({@code decks/elo.json}, written by
- * tools/elo-export.ps1: deck path as used in enemies.json -> Elo, pool median 1500; unrated decks have no entry).
+ * tools/elo-export.ps1: deck path as used in enemies.json -> Elo, pool median 1500; unrated decks have no entry;
+ * also "genetic:<deck name>" for Genetic AI decks and template paths (.json) for the mean of generated samples).
  * The player's adventure decks start at {@link #START} and move after every adventure duel (standard Elo, K = 32).
  */
 public final class EloRatings {
@@ -45,9 +46,31 @@ public final class EloRatings {
         return ratings;
     }
 
-    /** The Elo of a deck file as used in enemies.json (e.g. "decks/arena/x.dck"), or null when it is not rated. */
+    /**
+     * The Elo of a deck key, or null when it is not rated. Keys: a deck file as used in enemies.json (e.g.
+     * "decks/arena/x.dck"), a generated deck template ("decks/standard/angel.json": the mean of sample decks built
+     * from it, see {@link #isAverage}) or a Genetic AI deck ({@link #geneticKey}).
+     */
     public static Integer of(String deckPath) {
         return deckPath == null ? null : ratings().get(deckPath);
+    }
+
+    /** The elo.json key of a Genetic AI deck: "genetic:" + its name. */
+    public static String geneticKey(forge.deck.Deck deck) {
+        return deck == null ? null : "genetic:" + deck.getName();
+    }
+
+    /** True for a generated deck template: the deck differs every duel, its Elo is the average of sample decks. */
+    public static boolean isAverage(String key) {
+        return key != null && key.endsWith(".json");
+    }
+
+    /** The Elo shown for a deck key: "1532", "~1480" for a template average, null when it is not rated. */
+    public static String shortText(String key) {
+        Integer elo = of(key);
+        if (elo == null)
+            return null;
+        return (isAverage(key) ? "~" : "") + elo;
     }
 
     /**
@@ -111,7 +134,12 @@ public final class EloRatings {
 
     /** "Elo 1532" (enemy and duel labels). */
     public static String label(int elo) {
-        return text("lblEloValue", "Elo {0}", String.valueOf(elo));
+        return label(String.valueOf(elo));
+    }
+
+    /** "Elo ~1480" for an average or estimate. */
+    public static String label(String elo) {
+        return text("lblEloValue", "Elo {0}", elo);
     }
 
     /** "Elo 1532 · 12 games" (the player's decks; 0 games marks the 1500 start as provisional). */

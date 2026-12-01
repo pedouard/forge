@@ -204,24 +204,28 @@ public class ComputerUtilMana {
                 .mapToInt(abilities -> abilities.stream().mapToInt(ComputerUtilMana::mostManaGenerated).max().orElse(0)).sum();
     }
 
-    /**
-     * The cards in hand whose colors the payment should keep available: the colored ones the mana left
-     * after this payment could still cast, or the whole hand when there are none.
-     */
-    private static CardCollectionView cardsToKeepColorsFor(final Player ai, final SpellAbility sa,
-            final Multimap<ManaCostShard, SpellAbility> sourcesForShards, final ManaCostBeingPaid cost) {
+    private static CardCollection otherCardsInHand(final Player ai, final SpellAbility sa) {
         final CardCollection hand = new CardCollection(ai.getCardsIn(ZoneType.Hand));
         hand.remove(sa.getHostCard());
-        final Set<Card> sources = sourcesForShards.values().stream().map(SpellAbility::getHostCard).collect(Collectors.toSet());
-        final int manaLeft = freeMana(sources) + ai.getManaPool().totalMana() - cost.getConvertedManaCost();
-        final CardCollection affordable = CardLists.filter(hand,
-                c -> !c.isLand() && !c.getColor().isColorless() && c.getCMC() <= manaLeft);
-        return affordable.isEmpty() ? hand : affordable;
+        return hand;
     }
 
-    /** How many sources of each color (WUBRG) to keep untapped for these cards: one per pip, at least one per card color. */
-    private static int[] keepSources(final CardCollectionView cards) {
-        final int[] keep = Arrays.copyOf(AiDeckStatistics.fromCards(cards).maxPips, MagicColor.WUBRG.length);
+    /** The colored cards in hand whose mana value fits in the mana left after this payment. */
+    private static CardCollection affordableAfterPaying(final CardCollectionView hand, final Player ai,
+            final Multimap<ManaCostShard, SpellAbility> sourcesForShards, final ManaCostBeingPaid cost) {
+        final Set<Card> sources = sourcesForShards.values().stream().map(SpellAbility::getHostCard).collect(Collectors.toSet());
+        final int manaLeft = freeMana(sources) + ai.getManaPool().totalMana() - cost.getConvertedManaCost();
+        return CardLists.filter(hand, c -> !c.isLand() && !c.getColor().isColorless() && c.getCMC() <= manaLeft);
+    }
+
+    /**
+     * How many sources of each color (WUBRG) to keep untapped: as many as an affordable card has pips of it,
+     * or, with no affordable card, one for each color in hand.
+     */
+    private static int[] keepSources(final CardCollectionView hand, final CardCollectionView affordable) {
+        final CardCollectionView cards = affordable.isEmpty() ? hand : affordable;
+        final int[] keep = affordable.isEmpty() ? new int[MagicColor.WUBRG.length]
+                : Arrays.copyOf(AiDeckStatistics.fromCards(affordable).maxPips, MagicColor.WUBRG.length);
         for (final Card c : cards) {
             for (int i = 0; i < keep.length; i++) {
                 if (c.getColor().hasAnyColor(MagicColor.WUBRG[i])) {
@@ -261,7 +265,9 @@ public class ComputerUtilMana {
         List<Integer> colorsMostCommon;
         if (sourcesForShards.keySet().stream().anyMatch(ManaCostShard::isGeneric)) {
             // early tempo is more important so we only look at hand here
-            AiDeckStatistics stats = AiDeckStatistics.fromCards(cardsToKeepColorsFor(ai, sa, sourcesForShards, cost));
+            final CardCollection hand = otherCardsInHand(ai, sa);
+            final CardCollection affordable = affordableAfterPaying(hand, ai, sourcesForShards, cost);
+            AiDeckStatistics stats = AiDeckStatistics.fromCards(affordable.isEmpty() ? hand : affordable);
             Integer[] orderedColorsIdx = {0, 1, 2, 3, 4};
             // order common colors to the front, increases chance AI can play a second spell after
             colorsMostCommon = Arrays.stream(orderedColorsIdx).sorted(Comparator.comparingInt(o -> stats.maxPips[(int) o]).reversed())
@@ -839,8 +845,9 @@ public class ComputerUtilMana {
         boolean hasConverge = sa.getHostCard().hasConverge();
         Multimap<ManaCostShard, SpellAbility> sourcesForShards = getSourcesForShards(cost, sa, ai, test, checkPlayable, hasConverge);
 
-        final int[] keepSources = sourcesForShards == null ? new int[MagicColor.WUBRG.length]
-                : keepSources(cardsToKeepColorsFor(ai, sa, sourcesForShards, cost));
+        final CardCollection hand = otherCardsInHand(ai, sa);
+        final int[] keep = sourcesForShards == null ? new int[MagicColor.WUBRG.length]
+                : keepSources(hand, affordableAfterPaying(hand, ai, sourcesForShards, cost));
 
         int testEnergyPool = ai.getCounters(CounterEnumType.ENERGY);
         int testLifeSpent = 0;
@@ -905,7 +912,7 @@ public class ComputerUtilMana {
 
             final boolean ordinaryOrder = !hasConverge && !sa.hasParam("AIManaPref") && !sa.getHostCard().hasSVar("AIManaPref");
             if (ordinaryOrder) {
-                saList = sparingSourcesFirst(saList, sourcesForShards, keepSources, ai);
+                saList = sparingSourcesFirst(saList, sourcesForShards, keep, ai);
                 if (toPay == ManaCostShard.GENERIC) {
                     saList = requiredSourcesFirst(saList, cost, sa);
                 }
@@ -1216,12 +1223,12 @@ public class ComputerUtilMana {
             }
             return res;
         };
-        // the colours a card in hand would be left without enough sources for
+        // the held colors that would be left with no source, or with one fewer than an affordable card needs
         final ToIntFunction<SpellAbility> drainedHeld = ma -> {
             final int mask = colorsOf.getOrDefault(ma.getHostCard(), 0);
             int res = 0;
             for (int i = 0; i < perColor.length; i++) {
-                if ((mask & MagicColor.WUBRG[i]) != 0 && perColor[i] <= keepSources[i]) {
+                if ((mask & MagicColor.WUBRG[i]) != 0 && keepSources[i] > 0 && (perColor[i] <= 1 || perColor[i] == keepSources[i])) {
                     res |= MagicColor.WUBRG[i];
                 }
             }

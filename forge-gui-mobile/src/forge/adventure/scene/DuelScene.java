@@ -22,6 +22,7 @@ import forge.adventure.util.AdventureEventController;
 import forge.adventure.util.CardUtil;
 import forge.adventure.util.Config;
 import forge.adventure.util.Current;
+import forge.adventure.util.EloRatings;
 import forge.adventure.util.GeneticEnemyDecks;
 import forge.adventure.util.Reward;
 import forge.assets.FBufferedImage;
@@ -49,6 +50,7 @@ import forge.screens.FScreen;
 import forge.screens.LoadingOverlay;
 import forge.screens.TransitionScreen;
 import forge.screens.match.MatchController;
+import forge.screens.match.views.VAvatar;
 import forge.sound.MusicPlaylist;
 import forge.sound.SoundSystem;
 import forge.toolbox.FButton;
@@ -102,6 +104,9 @@ public class DuelScene extends ForgeScene {
     private List<Deck> pregenDecks = null;
     private int pregenToken = 0;
     private volatile boolean pregenInFlight = false;
+    //custom: Elo. The deck file the first enemy brings (null when generated), and the player's deck slot
+    private volatile String enemyDeckPath;
+    private int playerDeckSlot = -1;
     private static final HashMap<Integer, String> introKeysMap = new HashMap<>(64);
     private static final HashMap<Integer, String> insultKeysMap = new HashMap<>(64);
     private static final cardFDisplayObject cardDisplay = new cardFDisplayObject();
@@ -163,11 +168,14 @@ public class DuelScene extends ForgeScene {
         if (eventData != null)
             eventData.nextOpponent = null;
         boolean winner = false;
+        boolean decided = false; //custom: the match has a winner (no draw, not cut short)
         List<PaperCard> anteWonCards = Collections.emptyList();
         boolean anteChangedByExclusions = false;
         List<PaperCard> anteLostCards = Collections.emptyList();
         try {
-            winner = humanPlayer == hostedMatch.getGame().getMatch().getWinner();
+            RegisteredPlayer matchWinner = hostedMatch.getGame().getMatch().getWinner();
+            decided = matchWinner != null;
+            winner = humanPlayer == matchWinner;
 
             //Persists expended (or potentially gained) shards back to Adventure
             if (eventData == null || eventData.eventRules.allowsShards) {
@@ -213,6 +221,20 @@ public class DuelScene extends ForgeScene {
             }
         } catch (Exception e) {
             e.printStackTrace();
+        }
+        //custom: every adventure duel moves the Elo of the deck the player brought (events use their own decks;
+        //a draw or a match without a winner does not count, a concession counts as a loss)
+        if (decided && eventData == null && playerDeckSlot >= 0) {
+            try {
+                int opponent = opponentElo();
+                enemy.setDuelElo(opponent); //its rewards scale with it
+                int before = Current.player().getDeckElo(playerDeckSlot);
+                Current.player().recordDeckResult(playerDeckSlot, opponent, winner);
+                System.out.printf("Elo: deck %d %d -> %d (%s vs %d)%n", playerDeckSlot, before,
+                        Current.player().getDeckElo(playerDeckSlot), winner ? "won" : "lost", opponent);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
         List<PaperCard> modifierLosses = winner || eventData != null ? Collections.emptyList() : loseModifierCards();
         if (!winner && eventData == null)
@@ -444,30 +466,81 @@ public class DuelScene extends ForgeScene {
      * minus losses) of at least its deck count, and at least 2.
      */
     private boolean wantsGeneticEnemyDeck(EnemyData e) {
-        if (!AdventurePlayer.usesGeneticEnemyDecks() || e == null || eventData != null || e.copyPlayerDeck || e.boss)
+        if (eventData != null)
             return false;
         if (enemy != null && enemy.getData() != null && enemy.getData().boss)
             return false;
-        if (isArena || Current.player().hasChallenge())
+        return wantsGeneticEnemyDeck(e, isArena);
+    }
+
+    /** Custom: the event-free part of wantsGeneticEnemyDeck, also used to show an enemy's Elo before the duel. */
+    public static boolean wantsGeneticEnemyDeck(EnemyData e, boolean arena) {
+        //custom: arena champions (arenaOnly) always play their own rated deck
+        if (!AdventurePlayer.usesGeneticEnemyDecks() || e == null || e.copyPlayerDeck || e.boss || e.arenaOnly)
+            return false;
+        if (arena || Current.player().hasChallenge())
             return true;
         int ownDecks = e.deck == null ? 0 : e.deck.length;
         return Current.player().getNetWinsAgainst(e.getName()) >= Math.max(ownDecks, 2);
     }
 
+    private static boolean useGeneticAIForEnemies() {
+        return Config.instance().getConfigData().enableGeneticAI
+                && (Current.player().isUsingCustomDeck() || Current.player().isHardorInsaneDifficulty());
+    }
+
+    /** Custom: hard arena duels hand out a random genetic deck, except to arena champions. */
+    private static boolean arenaChallengeGeneticDeck(EnemyData e) {
+        return Config.instance().getConfigData().enableGeneticAI && !e.arenaOnly;
+    }
+
+    /**
+     * Custom: the deck file the enemy will bring to a duel outside events, or null when it brings a generated,
+     * genetic or copied deck. Used for the Elo shown on the map and in the arena; generateEnemyDeck plays this file.
+     */
+    public static String plannedDeckPath(EnemySprite sprite, boolean arena) {
+        EnemyData e = sprite == null ? null : sprite.getData();
+        if (e == null || e.copyPlayerDeck || wantsGeneticEnemyDeck(e, arena))
+            return null;
+        boolean challenge = arena && Current.player().isHardorInsaneDifficulty(); //see arenaBattleChallenge
+        if (challenge ? arenaChallengeGeneticDeck(e) : e.usesLDADeck(useGeneticAIForEnemies()))
+            return null;
+        return sprite.getDuelDeckPath();
+    }
+
     private Deck generateEnemyDeck(EnemyData e) {
+        //custom: the first enemy plays the deck its sprite picked (the Elo shown before the duel) and remembers it
+        boolean first = enemy != null && e == enemy.getData();
         if (wantsGeneticEnemyDeck(e)) {
             Deck genetic = GeneticEnemyDecks.pick(e.colors);
             if (genetic != null)
                 return genetic;
         }
+        String path = first ? enemy.getDuelDeckPath() : null;
         if (arenaBattleChallenge) {
-            if (Config.instance().getConfigData().enableGeneticAI)
+            if (arenaChallengeGeneticDeck(e))
                 return Aggregates.random(DeckProxy.getAllGeneticAIDecks()).getDeck();
-            return e.generateDeck(Current.player().isFantasyMode(), false);
+            if (first) enemyDeckPath = path;
+            return e.generateDeck(path, Current.player().isFantasyMode(), false);
         }
-        boolean useGeneticAI = Config.instance().getConfigData().enableGeneticAI
-                && (Current.player().isUsingCustomDeck() || Current.player().isHardorInsaneDifficulty());
-        return e.generateDeck(Current.player().isFantasyMode(), useGeneticAI);
+        boolean useGeneticAI = useGeneticAIForEnemies();
+        if (first && !e.usesLDADeck(useGeneticAI)) enemyDeckPath = path;
+        return e.generateDeck(path, Current.player().isFantasyMode(), useGeneticAI);
+    }
+
+    /** Custom: the opponent's Elo for this duel: its deck's rating, or an estimate when that deck is not rated. */
+    private int opponentElo() {
+        EnemyData e = enemy.getData();
+        if (e.copyPlayerDeck && !chaosBattle) //a mirror match against the player's own deck
+            return Current.player().getDeckElo(playerDeckSlot);
+        Integer rated = EloRatings.of(enemyDeckPath);
+        return rated != null ? rated : EloRatings.estimate(e);
+    }
+
+    private String opponentEloText() {
+        EnemyData e = enemy.getData();
+        boolean exact = (e.copyPlayerDeck && !chaosBattle) || EloRatings.of(enemyDeckPath) != null;
+        return (exact ? "" : "~") + EloRatings.label(opponentElo());
     }
 
     private void startDeckPregeneration() {
@@ -726,6 +799,14 @@ public class DuelScene extends ForgeScene {
         final String scoutMsg = scoutReport.length() > 0 ? scoutReport.toString().trim() : null;
         final boolean showIntro = chaosBattle || isDeckMissing || enemy.getData().boss
             || (enemy.getData().copyPlayerDeck && Current.player().isUsingCustomDeck()) || scoutMsg != null;
+        //custom: both sides' Elo on the match screen avatars (not in events, the enemy's only in one on one duels)
+        if (eventData == null) {
+            final String playerElo = EloRatings.label(advPlayer.getDeckElo(playerDeckSlot));
+            final String enemyElo = enemy.getData().nextEnemy == null ? opponentEloText() : null;
+            VAvatar.setBadges(p -> p.isAI() ? enemyElo : playerElo);
+        } else {
+            VAvatar.setBadges(null);
+        }
         MatchController.setIntroShowing(showIntro);
         hostedMatch.startMatch(rules, appliedVariants, players, guiMap, bossBattle ? MusicPlaylist.BOSS : MusicPlaylist.MATCH);
         MatchController.instance.setGameView(hostedMatch.getGameView());
@@ -1068,6 +1149,7 @@ public class DuelScene extends ForgeScene {
         pregenToken++;
         pregenInFlight = false;
         pregenDecks = null;
+        VAvatar.setBadges(null); //custom: the Elo badges belong to this duel only
         Adventure.getInstance().renderTransitionScreen = true;
         return super.leave();
     }
@@ -1093,6 +1175,8 @@ public class DuelScene extends ForgeScene {
         else
             this.playerDeck = (Deck) Current.player().getSelectedDeck().copyTo("PlayerDeckCopy");
         this.chaosBattle = this.enemy.getData().copyPlayerDeck && Current.player().isFantasyMode();
+        this.enemyDeckPath = null; //custom: Elo
+        this.playerDeckSlot = eventData == null ? Current.player().getSelectedDeckIndex() : -1;
         this.AIExtras.clear();
         this.playerExtras.clear();
     }

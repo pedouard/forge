@@ -103,6 +103,28 @@ public class EnemyData implements Serializable {
     }
 
     public Deck generateDeck(boolean isFantasyMode, boolean useGeneticAI) {
+        return generateDeck(null, isFantasyMode, useGeneticAI);
+    }
+
+    /** Custom: whether generateDeck builds an LDA archetype deck instead of loading one of the enemy's decks. */
+    public boolean usesLDADeck(boolean useGeneticAI) {
+        return useGeneticAI && life > 16 && Config.instance().getSettingData().generateLDADecks;
+    }
+
+    /**
+     * Custom: the deck file this enemy brings when it plays one of its own decks: a random one for randomizeDeck
+     * enemies, otherwise the one its record against the player has unlocked. Null without decks.
+     */
+    public String pickDeckPath() {
+        if (deck == null || deck.length == 0)
+            return null;
+        if (randomizeDeck)
+            return Aggregates.random(deck);
+        return deck[Current.player().getEnemyDeckNumber(this.getName(), deck.length)];
+    }
+
+    /** Custom: deckPath (from pickDeckPath, picked earlier so the shown Elo matches the duel) or null to pick now. */
+    public Deck generateDeck(String deckPath, boolean isFantasyMode, boolean useGeneticAI) {
         boolean canUseGeneticAI = useGeneticAI && life > 16;
 
         if (canUseGeneticAI && Config.instance().getSettingData().generateLDADecks) {
@@ -116,10 +138,7 @@ public class EnemyData implements Serializable {
             return DeckgenUtil.buildLDACArchetypeDeck(fmt, true);
         }
 
-        if (randomizeDeck) {
-            return CardUtil.getDeck(Aggregates.random(deck), true, isFantasyMode, colors, life > 13, canUseGeneticAI);
-        }
-        return CardUtil.getDeck(deck[Current.player().getEnemyDeckNumber(this.getName(), deck.length)], true, isFantasyMode, colors, life > 13, canUseGeneticAI);
+        return CardUtil.getDeck(deckPath != null ? deckPath : pickDeckPath(), true, isFantasyMode, colors, life > 13, canUseGeneticAI);
     }
 
     public String getName(){

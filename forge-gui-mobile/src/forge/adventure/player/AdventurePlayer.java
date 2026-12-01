@@ -75,6 +75,8 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
     private final Array<Deck> boostersOwned = new Array<>();
     private final HashMap<String, Long> equippedItems = new HashMap<>();
     private final ArrayList<HashMap<String, Long>> deckLoadouts = new ArrayList<>();
+    //custom: Elo of each deck slot as {rating, games}, null = never played (1500, 0 games); kept in step with decks
+    private final ArrayList<int[]> deckElo = new ArrayList<>();
     private final List<AdventureQuestData> quests = new ArrayList<>();
     private final List<AdventureQuestData> unseenFinishedQuests = new ArrayList<>();
     private final List<AdventureEventData> events = new ArrayList<>();
@@ -138,6 +140,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         boostersOwned.clear();
         equippedItems.clear();
         deckLoadouts.clear();
+        deckElo.clear();
         characterFlags.clear();
         questFlags.clear();
         quests.clear();
@@ -813,6 +816,15 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
             deckLoadouts.add(loadout);
         }
 
+        //custom: deck Elo, absent in older saves (and for decks never played): 1500 with 0 games
+        deckElo.clear();
+        for (int i = 0; i < getDeckCount(); i++) {
+            int[] elo = null;
+            if (data.containsKey("deckElo_" + i) && data.containsKey("deckEloGames_" + i))
+                elo = new int[]{data.readInt("deckElo_" + i), data.readInt("deckEloGames_" + i)};
+            deckElo.add(elo);
+        }
+
         // Use false to skip loadout switching during load (equippedItems already loaded correctly above)
         setSelectedDeckSlot(data.readInt("selectedDeckIndex"), false);
         CardPool cardPool = CardPool.fromCardList(Lists.newArrayList((String[]) data.readObject("cards")));
@@ -1040,6 +1052,15 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
                 }
                 data.storeObject("deckLoadout_slots_" + i, loadoutSlots.toArray(new String[0]));
                 data.storeObject("deckLoadout_items_" + i, loadoutItems.toArray(new Long[0]));
+            }
+        }
+
+        //custom: deck Elo, only for decks that have played
+        for (int i = 0; i < getDeckCount(); i++) {
+            int[] elo = i < deckElo.size() ? deckElo.get(i) : null;
+            if (elo != null) {
+                data.store("deckElo_" + i, elo[0]);
+                data.store("deckEloGames_" + i, elo[1]);
             }
         }
 
@@ -2022,6 +2043,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         deck = decks.set(selectedDeckIndex, new Deck(Forge.getLocalizer().getMessage("lblEmptyDeck")));
         ensureDeckLoadoutsSize();
         deckLoadouts.set(selectedDeckIndex, null);
+        resetDeckElo(selectedDeckIndex); //custom: a cleared slot starts over
     }
 
     /**
@@ -2034,11 +2056,14 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         if (oldIndex < deckLoadouts.size()) {
             deckLoadouts.remove(oldIndex);
         }
+        if (oldIndex < deckElo.size()) //custom: the Elo moves with the decks after it
+            deckElo.remove(oldIndex);
     }
 
     public void addDeck(){
         decks.add(new Deck(Forge.getLocalizer().getMessage("lblEmptyDeck")));
         deckLoadouts.add(null);
+        resetDeckElo(decks.size() - 1); //custom
     }
 
     /**
@@ -2055,6 +2080,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         ensureDeckLoadoutsSize();
         HashMap<String, Long> sourceLoadout = selectedDeckIndex < deckLoadouts.size() ? deckLoadouts.get(selectedDeckIndex) : null;
         deckLoadouts.set(i, sourceLoadout != null ? new HashMap<>(sourceLoadout) : null);
+        resetDeckElo(i); //custom: the copy has not played yet
         return i;
     }
 
@@ -2069,6 +2095,7 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
             return -1;
         CanonicalPrintings.convert(newDeck, null);
         decks.set(i, newDeck);
+        resetDeckElo(i); //custom
         // The player may have the empty slot selected, so refresh the selected deck from it
         if (i == selectedDeckIndex)
             setSelectedDeckSlot(i, false);
@@ -2091,6 +2118,37 @@ public class AdventurePlayer implements Serializable, SaveFileContent {
         while (deckLoadouts.size() < getDeckCount()) {
             deckLoadouts.add(null);
         }
+    }
+
+    /** Custom: the Elo of a deck slot, 1500 for a slot that has not played (or does not exist). */
+    public int getDeckElo(int slot) {
+        int[] elo = slot >= 0 && slot < deckElo.size() && slot < getDeckCount() ? deckElo.get(slot) : null;
+        return elo == null ? EloRatings.START : elo[0];
+    }
+
+    /** Custom: rated adventure duels played with a deck slot. */
+    public int getDeckEloGames(int slot) {
+        int[] elo = slot >= 0 && slot < deckElo.size() && slot < getDeckCount() ? deckElo.get(slot) : null;
+        return elo == null ? 0 : elo[1];
+    }
+
+    /** Custom: one adventure duel played with a deck slot, against an opponent rated (or estimated) opponentElo. */
+    public void recordDeckResult(int slot, int opponentElo, boolean won) {
+        if (slot < 0 || slot >= getDeckCount())
+            return;
+        ensureDeckEloSize();
+        deckElo.set(slot, new int[]{EloRatings.updated(getDeckElo(slot), opponentElo, won ? 1 : 0), getDeckEloGames(slot) + 1});
+    }
+
+    private void resetDeckElo(int slot) {
+        ensureDeckEloSize();
+        if (slot >= 0 && slot < deckElo.size())
+            deckElo.set(slot, null);
+    }
+
+    private void ensureDeckEloSize() {
+        while (deckElo.size() < getDeckCount())
+            deckElo.add(null);
     }
 
     public boolean isEmptyDeck(int deckIndex) {

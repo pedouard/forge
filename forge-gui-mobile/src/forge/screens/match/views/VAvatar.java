@@ -23,6 +23,8 @@ import forge.util.AITimeoutTracker;
 import forge.util.ThreadUtil;
 import forge.util.Utils;
 
+import java.util.function.Function;
+
 import static forge.assets.FSkin.getDefaultSkinFile;
 
 public class VAvatar extends FDisplayObject {
@@ -42,6 +44,27 @@ public class VAvatar extends FDisplayObject {
     static {
         // wakes the renderer when the bar is due (needed if continuous rendering is off)
         AITimeoutTracker.setRepaintHook(() -> Gdx.graphics.requestRendering());
+    }
+
+    //custom: a short text on top of each avatar (adventure duels show both sides' Elo), null for none
+    private static volatile Function<PlayerView, String> badges;
+    private static final Color BADGE_TEXT = Color.valueOf("E9A83C"); //Lamplight gold
+    private static final Color BADGE_BG = new Color(0.08f, 0.09f, 0.1f, 0.72f);
+
+    public static void setBadges(Function<PlayerView, String> provider) {
+        badges = provider;
+    }
+
+    private void drawBadge(Graphics g, float w) {
+        final Function<PlayerView, String> provider = badges;
+        final String text = provider == null ? null : provider.apply(player);
+        if (text == null || text.isEmpty()) return;
+        final FSkinFont font = VPhaseIndicator.BASE_FONT;
+        final float padX = VPhaseIndicator.PADDING_X;
+        final float textW = Math.min(w, font.getBounds(text).width + 2 * padX);
+        final float textH = font.getLineHeight();
+        g.fillRect(BADGE_BG, (w - textW) / 2, 0, textW, textH);
+        g.drawText(text, font, BADGE_TEXT, 0, 0, w, textH, false, Align.center, true);
     }
 
     private void drawAITimeoutBar(Graphics g, float w, float h) {
@@ -172,6 +195,7 @@ public class VAvatar extends FDisplayObject {
         }
 
         drawAITimeoutBar(g, w, h);
+        drawBadge(g, w);
         if (Forge.altPlayerLayout && Forge.isLandscapeMode())
             return;
 

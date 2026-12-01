@@ -14,6 +14,7 @@ import forge.adventure.player.AdventurePlayer;
 import forge.adventure.stage.GameHUD;
 import forge.adventure.util.Controls;
 import forge.adventure.util.Current;
+import forge.adventure.util.EloRatings;
 import forge.card.CardRules;
 import forge.deck.CardPool;
 import forge.deck.Deck;
@@ -325,6 +326,8 @@ public class DeckSelectScene extends UIScene {
         sb.append("[%125][#E9A83C]").append(deck.getName()).append("[]  ");
         if (total > 0) sb.append(Controls.colorIdToTypingString(mainColors(deck)));
         sb.append("[%]");
+        //custom: the deck's Elo from the adventure duels it played
+        sb.append("\n[%90][#E9A83C]").append(EloRatings.deckLabel(Current.player().getDeckElo(slot), Current.player().getDeckEloGames(slot))).append("[]");
         sb.append("\n[%90][#A7ADB6]").append(total).append(" cards · ").append(side).append(" in sideboard[]\n");
         sb.append("[%90][#ECEEF1]").append(creatures).append(" creatures · ").append(spells).append(" other spells · ").append(lands).append(" lands[]\n");
         if (nonLand > 0)

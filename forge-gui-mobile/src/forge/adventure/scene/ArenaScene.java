@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Array;
 import com.github.tommyettinger.textra.TextraButton;
 import com.github.tommyettinger.textra.TextraLabel;
@@ -166,6 +167,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
     @Override
     public void setWinner(boolean winner, boolean isArena) {
         enable = false;
+        refreshPlayerElo(); //custom
         Array<ArenaRecord> winners = new Array<>();
         Array<EnemySprite> winnersEnemies = new Array<>();
         for (int i = 0; i < fighters.size - 2; i += 2) {
@@ -333,9 +335,15 @@ public class ArenaScene extends UIScene implements IAfterMatch {
                 enemyData = WorldData.getEnemy(data.enemyPool[rand.nextInt(data.enemyPool.length)]);
             EnemySprite enemy = new EnemySprite(enemyData);
             enemies.add(enemy);
-            fighters.add(new ArenaRecord(new Image(enemy.getAvatar()), enemyData.getDisplayName()));
+            ArenaRecord record = new ArenaRecord(new Image(enemy.getAvatar()), enemyData.getDisplayName());
+            Integer elo = enemy.getElo(true); //custom: the Elo of the deck the champion brings
+            record.elo = elo == null ? "" : EloRatings.label(elo);
+            fighters.add(record);
         }
-        fighters.add(new ArenaRecord(new Image(Current.player().avatar()), Current.player().getName()));
+        ArenaRecord you = new ArenaRecord(new Image(Current.player().avatar()), Current.player().getName());
+        int slot = Current.player().getSelectedDeckIndex(); //custom: the player's deck Elo
+        you.elo = EloRatings.deckLabel(Current.player().getDeckElo(slot), Current.player().getDeckEloGames(slot));
+        fighters.add(you);
         player = fighters.get(fighters.size - 1).actor;
 
         goldLabel.setText("[+GoldCoin] " + data.entryFee);
@@ -348,6 +356,8 @@ public class ArenaScene extends UIScene implements IAfterMatch {
         int gridHeight = data.rounds + 1;
         arenaPlane.setSize(gridWidth * gridSize, gridHeight * gridSize * 2);
         int fighterIndex = 0;
+        nameRow = new Group(); //custom: names and Elo under the first round, see drawArena
+        nameRow.setSize(gridWidth * gridSize, 0);
         for (int x = 0; x < gridWidth; x++) {
             for (int y = 0; y < gridHeight; y++) {
                 if (x % Math.pow(2, y + 1) == Math.pow(2, y)) {
@@ -356,6 +366,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
                             float widthDiff = gridSize - fighters.get(fighterIndex).actor.getWidth();
                             fighters.get(fighterIndex).actor.setPosition(x * gridSize + widthDiff / 2, y * gridSize * 2 + widthDiff / 2);
                             arenaPlane.addActor(fighters.get(fighterIndex).actor);
+                            addNameLabel(fighters.get(fighterIndex), x * gridSize + gridSize / 2);
                             fighterIndex++;
                         }
                     }
@@ -388,7 +399,41 @@ public class ArenaScene extends UIScene implements IAfterMatch {
                 }
             }
         }
+        //top-align the labels of the row
+        for (Actor label : nameRow.getChildren())
+            label.setY(nameRow.getHeight() - label.getHeight());
         drawArena();
+    }
+
+    private Group nameRow;
+
+    /** Custom: a fighter's name (without the " Champion" every arena champion shares) and Elo, centred under it. */
+    private void addNameLabel(ArenaRecord record, float centerX) {
+        String name = record.name == null ? "" : record.name.replaceFirst(" Champion( \\d+)?$", "");
+        String text = "[%55][#ECEEF1]" + name.replace("[", "[[") + (record.elo.isEmpty() ? "" : "\n[#E9A83C]" + record.elo);
+        TextraLabel label = Controls.newTextraLabel(text);
+        label.setAlignment(Align.top);
+        label.setWrap(true);
+        float width = gridSize * 2 - 2;
+        label.setWidth(width);
+        label.layout();
+        label.setSize(width, label.getPrefHeight());
+        label.setX(centerX - width / 2);
+        nameRow.addActor(label);
+        nameRow.setHeight(Math.max(nameRow.getHeight(), label.getHeight()));
+        if (record.actor == player)
+            playerNameLabel = label;
+    }
+
+    private TextraLabel playerNameLabel;
+
+    /** Custom: the player's deck Elo under the bracket after each round. */
+    private void refreshPlayerElo() {
+        if (playerNameLabel == null)
+            return;
+        int slot = Current.player().getSelectedDeckIndex();
+        String elo = EloRatings.deckLabel(Current.player().getDeckElo(slot), Current.player().getDeckEloGames(slot));
+        playerNameLabel.setText("[%55][#ECEEF1]" + Current.player().getName().replace("[", "[[") + "\n[#E9A83C]" + elo);
     }
 
     void drawArena() {
@@ -401,6 +446,10 @@ public class ArenaScene extends UIScene implements IAfterMatch {
                 arenaTable.add(Controls.newTextraLabel("[;][%150]" + GameScene.instance().getAdventurePlayerLocation(true, true) + " Arena")).top();
                 arenaTable.row();
                 arenaTable.add(arenaPlane).width(arenaPlane.getWidth()).height(arenaPlane.getHeight());
+                if (nameRow != null) { //custom: names and Elo under the bracket
+                    arenaTable.row();
+                    arenaTable.add(nameRow).width(nameRow.getWidth()).height(nameRow.getHeight()).padTop(2);
+                }
                 pane.setActor(arenaTable);
             } else {
                 arenaTable.add(Controls.newTextraLabel("[;][%150]" + GameScene.instance().getAdventurePlayerLocation(true, true) + " Arena")).colspan(3).top();
@@ -434,6 +483,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
     class ArenaRecord {
         Actor actor;
         String name;
+        String elo = ""; //custom
 
         ArenaRecord(Actor a, String n) {
             actor = a;

@@ -1,5 +1,6 @@
 package forge.adventure.character;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.ai.steer.Steerable;
 import com.badlogic.gdx.ai.steer.SteeringAcceleration;
 import com.badlogic.gdx.ai.steer.SteeringBehavior;
@@ -9,9 +10,11 @@ import com.badlogic.gdx.ai.utils.Location;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Array;
 import forge.Forge;
 import forge.StaticData;
@@ -21,9 +24,12 @@ import forge.adventure.data.EnemyData;
 import forge.adventure.data.ModifierData;
 import forge.adventure.data.RewardData;
 import forge.adventure.player.AdventurePlayer;
+import forge.adventure.scene.DuelScene;
 import forge.adventure.util.CardUtil;
 import forge.adventure.util.Config;
+import forge.adventure.util.Controls;
 import forge.adventure.util.Current;
+import forge.adventure.util.EloRatings;
 import forge.adventure.util.MapDialog;
 import forge.adventure.util.Reward;
 import forge.adventure.util.pathfinding.MovementBehavior;
@@ -475,7 +481,71 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
     public void overrideDeck(String deckPath) {
         data.deck = new String[1];
         data.deck[0] = deckPath;
+        randomDeckPath = null; //custom
     }
+
+    //custom: Elo. A randomizeDeck enemy picks its deck once, so the Elo shown on the map is the deck it duels with.
+    private String randomDeckPath;
+    //custom: the Elo (rating or estimate) of the deck it brought to its last duel, scales its rewards; null before
+    private Integer duelElo;
+
+    public void setDuelElo(Integer elo) {
+        duelElo = elo;
+    }
+
+    /** Custom: the deck file this enemy duels with when it plays one of its own decks (see DuelScene.plannedDeckPath). */
+    public String getDuelDeckPath() {
+        if (data.randomizeDeck) {
+            if (randomDeckPath == null)
+                randomDeckPath = data.pickDeckPath();
+            return randomDeckPath;
+        }
+        return data.pickDeckPath();
+    }
+
+    /** Custom: the Elo of the deck this enemy brings to a duel, or null when that deck is not rated or generated. */
+    public Integer getElo(boolean arena) {
+        return EloRatings.of(DuelScene.plannedDeckPath(this, arena));
+    }
+
+    private String eloText;
+    private Integer eloShown;
+    private float eloCheckTimer;
+
+    private void drawElo(Batch batch) {
+        //the planned deck changes only after a duel, so it is looked up again about once a second
+        eloCheckTimer -= Gdx.graphics.getDeltaTime();
+        if (eloCheckTimer <= 0f) {
+            eloCheckTimer = 1f;
+            Integer elo = null;
+            try { elo = getElo(false); } catch (Exception ignored) { }
+            if (!java.util.Objects.equals(elo, eloShown)) {
+                eloShown = elo;
+                eloText = elo == null ? null : String.valueOf(elo);
+            }
+        }
+        if (eloText == null)
+            return;
+        BitmapFont font = Controls.getSkin().getFont("default");
+        float sx = font.getData().scaleX, sy = font.getData().scaleY;
+        Color old = font.getColor().cpy();
+        try {
+            font.getData().setScale(sx * ELO_TEXT_SCALE, sy * ELO_TEXT_SCALE);
+            float x = getX() + getWidth() / 2f, y = getY() - 1f;
+            //a dark outline keeps the gold digits readable on any ground
+            font.setColor(ELO_SHADOW);
+            font.draw(batch, eloText, x - 50f + 0.6f, y - 0.6f, 100f, Align.center, false);
+            font.setColor(ELO_TEXT);
+            font.draw(batch, eloText, x - 50f, y, 100f, Align.center, false);
+        } finally {
+            font.getData().setScale(sx, sy);
+            font.setColor(old);
+        }
+    }
+
+    private static final float ELO_TEXT_SCALE = 0.55f;
+    private static final Color ELO_TEXT = Color.valueOf("E9A83C"); //Lamplight gold
+    private static final Color ELO_SHADOW = new Color(0.05f, 0.05f, 0.06f, 0.85f);
 
     @Override
     public String getName() {
@@ -597,11 +667,14 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
             Deck enemyDeck = Current.latestDeck();
             CardPool deckNoRestrictedEditions = enemyDeck.getMain().getFilteredPool(PaperCardPredicates.onlyPrintedInEditions(Config.instance().getConfigData().restrictedEditions).negate());
             CardPool deckNoBasicLands = deckNoRestrictedEditions.getFilteredPool(PaperCardPredicates.fromRules(CardRulesPredicates.NOT_BASIC_LAND));
+            //custom: the enemies.json reward lines grow with the Elo of the deck it brought (see EloRatings.scaledReward)
+            double eloMultiplier = duelElo == null ? 1.0 : EloRatings.rewardMultiplier(duelElo);
+            System.out.printf("Elo rewards: %s, deck Elo %s, multiplier %.2f%n", getName(), duelElo, eloMultiplier);
 
             for (RewardData rdata : data.rewards) {
                 if (isBlockedByModifiers(ModifierData.enemyRewardType(rdata)))
                     continue;
-                rewardCollectionPool.addAll(rdata.generate(false, enemyDeck == null ? null : deckNoBasicLands.toFlatList(), true));
+                rewardCollectionPool.addAll(EloRatings.scaledReward(rdata, eloMultiplier).generate(false, enemyDeck == null ? null : deckNoBasicLands.toFlatList(), true));
             }
         }
         if (this.rewards != null) { // Collect additional rewards.
@@ -680,6 +753,7 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
             TextureRegion TR = new TextureRegion(T, 16, 0, 16, 16);
             batch.draw(TR, getX(), getY() + 16, 16*getScaleX(), 16*getScaleY());
         }
+        drawElo(batch); //custom: the Elo of the deck it will bring, under its feet
     }
 
     public float speed() {

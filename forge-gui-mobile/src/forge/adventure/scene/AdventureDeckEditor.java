@@ -14,6 +14,7 @@ import forge.adventure.util.CanonicalPrintings;
 import forge.adventure.util.CardUtil;
 import forge.adventure.util.Config;
 import forge.adventure.util.Current;
+import forge.adventure.util.EloRatings;
 import forge.assets.FImage;
 import forge.assets.FSkinColor;
 import forge.assets.FSkinFont;
@@ -1841,6 +1842,12 @@ public class AdventureDeckEditor extends FDeckEditor {
         public String getDeckDisplayName() {
             if (currentDeck == null)
                 return "New Deck";
+            //custom: the selected deck's Elo next to its name
+            AdventurePlayer player = Current.player();
+            if (player != null && currentDeck == player.getSelectedDeck()) {
+                int slot = player.getSelectedDeckIndex();
+                return currentDeck.getName() + "  ·  " + EloRatings.deckLabel(player.getDeckElo(slot), player.getDeckEloGames(slot));
+            }
             return currentDeck.getName();
         }
 

@@ -47,6 +47,7 @@ public final class DevAutoShot {
     /**
      * Executes commands written to DIR/cmd.txt (one per line), then deletes the file:
      *   click X Y      tap at screenshot coordinates (the saved images' pixel space)
+     *   scroll X Y N   mouse wheel N steps at X Y (positive scrolls down, e.g. a settings list)
      *   key NAME       press a libGDX key (Input.Keys name, e.g. ENTER, ESCAPE, UP, F9, SPACE)
      *   type TEXT      type characters
      *   console CMD    run an adventure console command (e.g. "spawn enemy Goblin")
@@ -79,6 +80,12 @@ public final class DevAutoShot {
                     case "move": { //move X Y: mouse moves to X Y without clicking (hover)
                         String[] xy = arg.split("[ ,]+");
                         if (in != null) { in.mouseMoved(Math.round(Float.parseFloat(xy[0]) * sx), Math.round(Float.parseFloat(xy[1]) * sy)); }
+                        break;
+                    }
+                    case "scroll": { //scroll X Y N: mouse wheel N steps at X Y, positive scrolls down
+                        String[] a = arg.split("[ ,]+");
+                        int x = Math.round(Float.parseFloat(a[0]) * sx), y = Math.round(Float.parseFloat(a[1]) * sy);
+                        if (in != null) { in.mouseMoved(x, y); in.scrolled(0, a.length > 2 ? Float.parseFloat(a[2]) : 1f); }
                         break;
                     }
                     case "key": {

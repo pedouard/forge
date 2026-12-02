@@ -2966,7 +2966,11 @@ public class VPlayerPanel extends FContainer {
                 final float w = cardW * scale, h = cardH * scale;
                 final float clear = isTableColumnPrompt() ? 0f : VPrompt.TABLE_FADE; //clear of the prompt bar's frosted edge
                 final float y = restY + (getHeight() - h - Utils.scale(4) - clear - restY) * l;
-                fan.get(i).setBounds(left + i * step + push - (w - cardW) / 2, y, w, h);
+                float x = left + i * step + push - (w - cardW) / 2;
+                if (l > 0f) { //a raised end card grows past the strip and was cut off there: keep it inside
+                    x = Math.max(0f, Math.min(x, getWidth() - w));
+                }
+                fan.get(i).setBounds(x, y, w, h);
             }
         }
 

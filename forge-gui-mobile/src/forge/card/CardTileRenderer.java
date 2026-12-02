@@ -53,7 +53,7 @@ public final class CardTileRenderer {
     private static final Color PLATE = new Color(0.07f, 0.075f, 0.085f, 0.94f); //custom: denser plates so values read on busy art
     private static final Color STRIP = new Color(0.06f, 0.065f, 0.075f, 0.9f);
     private static final Color FADE_CLEAR = new Color(0f, 0f, 0f, 0f), FADE_DARK = new Color(0f, 0f, 0f, 0.7f);
-    private static final Color TAPPED_VEIL = new Color(0.04f, 0.045f, 0.05f, 0.52f);
+    private static final Color TAPPED_VEIL = new Color(0.04f, 0.045f, 0.05f, 0.6f);
     private static final Color UNSELECTABLE_VEIL = new Color(0f, 0f, 0f, 0.6f);
     private static final Color HOVER = new Color(1f, 1f, 1f, 0.85f);
     private static final Color PLACEHOLDER = rgb(0x282b30);

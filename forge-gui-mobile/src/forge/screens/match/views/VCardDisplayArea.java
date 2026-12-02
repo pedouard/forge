@@ -457,7 +457,7 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
 
     // ---- //custom: art tiles (FPref.UI_ART_TILES), used by the battlefield rows ----
     private static final float TILE_BAND = 0.13f;   //share of the row kept toward the middle of the table for tabs and combatants
-    private static final float TILE_RATIO = 0.8f;   //tile width / height
+    private static final float TILE_RATIO = 1f;     //tile width / height: square, so more of the landscape art shows and a tapped tile turns sideways in place
     private static final float CHIP_HEIGHT = 0.68f; //land chip height / row height
     private static final float PILE_STEP = 0.07f;   //offset between the cards of a pile, as a share of its width
     private static final int PILE_DEPTH = 3;        //cards under the top one that still show an edge
@@ -720,8 +720,8 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
         private CardTileRenderer.Kind tile;
         private int tileGroup; //cards in the pile this tile tops, shown as a count when above 1
         private float tileTapped = -1f; //0 untapped to 1 tapped, eased toward the card's state
-        private static final float TILE_TAP_TILT = 14f / 90f; //share of the tapped angle a tapped tile turns
-        private static final float TILE_TAP_SCALE = 0.1f; //how much smaller a tapped tile gets, so its tilted corners stay in place
+        private static final float TILE_TAP_TILT = 1f; //share of the tapped angle a tapped tile turns: all the way, square tiles keep their footprint
+        private static final float TILE_TAP_SCALE = 0.08f; //how much smaller a tapped tile gets, a gap from its neighbours
 
         private CardAreaPanel(CardView card0) {
             super(card0);
@@ -769,8 +769,8 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
         }
 
         /**
-         * Custom: where this card's art tile is drawn, in screen coordinates (a tapped tile is a little smaller; its
-         * small tilt is left out). A card piled under identical ones gives the pile's top tile, the one that shows.
+         * Custom: where this card's art tile is drawn, in screen coordinates (a tapped tile is a little smaller and
+         * turned sideways, which a square tile does in place). A card piled under identical ones gives the pile's top tile, the one that shows.
          * @return false when the card is drawn as a full card
          */
         public boolean getTileRect(Rectangle out) {

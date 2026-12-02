@@ -1316,6 +1316,11 @@ public class Player extends GameEntity implements Comparable<Player> {
                     runParams.put(AbilityKey.CanReveal, false);
                 }
 
+                //custom: log the draw (the card is only in the structured form, for views that may show it)
+                game.fireEvent(new GameEventAddLog(GameLogEntryType.ZONE_CHANGE,
+                        TextUtil.concatWithSpace(getName(), Lang.joinVerb(getName(), "draw"), "a card"),
+                        null, GameLogFact.of(GameLogFact.Kind.DRAW, getView(), CardView.get(c))));
+
                 // Run triggers
                 runParams.put(AbilityKey.Card, c);
                 runParams.put(AbilityKey.Number, numDrawnThisTurn);

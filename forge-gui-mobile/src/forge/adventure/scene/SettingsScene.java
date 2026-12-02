@@ -421,6 +421,7 @@ public class SettingsScene extends UIScene {
         addCheckBox(localizer.getMessageorUseDefault("lblCompactZoneTabs", "Compact Zone Tabs (Landscape Mode)"), ForgePreferences.FPref.UI_COMPACT_ZONE_TABS, VPlayerPanel::reloadZoneOverlay);
         addCheckBox(localizer.getMessageorUseDefault("lblFrostedStyle", "Frosted Style (Match Screen)"), ForgePreferences.FPref.UI_FROSTED_STYLE, VPlayerPanel::reloadFrosted);
         addCheckBox(localizer.getMessage("lblAnimatedCardTapUntap"), ForgePreferences.FPref.UI_ANIMATED_CARD_TAPUNTAP);
+        addCheckBox(localizer.getMessageorUseDefault("lblDuelEffects", "Duel Effects (numbers, card trails, turn banner)"), ForgePreferences.FPref.UI_DUEL_EFFECTS); //custom
         String currentAnim;
         switch (CardFlightOverlay.style()) { // maps legacy "true"/"false" values too
             case OFF: currentAnim = "Off"; break;

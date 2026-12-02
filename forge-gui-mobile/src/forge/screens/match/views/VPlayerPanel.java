@@ -692,6 +692,7 @@ public class VPlayerPanel extends FContainer {
     public VAvatar getAvatar() {
         return avatar;
     }
+    public FDisplayObject getLifeDisplay() { return lblLife; } //custom: duel effects anchor life changes here
 
     /** The endpoint faces into the battlefield, away from this panel's life and zone text. */
     public Vector2 getTargetingArrowOrigin() {

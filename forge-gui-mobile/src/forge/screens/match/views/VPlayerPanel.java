@@ -149,6 +149,26 @@ public class VPlayerPanel extends FContainer {
         return isTableLayout() && !isFlipped();
     }
 
+    /**
+     * Custom: where the table layout's hand fan is on screen, for the prompt bar below it.
+     * @param out set to the hand strip's left (x) and right (y) ends
+     * @param fanEnds set to the resting fan's left (x) and right (y) ends
+     * @return false when this panel has no hand fan showing
+     */
+    public boolean getTableHandSpan(Vector2 out, Vector2 fanEnds) {
+        if (!isTableHand() || !tableHandShown) { return false; }
+        final VDisplayArea area = zoneTabs.get(ZoneType.Hand).getDisplayArea();
+        if (!(area instanceof HandDisplay hd) || !area.isVisible() || area.getWidth() <= 1) { return false; }
+        out.set(area.screenPos.x, area.screenPos.x + area.getWidth());
+        if (hd.fan.isEmpty()) {
+            fanEnds.set(out.y, out.y);
+        } else {
+            final float l = area.screenPos.x + hd.left;
+            fanEnds.set(l, l + hd.cardW + hd.step * (hd.fan.size() - 1));
+        }
+        return true;
+    }
+
     /** @return true for a card in the table layout's hand fan: hovering raises it at full size, so it needs no magnifier */
     public static boolean isTableHandCard(FDisplayObject object) {
         if (!(object instanceof CardAreaPanel panel) || !isTableLayout()) { return false; }
@@ -2857,7 +2877,7 @@ public class VPlayerPanel extends FContainer {
                 final float l = lift[i];
                 final float scale = 1f + (LIFT_SCALE - 1f) * l;
                 final float w = cardW * scale, h = cardH * scale;
-                final float y = restY + (getHeight() - h - Utils.scale(4) - restY) * l;
+                final float y = restY + (getHeight() - h - Utils.scale(4) - VPrompt.TABLE_FADE - restY) * l; //clear of the prompt bar's frosted edge
                 fan.get(i).setBounds(left + i * step + push - (w - cardW) / 2, y, w, h);
             }
         }

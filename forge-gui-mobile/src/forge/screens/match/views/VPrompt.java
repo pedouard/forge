@@ -45,6 +45,16 @@ public class VPrompt extends FContainer {
     private String frostedSource, frostedText; //the frosted message block is fitted once per message and size, not every frame
     private float frostedW, frostedH;
     private FSkinFont frostedFont;
+    private boolean frostedTable;
+    private float frostedLeft, frostedFanX; //custom: width of the block left of the table hand fan (0 when centred as usual), and where the fan began
+    private static final float TABLE_TEXT_X = Utils.scale(8);
+    //custom: duel table, the hand fan rests on this bar and slides under a frosted edge above it
+    public static final float TABLE_FADE = Math.round(HEIGHT * 0.4f);
+    private static final Color FADE_CLEAR = new Color(30 / 255f, 35 / 255f, 40 / 255f, 0f);
+    private static final Color FADE_GLASS = new Color(30 / 255f, 35 / 255f, 40 / 255f, 0.9f); //about how dark the bar looks
+    private static final Color FADE_EDGE = new Color(1f, 1f, 1f, 0.2f);
+    private final com.badlogic.gdx.math.Vector2 tableStrip = new com.badlogic.gdx.math.Vector2(), tableFan = new com.badlogic.gdx.math.Vector2();
+    private boolean tableHand; //read each frame in drawBackground
     public static final FSkinFont FONT = FSkinFont.get(14);
     public static FSkinColor getBackColor() {
         if (Forge.isMobileAdventureMode)
@@ -392,9 +402,42 @@ public class VPrompt extends FContainer {
         if (isFrostedMatch()) {
             //the match's own prompt lets the background show through, a dialog's prompt must hide what is behind it
             g.fillRect(overMatch ? COMPACT_SCRIM : GLASS_SOLID, 0, 0, getWidth(), getHeight());
+            tableHand = readTableHand();
+            if (tableHand) { //custom: the hand's lower edge fades into the bar's glass instead of being cut off
+                //under the cards only, so the table beside them keeps its look
+                g.fillGradientRect(FADE_CLEAR, FADE_GLASS, true, tableFan.x - screenPos.x, -TABLE_FADE, tableFan.y - tableFan.x, TABLE_FADE);
+                g.fillRect(FADE_EDGE, tableStrip.x - screenPos.x, 0, tableStrip.y - tableStrip.x, Utils.scale(1));
+            }
             return;
         }
+        tableHand = false;
         g.fillRect(getBackColor(), 0, 0, getWidth(), getHeight());
+    }
+
+    //custom: duel table, where the own hand strip and fan are above this bar; false when there is none
+    private boolean readTableHand() {
+        if (!overMatch || !VPlayerPanel.isTableLayout()) { return false; }
+        final forge.screens.match.MatchScreen view = MatchController.getView();
+        final VPlayerPanel bottom = view == null ? null : view.getBottomPlayerPanel();
+        return bottom != null && bottom.getTableHandSpan(tableStrip, tableFan);
+    }
+
+    //custom: duel table, the turn colours, the phase label and the table stack already show priority, the phase and the
+    //stack, so the status block keeps the turn and the step: "Turn: 5 (Anne) · Declare Blockers Step"
+    private static String shortenForTable(String text) {
+        final String priority = Forge.getLocalizer().getMessage("lblPriority") + ":";
+        final String phase = Forge.getLocalizer().getMessage("lblPhase") + ":";
+        final String stack = Forge.getLocalizer().getMessage("lblStack") + ":";
+        if (!text.contains(phase) || !text.contains(stack)) { return text; } //not the status block
+        final StringBuilder sb = new StringBuilder();
+        for (String line : text.split("\n")) {
+            line = line.trim();
+            if (line.isEmpty() || line.startsWith(priority) || line.startsWith(stack)) { continue; }
+            if (line.startsWith(phase)) { line = line.substring(phase.length()).trim(); }
+            if (sb.length() > 0) { sb.append('\n'); }
+            sb.append(line);
+        }
+        return sb.length() > 0 ? sb.toString() : text;
     }
     
     private class MessageLabel extends FDisplayObject {
@@ -428,6 +471,15 @@ public class VPrompt extends FContainer {
             return true;
         }
 
+        //the biggest font from 14 down to 11 that fits the text in two lines, or null
+        private FSkinFont fitFont(String text, float w, float h) {
+            for (int size = 14; size >= 11; size--) {
+                final FSkinFont font = FSkinFont.get(size);
+                if (renderer.getWrappedBounds(text, font, w).height <= Math.min(h, font.getLineHeight() * 2.1f)) { return font; }
+            }
+            return null;
+        }
+
         @Override
         public void draw(Graphics g) {
             if (!StringUtils.isEmpty(message)) {
@@ -436,19 +488,35 @@ public class VPrompt extends FContainer {
                 float w = getWidth() - 2 * PADDING;
                 float h = getHeight() - 2 * PADDING;
                 if (isFrostedMatch()) { //one tidy block: the biggest font that fits two lines, centred
-                    if (!message.equals(frostedSource) || w != frostedW || h != frostedH) {
+                    if (!message.equals(frostedSource) || w != frostedW || h != frostedH || tableHand != frostedTable
+                            || tableHand && tableFan.x != frostedFanX) {
                         frostedSource = message;
                         frostedW = w;
                         frostedH = h;
-                        frostedText = FROSTED_BREAKS.matcher(message.trim()).replaceAll("  \u00b7  ");
-                        FSkinFont font = FONT;
-                        for (int size = 14; size >= 11; size--) {
-                            font = FSkinFont.get(size);
-                            if (renderer.getWrappedBounds(frostedText, font, w).height <= Math.min(h, font.getLineHeight() * 2.1f)) { break; }
+                        frostedTable = tableHand;
+                        frostedFanX = tableFan.x;
+                        frostedLeft = 0;
+                        if (tableHand) { //custom: duel table, the shorter block left of the hand fan when it fits there
+                            final String text = FROSTED_BREAKS.matcher(shortenForTable(message).trim()).replaceAll("  \u00b7  ");
+                            final float leftW = Math.max(getWidth() * 0.22f, tableFan.x - screenPos.x - Utils.scale(10)) - TABLE_TEXT_X;
+                            final FSkinFont font = leftW < w ? fitFont(text, leftW, h) : null;
+                            if (font != null) {
+                                frostedText = text;
+                                frostedFont = font;
+                                frostedLeft = leftW;
+                            }
                         }
-                        frostedFont = font;
+                        if (frostedLeft == 0) { //a long prompt keeps the whole bar
+                            frostedText = FROSTED_BREAKS.matcher(message.trim()).replaceAll("  \u00b7  ");
+                            final FSkinFont font = fitFont(frostedText, w, h);
+                            frostedFont = font != null ? font : FSkinFont.get(11);
+                        }
                     }
-                    renderer.drawText(g, frostedText, frostedFont, getForeColor(), x, y, w, h, y, h, true, Align.center, true);
+                    if (frostedLeft > 0) {
+                        renderer.drawText(g, frostedText, frostedFont, getForeColor(), TABLE_TEXT_X, y, frostedLeft, h, y, h, true, Align.left, true);
+                    } else {
+                        renderer.drawText(g, frostedText, frostedFont, getForeColor(), x, y, w, h, y, h, true, Align.center, true);
+                    }
                     return;
                 }
                 renderer.drawText(g, message, FONT, getForeColor(), x, y, w, h, y, h, true, Align.center, true);

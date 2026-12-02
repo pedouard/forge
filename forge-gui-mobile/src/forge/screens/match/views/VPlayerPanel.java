@@ -110,7 +110,6 @@ public class VPlayerPanel extends FContainer {
     private static int tableLayoutCache = -1;
     private static boolean twoPlayers; //the match being shown has exactly two players, set when its panels are made
     private static final float TABLE_HAND_STRIP_RATIO = 0.21f; //own hand strip, fraction of the panel height
-    private static final float TABLE_TOP_STRIP_RATIO = 0.16f;  //opponent's card back row
     private static final float TABLE_PILE_RATIO = 0.27f;       //pile card height
     private static final float TABLE_BOX_RATIO = 0.40f;        //height of an open zone's box
     private static final float TABLE_AVATAR_RATIO = 0.22f;
@@ -124,7 +123,6 @@ public class VPlayerPanel extends FContainer {
     private static final Color TABLE_MAT = new Color(20 / 255f, 24 / 255f, 28 / 255f, 0.22f);
     private static final Color TABLE_MY_TURN = new Color(0x5AB6F0B0); //the phase bar's turn colours, a little transparent
     private static final Color TABLE_THEIR_TURN = new Color(0xE2564CB0);
-    private static final float HAND_BACK_STEP = 0.45f; //opponent's card backs overlap, each shows this much of its width
     private static final float PILE_EDGE = Utils.scale(1.2f); //depth of one card edge under a pile's top card
     private static final int PILE_MAX_EDGES = 6;
 
@@ -1089,7 +1087,7 @@ public class VPlayerPanel extends FContainer {
         if (initW <= 0 || initH <= 0) { return; }
         final boolean flipped = isFlipped();
         final float m = TABLE_MARGIN, gap = TABLE_GAP;
-        tableStrip = Math.round(initH * (flipped ? TABLE_TOP_STRIP_RATIO : TABLE_HAND_STRIP_RATIO));
+        tableStrip = Math.round(initH * TABLE_HAND_STRIP_RATIO); //the opponent's hand mirrors the own one
         final float pileH = Math.round(initH * TABLE_PILE_RATIO);
         final float pileW = Math.round(pileH / FCardPanel.ASPECT_RATIO);
         tableCornerTop = flipped ? m : initH - m - pileH;
@@ -1121,13 +1119,9 @@ public class VPlayerPanel extends FContainer {
             hand.setVisible(false); //the hand strip shows the cards themselves
             return;
         }
-        //opponent: room for ten card backs and the count, centered over the field
-        final float backH = tableStrip - 2 * m;
-        final float backW = backH / FCardPanel.ASPECT_RATIO;
-        final float w = Math.round(backW * (1 + 9 * HAND_BACK_STEP) + getHandBadgeWidth(backH));
-        final float center = (tabColWidth + initW) / 2;
-        final float left = Math.max(tabColWidth + gap, Math.min(center - w / 2, tableCornerLeft - gap - w));
-        hand.setBounds(Math.round(left), m, w, backH);
+        //opponent: the strip along the top, where the card backs fan out as the own hand does at the bottom (see handFan)
+        final float left = tabColWidth + gap;
+        hand.setBounds(left, 0, Math.max(1f, tableCornerLeft - gap - left), tableStrip);
         hand.setVisible(true);
     }
 
@@ -2659,39 +2653,66 @@ public class VPlayerPanel extends FContainer {
 
         //custom: the newest card back of the row drawHandBacks draws (the next card's place when it is empty), in screen coordinates
         private void getNewestBackRect(Rectangle out) {
-            final float w = getWidth(), h = getHeight();
-            final float cw = h / FCardPanel.ASPECT_RATIO;
-            final float badgeW = getHandBadgeWidth(h);
             final int n = displayArea.getCount();
-            final float step = n > 1 ? Math.min(cw * HAND_BACK_STEP, (w - badgeW - cw) / (n - 1)) : 0f;
-            final float rowW = n > 0 ? cw + step * (n - 1) : cw;
-            final float rowLeft = Math.round((w - rowW - badgeW) / 2);
-            out.set(screenPos.x + rowLeft + rowW - cw, screenPos.y, cw, h);
+            final float[] f = handFan(n);
+            final int i = Math.max(0, n - 1);
+            out.set(screenPos.x + f[0] + i * f[1], screenPos.y + handBackBottom(i, n) - f[3], f[2], f[3]);
         }
 
-        //opponent's hand: a row of small cards (backs unless revealed) with the count beside it
-        private void drawHandBacks(Graphics g) {
+        //custom: the opponent's hand fans out along the top strip as the own hand does along the bottom (same card size,
+        //spacing and arc, see HandDisplay), held upside down. {left, step, card width, card height, count badge width}
+        private float[] handFan(int n) {
             final float w = getWidth(), h = getHeight();
-            final float cw = h / FCardPanel.ASPECT_RATIO;
-            final float badgeW = getHandBadgeWidth(h);
-            final int n = displayArea.getCount();
-            final float step = n > 1 ? Math.min(cw * HAND_BACK_STEP, (w - badgeW - cw) / (n - 1)) : 0f;
-            final float rowW = n > 0 ? cw + step * (n - 1) : 0f;
-            final float rowLeft = Math.round((w - rowW - badgeW) / 2);
-            //held upside down across the table: a fan opening downward, the outer cards turned and raised a little
+            final float ch = Math.round(h * HandDisplay.CARD_RATIO);
+            final float cw = ch / FCardPanel.ASPECT_RATIO;
+            final float badgeW = Math.round(getHandBadgeWidth(h) * 0.75f);
+            final float room = w - badgeW;
+            final float step = n > 1 ? Math.min(cw * HandDisplay.STEP, (room - cw) / (n - 1)) : 0f;
+            final float total = cw + step * Math.max(0, n - 1);
+            final float center = (tabColWidth + initW) / 2 - getLeft(); //over the middle of the field
+            final float left = Math.max(0f, Math.min(center - total / 2, room - total));
+            return new float[] { left, step, cw, ch, badgeW };
+        }
+
+        //where card i's lower edge (as seen from here) is: the outer cards show a little less, like the own fan
+        private float handBackBottom(int i, int n) {
             final float mid = (n - 1) / 2f;
+            final float d = n > 1 ? (i - mid) / Math.max(1f, mid) : 0f;
+            return getHeight() - Utils.scale(6) - getHeight() * 0.1f * d * d;
+        }
+
+        @Override
+        public void buildTouchListeners(float screenX, float screenY, List<FDisplayObject> listeners) {
+            if (zoneType == ZoneType.Hand && isTableLayout() && isFlipped() && isVisible()) { //only the fan and its count take a click
+                final int n = displayArea.getCount();
+                final float[] f = handFan(n);
+                final float x = screenX - screenPos.x;
+                final float right = f[0] + (n > 0 ? f[2] + f[1] * (n - 1) : 0f) + f[4];
+                if (x < f[0] || x > right || !screenPos.contains(screenX, screenY)) { return; }
+            }
+            super.buildTouchListeners(screenX, screenY, listeners);
+        }
+
+        //opponent's hand: the cards (backs unless revealed) upside down, partly showing, with the count beside them
+        private void drawHandBacks(Graphics g) {
+            final int n = displayArea.getCount();
+            final float[] f = handFan(n);
+            final float left = f[0], step = f[1], cw = f[2], ch = f[3];
             int i = 0;
             for (CardAreaPanel panel : ((VCardDisplayArea) displayArea).getCardPanels()) {
-                final float d = n > 1 ? (i - mid) / Math.max(1f, mid) : 0f;
-                final float x = rowLeft + i * step;
-                final float y = -h * 0.08f * d * d;
-                g.startRotateTransform(x + cw / 2, y + h / 2, 180 - d * Math.min(12f, 2.5f * mid));
-                CardRenderer.drawCard(g, panel.getCard(), x, y, cw, h, CardStackPosition.Top);
+                final float x = left + i * step;
+                final float y = handBackBottom(i, n) - ch;
+                g.startRotateTransform(x + cw / 2, y + ch / 2, 180);
+                CardRenderer.drawCard(g, panel.getCard(), x, y, cw, ch, CardStackPosition.Top);
                 g.endTransform();
                 i++;
             }
-            drawCountBadge(g, rowLeft + rowW + badgeW / 2, h / 2, false);
-            if (isSelected() && n > 0) { g.drawRoundRect(Utils.scale(1.5f), TABLE_GOLD, rowLeft, 0, rowW, h, COMPACT_BOX_RADIUS); }
+            final float total = n > 0 ? cw + step * (n - 1) : 0f;
+            drawCountBadge(g, left + total + f[4] / 2, getHeight() / 2, false);
+            if (isSelected() && n > 0) {
+                final float bottom = handBackBottom(n / 2, n);
+                g.drawRoundRect(Utils.scale(1.5f), TABLE_GOLD, left, -COMPACT_BOX_RADIUS, total, bottom + COMPACT_BOX_RADIUS, COMPACT_BOX_RADIUS);
+            }
         }
 
         //a dark pill with the zone's icon and count; bottom aligned at y, or centered on it

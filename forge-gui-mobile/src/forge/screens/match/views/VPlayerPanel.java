@@ -18,6 +18,8 @@ import forge.assets.FSkinColor.Colors;
 import forge.assets.FSkinFont;
 import forge.assets.FSkinImage;
 import forge.assets.FSkinImageInterface;
+import forge.card.CardRenderer;
+import forge.card.CardRenderer.CardStackPosition;
 import forge.game.card.CardView;
 import forge.game.card.CounterEnumType;
 import forge.game.player.PlayerView;
@@ -30,6 +32,7 @@ import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.model.FModel;
 import forge.screens.match.MatchController;
 import forge.screens.match.MatchScreen;
+import forge.screens.match.views.VCardDisplayArea.CardAreaPanel;
 import forge.toolbox.FCardPanel;
 import forge.toolbox.FContainer;
 import forge.toolbox.FDisplayObject;
@@ -101,16 +104,61 @@ public class VPlayerPanel extends FContainer {
     private static final Color COMPACT_BOX_EDGE = new Color(1f, 1f, 1f, 0.26f);
     private static final int COMPACT_DOUBLE_ROWS = 4;                 //tabs per column in the double tab layout
 
+    //custom: arena style duel table for 2 player landscape duels. Avatars sit in a column on the left, library, graveyard and
+    //exile are card piles in the outer right corners (the other zones are chips beside them), the opponent's hand is a row of
+    //card backs along the top and the own hand runs along the bottom edge. It is a compact layout with its controls on the left.
+    private static int tableLayoutCache = -1;
+    private static boolean twoPlayers; //the match being shown has exactly two players, set when its panels are made
+    private static final float TABLE_HAND_STRIP_RATIO = 0.21f; //own hand strip, fraction of the panel height
+    private static final float TABLE_TOP_STRIP_RATIO = 0.16f;  //opponent's card back row
+    private static final float TABLE_PILE_RATIO = 0.27f;       //pile card height
+    private static final float TABLE_BOX_RATIO = 0.40f;        //height of an open zone's box
+    private static final float TABLE_AVATAR_RATIO = 0.22f;
+    private static final float TABLE_MARGIN = Utils.scale(4);
+    private static final float TABLE_GAP = Utils.scale(4);
+    private static final ZoneType[] TABLE_PILES = { ZoneType.Library, ZoneType.Graveyard, ZoneType.Exile }; //from the screen edge inwards
+    private static final Color TABLE_STRIP = new Color(30 / 255f, 35 / 255f, 40 / 255f, 0.45f);
+    private static final Color TABLE_BADGE = new Color(0.08f, 0.09f, 0.1f, 0.85f);
+    private static final Color TABLE_GOLD = Color.valueOf("E9A83C"); //the gold of the Elo badges
+    private static final Color TABLE_EXILE_TINT = new Color(90 / 255f, 120 / 255f, 175 / 255f, 0.35f);
+    private static final Color TABLE_MAT = new Color(20 / 255f, 24 / 255f, 28 / 255f, 0.22f);
+    private static final Color TABLE_MY_TURN = new Color(0x5AB6F0B0); //the phase bar's turn colours, a little transparent
+    private static final Color TABLE_THEIR_TURN = new Color(0xE2564CB0);
+    private static final float HAND_BACK_STEP = 0.45f; //opponent's card backs overlap, each shows this much of its width
+    private static final float PILE_EDGE = Utils.scale(1.2f); //depth of one card edge under a pile's top card
+    private static final int PILE_MAX_EDGES = 6;
+
+    //width of the count badge beside the opponent's card back row
+    private static float getHandBadgeWidth(float rowHeight) {
+        return Math.round(rowHeight * 0.75f);
+    }
+
+    /** @return true if the duel table layout is in use: landscape, two players and the Duel Table Layout setting */
+    public static boolean isTableLayout() {
+        if (!twoPlayers || !Forge.isLandscapeMode()) { return false; }
+        if (tableLayoutCache < 0) { reloadTableLayout(); }
+        return tableLayoutCache > 0;
+    }
+
+    public static void reloadTableLayout() {
+        tableLayoutCache = FModel.getPreferences().getPrefBoolean(FPref.UI_TABLE_LAYOUT) ? 1 : 0;
+    }
+
+    //the table layout shows this panel's hand along the bottom edge instead of behind a tab
+    private boolean isTableHand() {
+        return isTableLayout() && !isFlipped();
+    }
+
     /** @return true if the compact landscape layout is in use (it needs landscape mode and the "Use Compact Layout" setting) */
     public static boolean isCompactLayout() {
         if (!Forge.isLandscapeMode()) { return false; }
         if (compactLayoutCache < 0) { reloadCompactLayout(); }
-        return compactLayoutCache > 0;
+        return compactLayoutCache > 0 || isTableLayout();
     }
 
     /** @return true if this panel's controls are on the right side of the screen in the compact layout */
     public boolean isCompactRight() {
-        if (!isCompactLayout()) { return false; }
+        if (!isCompactLayout() || isTableLayout()) { return false; }
         return compactLayoutCache == 2 || (compactLayoutCache == 3 && !isFlipped());
     }
 
@@ -146,7 +194,7 @@ public class VPlayerPanel extends FContainer {
 
     /** @return true when the compact layout shows its zone tabs as two columns, all at once, instead of one scrolling column */
     public static boolean isDoubleTabs() {
-        if (!isCompactLayout()) { return false; }
+        if (!isCompactLayout() || isTableLayout()) { return false; }
         if (doubleTabsCache < 0) { reloadDoubleTabs(); }
         return doubleTabsCache > 0;
     }
@@ -183,7 +231,7 @@ public class VPlayerPanel extends FContainer {
     }
 
     private static boolean isCompactAlternate() {
-        return isCompactLayout() && compactLayoutCache == 3;
+        return isCompactLayout() && compactLayoutCache == 3 && !isTableLayout();
     }
 
     /** Call when the setting changes. The setting is Off, Left, Right or Alternate; the old on/off value is read as Left/Off. */
@@ -304,9 +352,13 @@ public class VPlayerPanel extends FContainer {
     private CompactScrollAnimation compactScrollAnimation;
     private final Color compactHintColor = new Color();
     private boolean commandUserOpened; //compact layout: opened by hand while no card zone was open, stays open until closed by hand
+    //custom: table layout, set by layoutTableTabs: the outer strip's height and the corner taken by the piles and chips
+    private float tableStrip, tableCornerLeft, tableCornerTop, tableCornerHeight;
+    private boolean tableHandShown; //the hand display is showing in the hand strip, not as an opened tab
 
     public VPlayerPanel(PlayerView player0, boolean showHand, int playerCount) {
         player = player0;
+        twoPlayers = playerCount == 2;
         phaseIndicator = add(new VPhaseIndicator(player0));
 
         if (playerCount > 2) {
@@ -444,6 +496,9 @@ public class VPlayerPanel extends FContainer {
     public void setSelectedTab(InfoTab tab) {
         if (this.selectedTab == tab) {
             return;
+        }
+        if (tab != null && tab == zoneTabs.get(ZoneType.Hand) && isTableHand()) {
+            return; //custom: the table layout always shows the hand
         }
 
         final boolean wasClosed = this.selectedTab == null;
@@ -664,15 +719,21 @@ public class VPlayerPanel extends FContainer {
     /** The open zone display of the hand, or nothing when the hand is not the open zone. */
     public void addTutorialHandBounds(final java.util.List<com.badlogic.gdx.math.Rectangle> out) {
         final InfoTabZone hand = zoneTabs.get(ZoneType.Hand);
-        if (hand != null && selectedTab == hand) {
+        if (hand != null && isHandShown()) {
             addVisibleBounds(out, hand.getDisplayArea());
         }
+    }
+
+    /** @return true if this panel's hand is on screen: its tab is open, or the table layout shows it along the bottom */
+    public boolean isHandShown() {
+        final InfoTabZone hand = zoneTabs.get(ZoneType.Hand);
+        return hand != null && (selectedTab == hand || (tableHandShown && hand.getDisplayArea().isVisible()));
     }
 
     /** Opens the hand if another zone is open, so it can be pointed at. */
     public void showHandForTutorial() {
         final InfoTabZone hand = zoneTabs.get(ZoneType.Hand);
-        if (hand != null && selectedTab != hand) {
+        if (hand != null && !isHandShown()) {
             setSelectedTab(hand);
         }
     }
@@ -714,7 +775,10 @@ public class VPlayerPanel extends FContainer {
 
     //Adventure hides empty zone tabs, so a zone gaining or losing its last card re-packs the grid
     private void relayoutLeanTabs() {
-        if (forge.toolbox.Lamplight.on() && Forge.isLandscapeMode() && initW > 0 && isCompactLayout()) {
+        if (isTableLayout() && initW > 0) { //custom: chips come and go, the hand strip and field follow the corner's width
+            layoutTabsLandscape();
+            updateAnimatedLayout(initW, initH);
+        } else if (forge.toolbox.Lamplight.on() && Forge.isLandscapeMode() && initW > 0 && isCompactLayout()) {
             layoutTabsLandscape();
         }
     }
@@ -858,6 +922,15 @@ public class VPlayerPanel extends FContainer {
         initW = width;
         initH = height;
         syncCommandZone();
+        if (isTableLayout()) {
+            doTableLayout(width, height);
+            return;
+        }
+        if (tableHandShown) { //custom: leaving the table layout, the hand goes back behind its tab
+            tableHandShown = false;
+            final InfoTab hand = zoneTabs.get(ZoneType.Hand);
+            hand.getDisplayArea().setVisible(selectedTab == hand);
+        }
         //tab columns keep a minimum width so the icon and a 2-digit count always fit, even with the half size avatars of 3-4 player games
         if (isCompactLayout()) { //wider column and bigger values so 2 and 3 digit counts stay readable
             tabValueWidth = COMPACT_VALUE_FONT.getBounds("000").width;
@@ -896,6 +969,141 @@ public class VPlayerPanel extends FContainer {
         phaseButton.setVisible(phaseButtonShown);
         layoutTabsLandscape();
         updateTabLayout(width, height);
+    }
+
+    //custom: table layout. The control column on the left holds the avatar, the life total and the phase button at the
+    //panel's outer edge (bottom for the own panel, top for the opponent's); the zones are laid out by layoutTableTabs
+    private void doTableLayout(float width, float height) {
+        tabValueWidth = COMPACT_VALUE_FONT.getBounds("000").width;
+        if (compactAvatarSize < 0 || Math.abs(avatar.getWidth() - compactAvatarSize) > 0.5f) {
+            compactAvatarNatural = Math.min(avatar.getWidth(), VAvatar.HEIGHT); //set from outside (game size changes)
+        }
+        final float size = Math.round(Math.max(COMPACT_MIN_AVATAR, Math.min(compactAvatarNatural, height * TABLE_AVATAR_RATIO)));
+        if (Math.abs(avatar.getWidth() - size) > 0.5f || avatar.getHeight() != avatar.getWidth()) {
+            avatar.setSize(size, size);
+        }
+        compactAvatarSize = avatar.getWidth();
+        tabColWidth = Math.max(Math.round(avatar.getWidth() * 1.2f), getCompactMinColumnWidth());
+        compactSingleWidth = tabColWidth;
+
+        final float lifeH = LIFE_FONT.getLineHeight();
+        compactPhaseHeight = getCompactPhaseHeight();
+        final float phaseSpace = getCompactPhaseSpace();
+        final float top = isFlipped() ? COMPACT_PANEL_PAD_TOP : height - COMPACT_PANEL_PAD_TOP - avatar.getHeight() - lifeH - phaseSpace;
+        avatar.setPosition((tabColWidth - avatar.getWidth()) / 2, top);
+        lblLife.setBounds(0, top + avatar.getHeight(), tabColWidth, lifeH);
+        compactPhaseTop = top + avatar.getHeight() + lifeH + (phaseSpace > 0 ? TAB_COLUMN_PAD : 0f);
+        phaseButton.setBounds(TAB_COLUMN_PAD, compactPhaseTop, tabColWidth - 2 * TAB_COLUMN_PAD, compactPhaseHeight);
+        phaseButton.setVisible(phaseSpace > 0);
+        tabStrip.setVisible(false);
+        tabColTop = 0;
+        tabColHeight = height;
+        layoutTabsLandscape();
+        updateTabLayout(width, height);
+    }
+
+    //custom: table layout. Library, graveyard and exile are piles in the outer right corner, the other zones small chips
+    //beside them; the opponent's hand tab is the row of card backs along the top
+    private void layoutTableTabs() {
+        commonTabWidth = 0f;
+        compactTabs.clear();
+        compactViewHeight = 0f; //nothing is clipped to a scroller
+        if (initW <= 0 || initH <= 0) { return; }
+        final boolean flipped = isFlipped();
+        final float m = TABLE_MARGIN, gap = TABLE_GAP;
+        tableStrip = Math.round(initH * (flipped ? TABLE_TOP_STRIP_RATIO : TABLE_HAND_STRIP_RATIO));
+        final float pileH = Math.round(initH * TABLE_PILE_RATIO);
+        final float pileW = Math.round(pileH / FCardPanel.ASPECT_RATIO);
+        tableCornerTop = flipped ? m : initH - m - pileH;
+        tableCornerHeight = pileH;
+        float x = initW - m;
+        for (ZoneType zoneType : TABLE_PILES) {
+            x -= pileW;
+            final InfoTab tab = zoneTabs.get(zoneType);
+            tab.setBounds(x, tableCornerTop, pileW, pileH);
+            tab.setVisible(true);
+            x -= gap;
+        }
+        //chips packed from the outer edge; Adventure only shows those with something in them
+        final float chipW = Math.round(pileW * 0.62f);
+        final float chipH = Math.round((pileH - 3 * gap) / 4);
+        int shown = 0;
+        for (InfoTab tab : new InfoTab[] { tabManaPool, commandTab, zoneTabs.get(ZoneType.Flashback), extraTab }) {
+            final boolean show = tab.isTabShown() && (!forge.toolbox.Lamplight.on() || tab == selectedTab || hasContent(tab));
+            tab.setVisible(show);
+            if (!show) { continue; }
+            final float y = flipped ? tableCornerTop + shown * (chipH + gap) : tableCornerTop + pileH - chipH - shown * (chipH + gap);
+            tab.setBounds(x - chipW, y, chipW, chipH);
+            shown++;
+        }
+        tableCornerLeft = shown > 0 ? x - chipW : x + gap;
+
+        final InfoTab hand = zoneTabs.get(ZoneType.Hand);
+        if (isTableHand()) {
+            hand.setVisible(false); //the hand strip shows the cards themselves
+            return;
+        }
+        //opponent: room for ten card backs and the count, centered over the field
+        final float backH = tableStrip - 2 * m;
+        final float backW = backH / FCardPanel.ASPECT_RATIO;
+        final float w = Math.round(backW * (1 + 9 * HAND_BACK_STEP) + getHandBadgeWidth(backH));
+        final float center = (tabColWidth + initW) / 2;
+        final float left = Math.max(tabColWidth + gap, Math.min(center - w / 2, tableCornerLeft - gap - w));
+        hand.setBounds(Math.round(left), m, w, backH);
+        hand.setVisible(true);
+    }
+
+    private boolean hasContent(InfoTab tab) {
+        if (tab == commandTab) { return commandZone.getCount() > 0; }
+        return tab.value != null && !tab.value.isEmpty() && !"0".equals(tab.value);
+    }
+
+    //custom: table layout. The field fills the panel apart from the outer strip; an open zone is a box beside the piles over
+    //the right end of the field, with the command zone left of it, and the own hand fills the strip up to the piles
+    private void updateTableAnimatedLayout(float width, float height) {
+        final boolean flipped = isFlipped();
+        final float gap = TABLE_GAP, inset = COMPACT_ZONE_INSET;
+        final float x = tabColWidth + phaseIndicator.getOpenWidth();
+        final float regionW = Math.max(1f, width - x);
+        field.setZoneBand(0f);
+        field.setEndPadding(0f);
+        field.setContentAlignment(forge.toolbox.Lamplight.on() ? 0.5f : 0f);
+        field.setBounds(x, flipped ? tableStrip : 0, regionW, height - tableStrip);
+        field.setFieldModifier(0);
+
+        final float right = width - TABLE_MARGIN;
+        final float boxH = Math.round(height * TABLE_BOX_RATIO);
+        final float boxW = getBoxWidth(regionW * ALT_ZONE_MAX_WIDTH_RATIO, boxH - 2 * inset) + 2 * inset;
+        final float boxTop = flipped ? tableCornerTop + tableCornerHeight + gap : tableCornerTop - gap - boxH;
+        final float boxLeft = right - boxW * slideProgress; //slides in from the screen edge
+        final InfoTab hand = zoneTabs.get(ZoneType.Hand);
+        final boolean ownHand = isTableHand();
+        for (InfoTab tab : tabs) {
+            if (tab == hand && ownHand) { continue; }
+            tab.setDisplayBounds(boxLeft + inset, boxTop + inset, boxW - 2 * inset, boxH - 2 * inset);
+        }
+        final boolean box = selectedTab != null && isBoxDisplay(selectedTab.getDisplayArea());
+
+        final float cmdCardsW = Math.max(1, Math.min(commandZone.getCount(), 2)) * commandZone.getCardWidth(boxH - 2 * inset);
+        final float cmdW = cmdCardsW + 2 * inset;
+        commandVisibleWidth = cmdCardsW * commandProgress;
+        commandBoxVisibleWidth = cmdW * commandProgress;
+        final float cmdRight = box ? right - boxW - COMPACT_ZONE_GAP : right;
+        commandBoxLeft = cmdRight - commandBoxVisibleWidth;
+        commandZone.setBounds(commandBoxLeft + inset, boxTop + inset, cmdCardsW, boxH - 2 * inset);
+
+        if (ownHand) {
+            final VDisplayArea handArea = hand.getDisplayArea();
+            handArea.setBounds(x, height - tableStrip, Math.max(1f, tableCornerLeft - gap - x), tableStrip);
+            handArea.setVisible(true);
+            tableHandShown = true;
+        }
+        //the rows end where the piles and the boxes begin, so nothing of them is covered
+        final float fieldRight = x + regionW;
+        final float boxCover = box ? fieldRight - (right - boxW - gap) : 0f;
+        final float cmdCover = commandProgress > 0 ? fieldRight - (cmdRight - cmdW - gap) : 0f;
+        final float cornerCover = fieldRight - (tableCornerLeft - gap);
+        field.setZoneCovers(Math.max(cornerCover, Math.max(boxCover, cmdCover)), Math.max(boxCover, cmdCover));
     }
 
     //the compact layout shrinks the avatar on short panels; give it its size back when that layout isn't in use
@@ -943,6 +1151,10 @@ public class VPlayerPanel extends FContainer {
 
     private void layoutTabsLandscape() {
         if (tabs.isEmpty()) { return; }
+        if (isTableLayout()) {
+            layoutTableTabs();
+            return;
+        }
         if (isCompactLayout()) {
             layoutCompactColumn();
             return;
@@ -1281,6 +1493,10 @@ public class VPlayerPanel extends FContainer {
 
     //only what moves during slide animations: field, command zone and zone displays
     private void updateAnimatedLayout(float width, float height) {
+        if (isTableLayout()) {
+            updateTableAnimatedLayout(width, height);
+            return;
+        }
         if (isCompactLayout()) {
             updateCompactAnimatedLayout(width, height);
             return;
@@ -1621,6 +1837,10 @@ public class VPlayerPanel extends FContainer {
                 if (isFrosted()) { g.fillRect(COMPACT_GLASS, getWidth() - commonTabWidth, 0, commonTabWidth, getHeight()); }
                 else { g.fillRect(tabBg, getWidth() - commonTabWidth, 0, commonTabWidth, getHeight()); }
             }
+            if (isTableLayout() && tableStrip > 0) { //custom: the outer strip under the hand and the piles, a shade of the column's glass
+                g.fillRect(TABLE_STRIP, tabColWidth, isFlipped() ? 0 : getHeight() - tableStrip, getWidth() - tabColWidth, tableStrip);
+                drawPlaymat(g);
+            }
             if (isFrosted()) { //a rounded panel floating inside the column, so the background shows around it
                 //frosted glass: one flat translucent slate rectangle across the whole column, so panels leave no gaps
                 g.fillRect(COMPACT_GLASS, getColumnX(), 0, tabColWidth, getHeight());
@@ -1692,6 +1912,19 @@ public class VPlayerPanel extends FContainer {
                 zoneLine(g, cx, edgeY, cx + commandVisibleWidth, edgeY);
             }
         }
+    }
+
+    //custom: table layout, each player's half of the field is a faint mat; the edge of the turn player's mat takes their turn colour
+    private void drawPlaymat(Graphics g) {
+        final float inset = Utils.scale(5);
+        final float x = field.getLeft() + inset, y = field.getTop() + inset;
+        final float w = field.getWidth() - 2 * inset, h = field.getHeight() - 2 * inset;
+        if (w <= 0 || h <= 0) { return; }
+        final float r = Utils.scale(10);
+        g.fillRoundRect(TABLE_MAT, x, y, w, h, r);
+        final forge.game.GameView game = MatchController.instance.getGameView();
+        final boolean turn = game != null && player.equals(game.getPlayerTurn());
+        g.drawRoundRect(turn ? Utils.scale(2) : 1f, turn ? (isFlipped() ? TABLE_THEIR_TURN : TABLE_MY_TURN) : COMPACT_GLASS_EDGE, x, y, w, h, r);
     }
 
     public Iterable<FScrollPane> getAllScrollPanes() {
@@ -1949,8 +2182,21 @@ public class VPlayerPanel extends FContainer {
             }
         }
 
+        //custom: table layout, a small chip with the zone's icon and count; piles and the card back row override this
+        protected void drawTable(Graphics g) {
+            final float w = getWidth(), h = getHeight();
+            final float r = Math.min(COMPACT_BOX_RADIUS, h / 2);
+            g.fillRoundRect(TABLE_BADGE, 0, 0, w, h, r);
+            if (isSelected()) { g.drawRoundRect(Utils.scale(1.5f), TABLE_GOLD, 0, 0, w, h, r); }
+            drawDoubleContent(g);
+        }
+
         @Override
         public void draw(Graphics g) {
+            if (isTableLayout()) {
+                drawTable(g);
+                return;
+            }
             //compact layout: tabs scroll under the edges of the viewport, so a tab part way out must not draw past it
             final boolean clip = isCompactLayout() && compactViewHeight > 0;
             if (clip) { g.startClip(0, compactViewTop - getTop(), getWidth(), compactViewHeight); }
@@ -2244,6 +2490,98 @@ public class VPlayerPanel extends FContainer {
             if ((this.zoneType == ZoneType.Graveyard) && player.hasDelirium())
                 return getDeliriumHighlight();
             return super.getSelectedBackgroundColor();
+        }
+
+        @Override
+        protected void drawTable(Graphics g) {
+            if (zoneType == ZoneType.Hand) {
+                drawHandBacks(g);
+            } else if (Arrays.asList(TABLE_PILES).contains(zoneType)) {
+                drawPile(g);
+            } else {
+                super.drawTable(g);
+            }
+        }
+
+        //top card face up (the library's shows its back unless it may be seen), a few card edges under it, the count at the bottom
+        private void drawPile(Graphics g) {
+            final float w = getWidth(), h = getHeight();
+            final float r = COMPACT_BOX_RADIUS;
+            CardView top = null;
+            int n = 0;
+            for (CardAreaPanel panel : ((VCardDisplayArea) displayArea).getCardPanels()) {
+                if (n++ == 0 || zoneType != ZoneType.Library) { top = panel.getCard(); } //the library's top card comes first, the others' last
+            }
+            //a physical stack: one more card edge under the top card for about every ten cards
+            final int edges = n <= 1 ? 0 : Math.min(PILE_MAX_EDGES, 1 + n / 10);
+            final float depth = edges * PILE_EDGE;
+            final float cw = w - depth, ch = h - depth;
+            if (top == null) { //an empty spot on the table, marked with the zone's icon
+                g.fillRoundRect(TABLE_STRIP, 0, 0, w, h, r);
+                g.drawRoundRect(1, COMPACT_BOX_EDGE, 0, 0, w, h, r);
+                final FSkinImageInterface icon = getIcon();
+                final float s = w * 0.4f;
+                final float oldAlpha = g.getfloatAlphaComposite();
+                g.setAlphaComposite(0.45f);
+                g.drawImage(icon, (w - s) / 2, h * 0.32f - s / 2, s, s * icon.getHeight() / icon.getWidth());
+                g.setAlphaComposite(oldAlpha);
+            } else {
+                for (int i = edges; i > 0; i--) {
+                    g.fillRoundRect(TABLE_BADGE, i * PILE_EDGE, i * PILE_EDGE, cw, ch, r);
+                    g.drawRoundRect(1, COMPACT_BOX_EDGE, i * PILE_EDGE, i * PILE_EDGE, cw, ch, r);
+                }
+                CardRenderer.drawCard(g, top, 0, 0, cw, ch, CardStackPosition.Top);
+                if (zoneType == ZoneType.Exile) { g.fillRoundRect(TABLE_EXILE_TINT, 0, 0, cw, ch, r); } //reads apart from the graveyard
+            }
+            drawCountBadge(g, cw / 2, ch - Utils.scale(3), true);
+            if (isSelected()) {
+                g.drawRoundRect(Utils.scale(2), TABLE_GOLD, 0, 0, cw, ch, r);
+            } else if (zoneType == ZoneType.Graveyard && player.hasDelirium()) {
+                g.drawRoundRect(Utils.scale(2), getDeliriumHighlight().getColor(), 0, 0, cw, ch, r);
+            }
+        }
+
+        //opponent's hand: a row of small cards (backs unless revealed) with the count beside it
+        private void drawHandBacks(Graphics g) {
+            final float w = getWidth(), h = getHeight();
+            final float cw = h / FCardPanel.ASPECT_RATIO;
+            final float badgeW = getHandBadgeWidth(h);
+            final int n = displayArea.getCount();
+            final float step = n > 1 ? Math.min(cw * HAND_BACK_STEP, (w - badgeW - cw) / (n - 1)) : 0f;
+            final float rowW = n > 0 ? cw + step * (n - 1) : 0f;
+            final float rowLeft = Math.round((w - rowW - badgeW) / 2);
+            //held upside down across the table: a fan opening downward, the outer cards turned and raised a little
+            final float mid = (n - 1) / 2f;
+            int i = 0;
+            for (CardAreaPanel panel : ((VCardDisplayArea) displayArea).getCardPanels()) {
+                final float d = n > 1 ? (i - mid) / Math.max(1f, mid) : 0f;
+                final float x = rowLeft + i * step;
+                final float y = -h * 0.08f * d * d;
+                g.startRotateTransform(x + cw / 2, y + h / 2, 180 - d * Math.min(12f, 2.5f * mid));
+                CardRenderer.drawCard(g, panel.getCard(), x, y, cw, h, CardStackPosition.Top);
+                g.endTransform();
+                i++;
+            }
+            drawCountBadge(g, rowLeft + rowW + badgeW / 2, h / 2, false);
+            if (isSelected() && n > 0) { g.drawRoundRect(Utils.scale(1.5f), TABLE_GOLD, rowLeft, 0, rowW, h, COMPACT_BOX_RADIUS); }
+        }
+
+        //a dark pill with the zone's icon and count; bottom aligned at y, or centered on it
+        private void drawCountBadge(Graphics g, float cx, float y, boolean bottomAligned) {
+            final FSkinFont font = INFO_FONT;
+            final float pad = Utils.scale(3);
+            final float ih = font.getCapHeight() * 1.6f;
+            final float bh = ih + 2 * pad;
+            final float tw = font.getBounds(value).width;
+            final float bw = pad + ih + pad + tw + 2 * pad;
+            final float bx = Math.round(cx - bw / 2);
+            final float by = Math.round(bottomAligned ? y - bh : y - bh / 2);
+            g.fillRoundRect(TABLE_BADGE, bx, by, bw, bh, bh / 2);
+            final FSkinImageInterface icon = getIcon();
+            final float ratio = icon.getWidth() / icon.getHeight();
+            final float iw = ratio > 1 ? ih : ih * ratio, ihh = ratio > 1 ? ih / ratio : ih;
+            g.drawImage(icon, bx + pad + (ih - iw) / 2, by + (bh - ihh) / 2, iw, ihh);
+            g.drawText(value, font, Color.WHITE, bx + 2 * pad + ih, by, tw + pad, bh, false, Align.left, true);
         }
 
         @Override

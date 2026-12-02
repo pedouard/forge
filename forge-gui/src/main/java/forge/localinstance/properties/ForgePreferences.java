@@ -145,6 +145,7 @@ public class ForgePreferences extends AbstractPreferences<ForgePreferences.FPref
         UI_COMPACT_HIDE_MENU ("false"),
         UI_UNIFIED_PHASE_LABEL ("true"),
         UI_COMPACT_DOUBLE_TABS ("true"),
+        UI_TABLE_LAYOUT ("true"), //custom: arena style table for 2 player landscape duels
         YIELD_INTERRUPT_ON_ATTACKERS ("true"),
         YIELD_INTERRUPT_ON_OPPONENT_SPELL ("true"),
         YIELD_INTERRUPT_ON_TARGETING ("false"),

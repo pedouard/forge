@@ -561,9 +561,7 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
         }
         private static boolean isHandShownFor(CardView card) {
             VPlayerPanel pp = MatchScreen.getPlayerPanel(card.getController());
-            if (pp == null) { return false; }
-            VPlayerPanel.InfoTab tab = pp.getSelectedTab();
-            return tab instanceof VPlayerPanel.InfoTabZone z && z.zoneType == ZoneType.Hand;
+            return pp != null && pp.isHandShown(); //custom: includes the table layout's hand strip
         }
         public static CardAreaPanel get(CardView card0) {
             CardAreaPanel cardPanel = allCardPanels.get(card0.getId());

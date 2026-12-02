@@ -410,6 +410,19 @@ public class SettingsPage extends TabPage<SettingsScreen> {
                 }
             }
         }, 1);
+        //custom: arena style duel table
+        lstSettings.addItem(new BooleanSetting(FPref.UI_TABLE_LAYOUT,
+            Forge.getLocalizer().getMessageorUseDefault("lblTableLayout", "Duel Table Layout"),
+            Forge.getLocalizer().getMessageorUseDefault("nlTableLayout", "Two player landscape duels: avatars on the left, library, graveyard and exile piles in the corners and your hand fanned at the bottom.")) {
+            @Override
+            public void select() {
+                super.select();
+                VPlayerPanel.reloadTableLayout();
+                if (MatchController.instance != null) {
+                    MatchController.instance.resetPlayerPanels();
+                }
+            }
+        }, 1);
         lstSettings.addItem(new BooleanSetting(FPref.UI_COMPACT_ZONE_TABS,
             Forge.getLocalizer().getMessageorUseDefault("lblCompactZoneTabs", "Compact Zone Tabs (Landscape Mode)"),
             Forge.getLocalizer().getMessageorUseDefault("nlCompactZoneTabs", "When a zone tab is opened, the zone is shown over the battlefield instead of shrinking it.")) {

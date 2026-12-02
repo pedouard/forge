@@ -1776,7 +1776,7 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
                 // pause slightly longer for spells and abilities on the stack resolving
                 delay = FControlGamePlayback.resolveDelay;
             }
-            if (delay > 0) {
+            delay = Math.max(delay, readingPause(stack));            if (delay > 0) {
                 try {
                     Thread.sleep(delay);
                 } catch (final InterruptedException e) {
@@ -3950,6 +3950,38 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
         return !isMacroActive()
                 && (yieldController.shouldAutoYield()
                 || yieldController.isAutoPassingNoActions(getLocalPlayerView()));
+    }
+
+    /**
+     * Custom: while priority is auto-passed, a pause long enough to read what the opponent does: their spell or
+     * ability on top of the stack (triggers get half), and the attack, block and damage steps of a combat. Your own
+     * plays stay instant. Length from YIELD_READING_PAUSE (Off / Short / Normal / Long).
+     */
+    private int readingPause(final MagicStack stack) {
+        final int full;
+        switch (yieldController.getStringPref(FPref.YIELD_READING_PAUSE)) {
+            case "Off": return 0;
+            case "Short": full = 700; break;
+            case "Long": full = 2200; break;
+            default: full = 1300; break;
+        }
+        if (!stack.isEmpty()) {
+            final SpellAbilityStackInstance top = stack.peek();
+            if (top == null || player.equals(top.getActivatingPlayer())) return 0;
+            return top.isTrigger() ? full / 2 : full;
+        }
+        final forge.game.phase.PhaseHandler ph = getGame().getPhaseHandler();
+        if (!ph.inCombat() || ph.getPhase() == null) return 0;
+        switch (ph.getPhase()) {
+            case COMBAT_DECLARE_ATTACKERS:
+                return ph.isPlayerTurn(player) ? 0 : full;   //see what attacks you
+            case COMBAT_DECLARE_BLOCKERS:
+                return ph.isPlayerTurn(player) ? full : 0;   //see how they block
+            case COMBAT_DAMAGE:
+                return full / 2;
+            default:
+                return 0;
+        }
     }
 
     /** An auto-yielded ability on top of the stack, or a phase set to be skipped with the stack empty.

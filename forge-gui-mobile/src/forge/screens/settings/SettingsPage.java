@@ -318,6 +318,11 @@ public class SettingsPage extends TabPage<SettingsScreen> {
         lstSettings.addItem(new BooleanSetting(FPref.UI_AUTO_TARGET_SINGLE,
             Forge.getLocalizer().getMessage("lblAutoTargetSingle"),
             Forge.getLocalizer().getMessage("nlAutoTargetSingle")), 1);
+        //custom: reading pause on opponent plays while priority is auto-passed (PlayerControllerHuman.readingPause)
+        lstSettings.addItem(new CustomSelectSetting(FPref.YIELD_READING_PAUSE,
+            Forge.getLocalizer().getMessage("lblReadingPause"),
+            Forge.getLocalizer().getMessage("nlReadingPause"),
+            new String[] { "Off", "Short", "Normal", "Long" }), 1);
         lstSettings.addItem(new CustomSelectSetting(FPref.UI_AUTO_DECISION_MODE,
             Forge.getLocalizer().getMessage("lblAutoYieldsAndTriggers"),
             Forge.getLocalizer().getMessage("nlpAutoDecisionMode"),

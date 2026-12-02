@@ -1,17 +1,21 @@
 package forge.game;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map.Entry;
 
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Multimap;
 import com.google.common.eventbus.Subscribe;
 
+import forge.game.GameLogFact.Kind;
 import forge.game.card.CardView;
 import forge.game.card.CounterEnumType;
 import forge.game.event.*;
 import forge.game.event.GameEventCardDamaged.DamageType;
 import forge.game.player.PlayerView;
+import forge.game.spellability.StackItemView;
 import forge.game.zone.ZoneType;
 import forge.util.*;
 
@@ -37,15 +41,17 @@ public class GameLogFormatter extends IGameEventVisitor.Base<GameLogEntry> {
         // Match Duration
         if (log.getMatchStartMillis() >= 0) { // defend against it somehow still never being set
             long durationMillis = System.currentTimeMillis() - log.getMatchStartMillis();
-            log.add(GameLogEntryType.GAME_OUTCOME, localizer.getMessage("lblMatchDuration") + " " + formatDuration(durationMillis));
+            log.add(new GameLogEntry(GameLogEntryType.GAME_OUTCOME, localizer.getMessage("lblMatchDuration") + " " + formatDuration(durationMillis),
+                    null, GameLogFact.of(Kind.DURATION, null, null, (int) (durationMillis / 1000), 0))); //custom
         }
 
         // Turn number counted from the starting player
         int lastTurn = (int)Math.ceil((float)ev.lastTurnNumber() / 2.0);
-        log.add(GameLogEntryType.GAME_OUTCOME, localizer.getMessage("lblTurn") + " " + lastTurn);
+        log.add(new GameLogEntry(GameLogEntryType.GAME_OUTCOME, localizer.getMessage("lblTurn") + " " + lastTurn,
+                null, GameLogFact.of(Kind.LAST_TURN, null, null, ev.lastTurnNumber(), 0))); //custom
 
         for (String outcome : ev.outcomeStrings()) {
-            log.add(GameLogEntryType.GAME_OUTCOME, outcome);
+            log.add(new GameLogEntry(GameLogEntryType.GAME_OUTCOME, outcome, null, GameLogFact.of(Kind.OUTCOME, null, null))); //custom
         }
         return new GameLogEntry(GameLogEntryType.MATCH_RESULTS, ev.matchSummary());
     }
@@ -81,7 +87,8 @@ public class GameLogFormatter extends IGameEventVisitor.Base<GameLogEntry> {
     @Override
     public GameLogEntry visit(GameEventSpellResolved ev) {
         String messageForLog = ev.hasFizzled() ? localizer.getMessage("lblLogCardAbilityFizzles", ev.spell().getHostCard().getName()) : ev.stackDescription();
-        return new GameLogEntry(GameLogEntryType.STACK_RESOLVE, messageForLog, ev.spell().getHostCard());
+        return new GameLogEntry(GameLogEntryType.STACK_RESOLVE, messageForLog, ev.spell().getHostCard(),
+                GameLogFact.of(Kind.RESOLVE, null, ev.spell().getHostCard(), 0, ev.hasFizzled() ? 1 : 0)); //custom
     }
 
     @Override
@@ -103,7 +110,22 @@ public class GameLogFormatter extends IGameEventVisitor.Base<GameLogEntry> {
             messageForLog = localizer.getMessage("lblLogPlayerActionObject", player, action, object);
         }
 
-        return new GameLogEntry(GameLogEntryType.STACK_ADD, messageForLog, event.sa().getHostCard());
+        //custom: the structured form keeps the target objects, which the message only has as text
+        final List<GameEntityView> targets = new ArrayList<>();
+        if (event.si().getTargetPlayers() != null) {
+            targets.addAll(event.si().getTargetPlayers());
+        }
+        if (event.si().getTargetCards() != null) {
+            targets.addAll(event.si().getTargetCards());
+        }
+        if (event.si().getTargetStackItems() != null) {
+            for (StackItemView targetItem : event.si().getTargetStackItems()) {
+                targets.add(targetItem.getSourceCard());
+            }
+        }
+        final Kind kind = event.sa().isSpell() ? Kind.CAST : event.si().isTrigger() ? Kind.TRIGGER : Kind.ACTIVATE;
+        return new GameLogEntry(GameLogEntryType.STACK_ADD, messageForLog, event.sa().getHostCard(),
+                new GameLogFact(kind, event.si().getActivatingPlayer(), event.sa().getHostCard(), null, targets, 0, 0));
     }
 
     @Override
@@ -165,7 +187,8 @@ public class GameLogFormatter extends IGameEventVisitor.Base<GameLogEntry> {
             additionalLog = localizer.getMessage("lblRemovingNLoyaltyCounter", event.amount());
         }
         String message = localizer.getMessage("lblSourceDealsNDamageToDest", event.source(), event.amount(), additionalLog.isEmpty() ? "" : " (" + additionalLog + ")", event.card().toString());
-        return new GameLogEntry(GameLogEntryType.DAMAGE, message, event.source());
+        return new GameLogEntry(GameLogEntryType.DAMAGE, message, event.source(), new GameLogFact(Kind.CARD_DAMAGE, null,
+                event.card(), List.of(event.source()), null, event.amount(), event.type().ordinal())); //custom
     }
 
     /* (non-Javadoc)
@@ -174,14 +197,15 @@ public class GameLogFormatter extends IGameEventVisitor.Base<GameLogEntry> {
     @Override
     public GameLogEntry visit(GameEventLandPlayed ev) {
         String message = localizer.getMessage("lblLogPlayerPlayedLand", ev.player(), ev.land());
-        return new GameLogEntry(GameLogEntryType.LAND, message, ev.land());
+        return new GameLogEntry(GameLogEntryType.LAND, message, ev.land(), GameLogFact.of(Kind.LAND, ev.player(), ev.land())); //custom
     }
 
     @Override
     public GameLogEntry visit(GameEventTurnBegan event) {
         log.markMatchStartIfNeeded();
         String message = localizer.getMessage("lblLogTurnNOwnerByPlayer", event.turnNumber(), event.turnOwner());
-        return new GameLogEntry(GameLogEntryType.TURN, message);
+        return new GameLogEntry(GameLogEntryType.TURN, message, null,
+                GameLogFact.of(Kind.TURN, event.turnOwner(), null, event.turnNumber(), 0)); //custom
     }
 
     @Override
@@ -190,20 +214,23 @@ public class GameLogFormatter extends IGameEventVisitor.Base<GameLogEntry> {
         String damageType = ev.combat() ? localizer.getMessage("lblCombat") : localizer.getMessage("lblNonCombat");
         String message = localizer.getMessage("lblLogSourceDealsNDamageOfTypeToDest", ev.source(),
                             ev.amount(), damageType, ev.target(), extra);
-        return new GameLogEntry(GameLogEntryType.DAMAGE, message, ev.source());
+        return new GameLogEntry(GameLogEntryType.DAMAGE, message, ev.source(), GameLogFact.of(Kind.PLAYER_DAMAGE,
+                ev.target(), ev.source(), ev.amount(), (ev.combat() ? 1 : 0) | (ev.infect() ? 2 : 0))); //custom
     }
 
     @Override
     public GameLogEntry visit(GameEventPlayerLivesChanged ev) {
         String message = localizer.getMessage("lblLogPlayerLifeChange", ev.player(), ev.oldLives(), ev.newLives());
-        return new GameLogEntry(GameLogEntryType.LIFE, message);
+        return new GameLogEntry(GameLogEntryType.LIFE, message, null,
+                GameLogFact.of(Kind.LIFE, ev.player(), null, ev.oldLives(), ev.newLives())); //custom
     }
 
     @Override
     public GameLogEntry visit(GameEventPlayerPoisoned ev) {
         String message = localizer.getMessage("lblLogPlayerReceivesNPosionCounterFrom",
                             ev.receiver(), ev.amount(), ev.source());
-        return new GameLogEntry(GameLogEntryType.DAMAGE, message);
+        return new GameLogEntry(GameLogEntryType.DAMAGE, message, null,
+                GameLogFact.of(Kind.POISON, ev.receiver(), null, ev.amount(), 0)); //custom
     }
 
     @Override
@@ -222,69 +249,70 @@ public class GameLogFormatter extends IGameEventVisitor.Base<GameLogEntry> {
 
     @Override
     public GameLogEntry visit(final GameEventAttackersDeclared ev) {
-        final StringBuilder sb = new StringBuilder();
-
-        // Loop through Defenders
-        // Append Defending Player/Planeswalker
-
-        // Not a big fan of the triple nested loop here
+        //custom: one entry per defender, each with its structured form (was one entry with a line per defender)
+        GameLogEntry last = null;
         for (GameEntityView k : ev.attackersMap().keySet()) {
             Collection<CardView> attackers = ev.attackersMap().get(k);
             if (attackers == null || attackers.isEmpty()) {
                 continue;
             }
-            if (sb.length() > 0) sb.append("\n");
-            sb.append(localizer.getMessage("lblLogPlayerAssignedAttackerToAttackTarget", ev.player(), Lang.joinHomogenous(attackers), k));
+            if (last != null) {
+                log.add(last);
+            }
+            last = new GameLogEntry(GameLogEntryType.COMBAT,
+                    localizer.getMessage("lblLogPlayerAssignedAttackerToAttackTarget", ev.player(), Lang.joinHomogenous(attackers), k),
+                    null, new GameLogFact(Kind.ATTACK, ev.player(), null, new ArrayList<>(attackers), List.of(k), 0, 0));
         }
-        if (sb.length() == 0) return null;
-        return new GameLogEntry(GameLogEntryType.COMBAT, sb.toString());
+        return last;
     }
 
     @Override
     public GameLogEntry visit(final GameEventBlockersDeclared ev) {
-        final StringBuilder sb = new StringBuilder();
-
-        // Loop through Defenders
-        // Append Defending Player/Planeswalker
-
+        //custom: one entry per attacker, each with its structured form (was one entry with a line per attacker)
+        GameLogEntry last = null;
         for (Entry<GameEntityView, Multimap<CardView, CardView>> kv : ev.blockers().entrySet()) {
             GameEntityView defender = kv.getKey();
             Multimap<CardView, CardView> attackers = kv.getValue();
             if (attackers == null || attackers.isEmpty()) {
                 continue;
             }
-            if (sb.length() > 0) {
-                sb.append("\n");
-            }
 
             String controllerName;
+            PlayerView defendingPlayer; //custom
             if (defender instanceof CardView c && c.getController() != null) {
-                controllerName = c.getCurrentState().isBattle() ? c.getProtectingPlayer().getName() : c.getController().getName();
+                defendingPlayer = c.getCurrentState().isBattle() ? c.getProtectingPlayer() : c.getController();
+                controllerName = defendingPlayer.getName();
             } else {
+                defendingPlayer = defender instanceof PlayerView p ? p : null;
                 controllerName = defender.getName();
             }
 
-            boolean firstAttacker = true;
             for (final Entry<CardView, Collection<CardView>> att : attackers.asMap().entrySet()) {
-                if (!firstAttacker) sb.append("\n");
-
-                Collection<CardView> blockers = att.getValue();
-                if (blockers.isEmpty() || Iterables.get(blockers, 0) == att.getKey()) {
-                    sb.append(localizer.getMessage("lblLogPlayerDidntBlockAttacker", controllerName, att.getKey()));
-                } else {
-                    sb.append(localizer.getMessage("lblLogPlayerAssignedBlockerToBlockAttacker", controllerName, Lang.joinHomogenous(blockers), att.getKey()));
+                if (last != null) {
+                    log.add(last);
                 }
-                firstAttacker = false;
+                Collection<CardView> blockers = att.getValue();
+                final String message;
+                final List<CardView> blockerList = new ArrayList<>();
+                if (blockers.isEmpty() || Iterables.get(blockers, 0) == att.getKey()) {
+                    message = localizer.getMessage("lblLogPlayerDidntBlockAttacker", controllerName, att.getKey());
+                } else {
+                    message = localizer.getMessage("lblLogPlayerAssignedBlockerToBlockAttacker", controllerName, Lang.joinHomogenous(blockers), att.getKey());
+                    blockerList.addAll(blockers);
+                }
+                last = new GameLogEntry(GameLogEntryType.COMBAT, message, null,
+                        new GameLogFact(Kind.BLOCK, defendingPlayer, att.getKey(), blockerList, null, 0, 0));
             }
         }
 
-        return new GameLogEntry(GameLogEntryType.COMBAT, sb.toString());
+        return last;
     }
 
     @Override
     public GameLogEntry visit(GameEventMulligan ev) {
         String message = localizer.getMessage("lblPlayerHasMulliganedDownToNCards").replace("%d", String.valueOf(ev.player().getZoneSize(ZoneType.Hand))).replace("%s", ev.player().toString());
-        return new GameLogEntry(GameLogEntryType.MULLIGAN, message);
+        return new GameLogEntry(GameLogEntryType.MULLIGAN, message, null, GameLogFact.of(Kind.MULLIGAN,
+                ev.player(), null, ev.player().getZoneSize(ZoneType.Hand), 0)); //custom
     }
 
     @Override
@@ -322,12 +350,13 @@ public class GameLogFormatter extends IGameEventVisitor.Base<GameLogEntry> {
         }
         final String cardName = ev.card() != null ? ev.card().toString() : "a card";
         final String message = localizer.getMessage("lblLogZoneChange", cardName, to, from);
-        return new GameLogEntry(GameLogEntryType.ZONE_CHANGE, message, ev.card());
+        return new GameLogEntry(GameLogEntryType.ZONE_CHANGE, message, ev.card(), GameLogFact.of(
+                to == ZoneType.Graveyard ? Kind.DIES : Kind.EXILED, ev.from().player(), ev.card())); //custom
     }
 
     @Override
     public GameLogEntry visit(GameEventAddLog ev) {
-        return new GameLogEntry(ev.type(), ev.message(), ev.sourceCard());
+        return new GameLogEntry(ev.type(), ev.message(), ev.sourceCard(), ev.fact()); //custom
     }
 
     @Subscribe

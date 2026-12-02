@@ -27,6 +27,7 @@ import forge.gui.FThreads;
 import forge.item.PaperCard;
 import forge.item.PaperCardPredicates;
 import forge.screens.TransitionScreen;
+import forge.util.Aggregates;
 import forge.util.ScreenUtil;
 
 import java.util.List;
@@ -188,8 +189,13 @@ public class ArenaScene extends UIScene implements IAfterMatch {
         if (winner) {
             // the duel just won was against the last enemy; DuelScene stores the deck it actually used
             Deck beaten = Current.latestDeck();
-            if (beaten != null && !enemies.get(enemies.size - 1).getData().copyPlayerDeck)
+            EnemySprite beatenEnemy = enemies.get(enemies.size - 1);
+            boolean ownDeck = beaten != null && !beatenEnemy.getData().copyPlayerDeck;
+            if (ownDeck)
                 beatenDecks.add(beaten);
+            //custom: the round's rewards scale with the Elo of the deck beaten in it (see done())
+            roundDecks.add(ownDeck ? beaten : null);
+            roundElos.add(beatenEnemy.getDuelElo());
             markLostFighter(fighters.get(fighters.size - 2).actor);
             moveFighter(fighters.get(fighters.size - 1).actor, false);
             winners.add(fighters.get(fighters.size - 1));
@@ -279,10 +285,20 @@ public class ArenaScene extends UIScene implements IAfterMatch {
         if (roundsWon != 0) {
             Array<Reward> data = new Array<>();
             for (int i = 0; i < roundsWon; i++) {
+                //custom: a round's reward lines grow with the Elo of the deck beaten in it, and give at least
+                //EloRatings.minCardRewards cards, topped up from that deck
+                Integer elo = i < roundElos.size ? roundElos.get(i) : null;
+                double multiplier = elo == null ? 1.0 : EloRatings.rewardMultiplier(elo);
+                int before = cardCount(data);
                 for (int j = 0; j < arenaData.rewards[i].length; j++) {
                     RewardData reward = arenaData.rewards[i][j];
                     List<PaperCard> deckCards = "deckCard".equals(reward.type) ? randomBeatenDeckCards() : null;
-                    data.addAll(reward.generate(false, deckCards, true));
+                    data.addAll(EloRatings.scaledReward(reward, multiplier).generate(false, deckCards, true));
+                }
+                List<PaperCard> roundCards = i < roundDecks.size ? deckCardsOf(roundDecks.get(i)) : null;
+                if (elo != null && roundCards != null && !roundCards.isEmpty()) {
+                    for (int n = cardCount(data) - before; n < EloRatings.minCardRewards(elo); n++)
+                        data.add(new Reward(Aggregates.random(roundCards)));
                 }
             }
             RewardScene.instance().loadRewards(data, RewardScene.Type.EventReward, null);
@@ -295,7 +311,12 @@ public class ArenaScene extends UIScene implements IAfterMatch {
     private List<PaperCard> randomBeatenDeckCards() {
         if (beatenDecks.isEmpty())
             return null;
-        Deck deck = beatenDecks.random();
+        return deckCardsOf(beatenDecks.random());
+    }
+
+    private static List<PaperCard> deckCardsOf(Deck deck) {
+        if (deck == null)
+            return null;
         return deck.getMain()
                 .getFilteredPool(PaperCardPredicates.onlyPrintedInEditions(Config.instance().getConfigData().restrictedEditions).negate())
                 .getFilteredPool(PaperCardPredicates.fromRules(CardRulesPredicates.NOT_BASIC_LAND))
@@ -311,6 +332,15 @@ public class ArenaScene extends UIScene implements IAfterMatch {
     Array<EnemySprite> enemies = new Array<>();
     Array<ArenaRecord> fighters = new Array<>();
     private final Array<Deck> beatenDecks = new Array<>();
+    private final Array<Deck> roundDecks = new Array<>();     //custom: per round won, the deck beaten (null for a copy of yours)
+    private final Array<Integer> roundElos = new Array<>();   //custom: per round won, that deck's Elo (null when unknown)
+
+    private static int cardCount(Array<Reward> rewards) {
+        int n = 0;
+        for (Reward reward : rewards)
+            if (reward.getType() == Reward.Type.Card) n++;
+        return n;
+    }
     Actor player;
 
     public void loadArenaData(ArenaData data, long seed) {
@@ -324,6 +354,8 @@ public class ArenaScene extends UIScene implements IAfterMatch {
         enemies.clear();
         fighters.clear();
         beatenDecks.clear();
+        roundDecks.clear();
+        roundElos.clear();
         arenaPlane.clear();
         roundsWon = 0;
         int numberOfEnemies = (int) (Math.pow(2f, data.rounds) - 1);

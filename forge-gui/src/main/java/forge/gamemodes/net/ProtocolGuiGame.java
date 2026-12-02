@@ -290,7 +290,7 @@ public class ProtocolGuiGame extends NetworkGuiGame implements IHasForgeLog {
         if (gameView.getGameLog() != null) {
             final List<GameEvent> logEvents = new ArrayList<>();
             for (final GameLogEntry entry : gameView.getGameLog().getAllEntries()) {
-                logEvents.add(new GameEventAddLog(entry.type(), entry.message(), entry.sourceCard()));
+                logEvents.add(new GameEventAddLog(entry.type(), entry.message(), entry.sourceCard(), entry.fact())); //custom
             }
             if (!logEvents.isEmpty()) {
                 sendEventsOnly(logEvents);

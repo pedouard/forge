@@ -13,6 +13,7 @@ import forge.assets.FSkinColor.Colors;
 import forge.assets.FSkinFont;
 import forge.game.GameLogEntry;
 import forge.game.GameLogEntryType;
+import forge.game.GameLogFact;
 import forge.game.GameType;
 import forge.game.GameView;
 import forge.gamemodes.tutorial.HowToPlay;
@@ -22,7 +23,9 @@ import forge.gui.util.SGuiChoose;
 import forge.gui.util.SOptionPane;
 import forge.item.PaperCard;
 import forge.localinstance.skin.FSkinProp;
-import forge.menu.FMagnifyView;
+import forge.screens.match.views.LogDigest;
+import forge.screens.match.views.LogListView;
+import forge.screens.match.views.VLog;
 import forge.screens.match.MatchController;
 import forge.model.FModel;
 import forge.toolbox.FButton;
@@ -30,7 +33,6 @@ import forge.toolbox.FContainer;
 import forge.toolbox.FDisplayObject;
 import forge.toolbox.FLabel;
 import forge.toolbox.FOverlay;
-import forge.toolbox.FTextArea;
 import forge.util.Utils;
 
 public class ViewWinLose extends FOverlay implements IWinLoseView<FButton> {
@@ -39,7 +41,8 @@ public class ViewWinLose extends FOverlay implements IWinLoseView<FButton> {
 
     private final FButton btnContinue, btnRestart, btnQuit;
     private final FLabel lblTitle, lblLog, lblStats, btnCopyLog, btnShowBattlefield, lblHint;
-    private final FTextArea txtLog;
+    private final LogListView txtLog; //custom: the readable summary (was the raw entries in a text area)
+    private final String logText; //custom: what Copy to Clipboard copies
     private final OutcomesPanel pnlOutcomes;
     private final GameView game;
 
@@ -66,19 +69,13 @@ public class ViewWinLose extends FOverlay implements IWinLoseView<FButton> {
         btnContinue.setEnabled(!game0.isMatchOver());
 
         lblLog = add(new FLabel.Builder().text(Forge.getLocalizer().getMessage("lblGameLog")).align(Align.center).font(FSkinFont.get(18)).build());
-        txtLog = add(new FTextArea(true, StringUtils.join(game.getGameLog().getLogEntries(null), "\r\n")) {
-            @Override
-            public boolean tap(float x, float y, int count) {
-                if (txtLog.getMaxScrollTop() > 0) {
-                    FMagnifyView.show(txtLog, txtLog.getText(), txtLog.getTextColor(), ViewWinLose.this.getBackColor(), txtLog.getFont(), true);
-                }
-                return true;
-            }
-        });
-        txtLog.setFont(FSkinFont.get(12));
+        //custom: a short summary and the turn-by-turn lines; the clipboard also gets the full raw log
+        final LogDigest.Digest summary = LogDigest.summarize(game, game.getGameLog().getAllEntries(), VLog.shownTypes());
+        txtLog = add(new LogListView(summary.lines));
+        logText = summary.plainText() + "\n== Full log ==\n" + StringUtils.join(game.getGameLog().getAllEntries(), "\r\n");
 
         btnCopyLog = add(new FLabel.ButtonBuilder().text(Forge.getLocalizer().getMessage("btnCopyToClipboard")).selectable()
-                .command(e -> Forge.getClipboard().setContents(txtLog.getText())).build()
+                .command(e -> Forge.getClipboard().setContents(logText)).build() //custom
         );
 
         btnShowBattlefield = add(new FLabel.ButtonBuilder().text(Forge.getLocalizer().getMessage("lblShowBattlefield")).font(FSkinFont.get(12)).selectable()
@@ -181,6 +178,9 @@ public class ViewWinLose extends FOverlay implements IWinLoseView<FButton> {
 
     private void showGameOutcomeSummary() {
         for (GameLogEntry o : game.getGameLog().getLogEntriesExact(GameLogEntryType.GAME_OUTCOME)) {
+            if (o.fact() != null && o.fact().kind() != GameLogFact.Kind.OUTCOME) {
+                continue; //custom: turn count and duration are in the log summary
+            }
             pnlOutcomes.add(new FLabel.Builder().text(o.message()).font(FSkinFont.get(14)).build());
         }
     }

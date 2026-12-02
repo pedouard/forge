@@ -100,10 +100,15 @@ public final class EloRatings {
         return (int) Math.round(rating + K * (score - expected(rating, opponent)));
     }
 
-    /** Reward factor for beating a deck rated elo: 2^((elo - 1500) / 400), so x2 at 1900; weaker decks keep the normal rewards (x1). */
+    /** Reward factor for beating a deck rated elo: x1 up to 1400, then +1 every 300 points (x2 at 1700), at most x3. */
     public static double rewardMultiplier(int elo) {
         //custom: no reduction below the enemy's own reward table, only bonuses for strong decks
-        return Math.max(1.0, Math.min(2.0, Math.pow(2.0, (elo - START) / 400.0)));
+        return Math.max(1.0, Math.min(3.0, 1.0 + (elo - 1400) / 300.0));
+    }
+
+    /** The fewest cards a win against a deck rated elo gives: 2 up to 1300, one more every 100 points (6 at 1700), at most 10. */
+    public static int minCardRewards(int elo) {
+        return Math.max(2, Math.min(10, Math.round((elo - 1100) / 100f)));
     }
 
     /**

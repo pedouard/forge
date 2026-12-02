@@ -490,6 +490,10 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
     //custom: the Elo (rating or estimate) of the deck it brought to its last duel, scales its rewards; null before
     private Integer duelElo;
 
+    public Integer getDuelElo() {
+        return duelElo;
+    }
+
     public void setDuelElo(Integer elo) {
         duelElo = elo;
     }
@@ -700,6 +704,15 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
                 if (isBlockedByModifiers(ModifierData.enemyRewardType(rdata)))
                     continue;
                 rewardCollectionPool.addAll(EloRatings.scaledReward(rdata, eloMultiplier).generate(false, enemyDeck == null ? null : deckNoBasicLands.toFlatList(), true));
+            }
+            //custom: a win always gives at least EloRatings.minCardRewards cards, topped up from the beaten deck
+            List<PaperCard> deckCards = deckNoBasicLands.toFlatList();
+            if (duelElo != null && !deckCards.isEmpty() && !isBlockedByModifiers("deckCard")) {
+                int cards = 0;
+                for (Reward reward : rewardCollectionPool)
+                    if (reward.getType() == Reward.Type.Card) cards++;
+                for (int i = cards; i < EloRatings.minCardRewards(duelElo); i++)
+                    rewardCollectionPool.add(new Reward(Aggregates.random(deckCards)));
             }
         }
         if (this.rewards != null) { // Collect additional rewards.

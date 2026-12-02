@@ -1,42 +1,26 @@
 package forge.screens.match.views;
 
-import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 
 import com.badlogic.gdx.utils.Align;
 
-import forge.Forge;
 import forge.Graphics;
-import forge.assets.FSkinColor;
-import forge.assets.FSkinColor.Colors;
-import forge.assets.FSkinFont;
-import forge.assets.TextRenderer;
 import forge.game.GameLog;
-import forge.game.GameLogEntry;
+import forge.game.GameLogEntryType;
 import forge.game.GameLogVerbosity;
 import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.menu.FDropDown;
 import forge.menu.FMenuTab;
 import forge.model.FModel;
+import forge.screens.match.fx.Fx;
 import forge.toolbox.FDisplayObject;
 import forge.util.Utils;
 
+//custom: the log reads as short lines grouped by turn (LogDigest, drawn by LogRow) instead of the raw entry text
 public class VLog extends FDropDown {
-    private static final float PADDING = Utils.scale(5);
-    private static final FSkinFont FONT = FSkinFont.get(11);
-    private static FSkinColor getAltRowColor() {
-        if (Forge.isMobileAdventureMode)
-            return FSkinColor.get(Colors.ADV_CLR_ZEBRA);
-        return FSkinColor.get(Colors.CLR_ZEBRA);
-    }
-    private static FSkinColor getRowColor() {
-        return getAltRowColor().darker();
-    }
-    private static FSkinColor getForeColor() {
-        if (Forge.isMobileAdventureMode)
-            return FSkinColor.get(Colors.ADV_CLR_TEXT);
-        return FSkinColor.get(Colors.CLR_TEXT);
-    }
+    /** Routine lines (phases, mana, resolutions, unblocked attackers...) are hidden until the footer shows them. */
+    private static boolean showDetails;
 
     protected final Supplier<GameLog> logSupplier;
     private final boolean showAllEntries;
@@ -76,9 +60,7 @@ public class VLog extends FDropDown {
 
     @Override
     protected void drawBackground(Graphics g) {
-        float w = getWidth();
-        float h = getHeight();
-        g.fillRect(getRowColor(), 0, 0, w, h); //can fill background with main row color since drop down will never be taller than number of rows
+        g.fillRect(LogRow.BACK, 0, 0, getWidth(), getHeight());
     }
 
     /** Re-lay out the open dropdown so newly added entries appear without reopening it. */
@@ -88,50 +70,52 @@ public class VLog extends FDropDown {
         }
     }
 
+    /** The entry types the log verbosity preference shows (Settings: game log verbosity), or null for all. */
+    public static Set<GameLogEntryType> shownTypes() {
+        GameLogVerbosity verbosity = GameLogVerbosity.fromString(FModel.getPreferences().getPref(FPref.DEV_LOG_ENTRY_TYPE));
+        if (verbosity == GameLogVerbosity.CUSTOM) {
+            return FModel.getPreferences().getCustomLogTypes();
+        }
+        return verbosity.getIncludedTypes();
+    }
+
     @Override
     protected ScrollBounds updateAndGetPaneSize(float maxWidth, float maxVisibleHeight) {
         clear();
 
-        List<GameLogEntry> logEntrys;
-        if (showAllEntries) {
-            logEntrys = logSupplier.get().getLogEntries(null);
+        GameLog log = logSupplier.get();
+        LogDigest.Digest digest = LogDigest.build(log.getAllEntries(), showAllEntries ? null : shownTypes(), showDetails || showAllEntries);
+
+        //from the tab towards the screen edge, but no wider than a comfortable reading line
+        float width = Math.min(maxWidth - getDropDownOwner().screenPos.x, Math.max(maxWidth * 0.42f, 9 * Utils.AVG_FINGER_WIDTH));
+        width = Math.max(width, Math.min(maxWidth, 4 * Utils.AVG_FINGER_WIDTH));
+
+        float y = 0;
+        if (digest.lines.isEmpty()) {
+            LogDigest.Line empty = new LogDigest.Line(false, LogDigest.Icon.NONE, null, null, null);
+            empty.spans.add(new LogDigest.Span("Nothing has happened yet.", LogDigest.Tone.DIM, null));
+            y = addRow(new LogRow(empty, false), width, y);
         } else {
-            GameLogVerbosity verbosity = GameLogVerbosity.fromString(FModel.getPreferences().getPref(FPref.DEV_LOG_ENTRY_TYPE));
-            if (verbosity == GameLogVerbosity.CUSTOM) {
-                logEntrys = logSupplier.get().getLogEntriesForTypes(
-                        FModel.getPreferences().getCustomLogTypes());
-            } else {
-                logEntrys = logSupplier.get().getLogEntriesForVerbosity(verbosity);
+            int index = 0; //zebra stripes restart under each turn header
+            for (LogDigest.Line line : digest.lines) { //oldest first: the dropdown opens scrolled to the newest line
+                index = line.header ? 0 : index + 1;
+                y = addRow(new LogRow(line, index % 2 == 0), width, y);
             }
         }
-
-        LogEntryDisplay logEntryDisplay;
-        float width = maxWidth - getDropDownOwner().screenPos.x; //stretch from tab to edge of screen
-        float minWidth = 4 * Utils.AVG_FINGER_WIDTH;
-        if (width < minWidth) {
-            width = minWidth;
+        if (!showAllEntries && (digest.hidden > 0 || showDetails)) {
+            Footer footer = add(new Footer(digest.hidden));
+            float h = footer.getPreferredHeight();
+            footer.setBounds(0, y, width, h);
+            y += h;
         }
+        return new ScrollBounds(width, y);
+    }
 
-        float y = 1;
-        float height;
-        if (logEntrys.isEmpty()) {
-            logEntryDisplay = add(new LogEntryDisplay("[Empty]", false));
-            height = logEntryDisplay.getMinHeight(width);
-            logEntryDisplay.setBounds(0, y, width, height);
-            y += height;
-        }
-        else {
-            boolean isAltRow = false;
-            for (int i = logEntrys.size() - 1; i >= 0; i--) { //show latest entry on bottom
-                logEntryDisplay = add(new LogEntryDisplay(logEntrys.get(i).message(), isAltRow));
-                height = logEntryDisplay.getMinHeight(width);
-                logEntryDisplay.setBounds(0, y, width, height);
-                isAltRow = !isAltRow;
-                y += height;
-            }
-        }
-
-        return new ScrollBounds(width, y + 1);
+    private float addRow(LogRow row, float width, float y) {
+        add(row);
+        float h = row.getPreferredHeight(width);
+        row.setBounds(0, y, width, h);
+        return y + h;
     }
 
     @Override
@@ -139,34 +123,35 @@ public class VLog extends FDropDown {
         super.setScrollPositionsAfterLayout(0, getMaxScrollTop()); //always scroll to bottom after layout
     }
 
-    private class LogEntryDisplay extends FDisplayObject {
-        private final String text;
-        private final boolean isAltRow;
-        private final TextRenderer renderer = new TextRenderer(true);
+    /** The last row: how many routine lines are hidden, and a toggle to show them. */
+    private class Footer extends FDisplayObject {
+        private final int hidden;
 
-        private LogEntryDisplay(String text0, boolean isAltRow0) {
-            text = text0;
-            isAltRow = isAltRow0;
+        Footer(int hidden0) {
+            hidden = hidden0;
         }
 
-        private float getMinHeight(float width) {
-            width -= 2 * PADDING; //account for left and right insets
-            float height = renderer.getWrappedBounds(text, FONT, width).height;
-            height += 2 * PADDING;
-            return Math.round(height);
+        float getPreferredHeight() {
+            return Math.round(LogRow.FONT.getLineHeight() + 2 * Utils.scale(4));
         }
 
         @Override
         public void draw(Graphics g) {
             float w = getWidth();
             float h = getHeight();
+            g.fillRect(LogRow.BACK, 0, 0, w, h);
+            g.fillRect(Fx.GOLD, 0, 0, w, Math.max(1, Utils.scale(0.5f)));
+            String info = showDetails ? "Routine lines shown" : hidden + (hidden == 1 ? " routine line hidden" : " routine lines hidden");
+            String action = showDetails ? "Key events only" : "Show all";
+            g.drawText(info, LogRow.FONT, LogRow.DIM, LogRow.PAD_X * 2, 0, w, h, false, Align.left, true);
+            g.drawText(action, LogRow.FONT, Fx.GOLD, 0, 0, w - LogRow.PAD_X * 2, h, false, Align.right, true);
+        }
 
-            if (isAltRow) {
-                g.fillRect(getAltRowColor(), 0, 0, w, h);
-            }
-
-            //use full height without padding so text not scaled down
-            renderer.drawText(g, text, FONT, getForeColor(), PADDING, PADDING, w - 2 * PADDING, h, 0, h, true, Align.left, false);
+        @Override
+        public boolean tap(float x, float y, int count) {
+            showDetails = !showDetails;
+            refresh();
+            return true;
         }
     }
 }

@@ -144,6 +144,22 @@ public class VPlayerPanel extends FContainer {
         tableLayoutCache = FModel.getPreferences().getPrefBoolean(FPref.UI_TABLE_LAYOUT) ? 1 : 0;
     }
 
+    private static boolean tableColumnPrompt; //custom: one prompt for the match, so the table puts it in the left column
+
+    public static void setTableColumnPrompt(boolean value) {
+        tableColumnPrompt = value;
+    }
+
+    /** Custom: true when the table layout has no top or bottom bar; the prompt, menu icons and phase label are in the left column. */
+    public static boolean isTableColumnPrompt() {
+        return tableColumnPrompt && isTableLayout();
+    }
+
+    /** Custom: table column, the opponent's life label bottom or the own avatar top, in the panel's parent's coordinates. */
+    public float getTableColumnEdge() {
+        return getTop() + (isFlipped() ? lblLife.getBottom() : avatar.getTop());
+    }
+
     //the table layout shows this panel's hand along the bottom edge instead of behind a tab
     private boolean isTableHand() {
         return isTableLayout() && !isFlipped();
@@ -1045,6 +1061,7 @@ public class VPlayerPanel extends FContainer {
         }
         compactAvatarSize = avatar.getWidth();
         tabColWidth = Math.max(Math.round(avatar.getWidth() * 1.2f), getCompactMinColumnWidth());
+        if (isTableColumnPrompt()) { tabColWidth = Math.max(tabColWidth, Math.round(VPrompt.BTN_WIDTH * 1.95f)); } //two prompt buttons side by side
         compactSingleWidth = tabColWidth;
 
         final float lifeH = LIFE_FONT.getLineHeight();
@@ -2920,7 +2937,8 @@ public class VPlayerPanel extends FContainer {
                 final float l = lift[i];
                 final float scale = 1f + (LIFT_SCALE - 1f) * l;
                 final float w = cardW * scale, h = cardH * scale;
-                final float y = restY + (getHeight() - h - Utils.scale(4) - VPrompt.TABLE_FADE - restY) * l; //clear of the prompt bar's frosted edge
+                final float clear = isTableColumnPrompt() ? 0f : VPrompt.TABLE_FADE; //clear of the prompt bar's frosted edge
+                final float y = restY + (getHeight() - h - Utils.scale(4) - clear - restY) * l;
                 fan.get(i).setBounds(left + i * step + push - (w - cardW) / 2, y, w, h);
             }
         }

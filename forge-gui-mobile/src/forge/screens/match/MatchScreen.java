@@ -133,6 +133,7 @@ public class MatchScreen extends FScreen {
         playerPanelsList.add(bottomPlayerPanel);
         selectedPlayer = playerPanelsList.size() - 1;
         unifiedPhase = new VUnifiedPhase(this::getPlayerPanelsList);
+        VPlayerPanel.setTableColumnPrompt(humanCount < 2 || MatchController.instance.hotSeatMode() || GuiBase.isNetPlay(MatchController.instance)); //custom
 
         bottomPlayerPrompt = add(new VPrompt("", "",
                 e -> getGameController().selectButtonOk(),
@@ -418,6 +419,11 @@ public class MatchScreen extends FScreen {
     @Override
     protected void doLayout(float startY, float width, float height) {
         ((FMenuBar) getHeader()).setGlass(VPlayerPanel::isFrosted);
+        if (isPromptInColumn()) { //custom
+            doTableColumnLayout(width, height);
+            return;
+        }
+        bottomPlayerPrompt.setColumn(false);
         if (topPlayerPrompt == null) {
             final boolean hidden = VPlayerPanel.isMenuHidden();
             bottomPlayerPrompt.setMenuButton(hidden, this::toggleMenuBar);
@@ -465,6 +471,50 @@ public class MatchScreen extends FScreen {
         tableStack.setBounds(0, startY, scrollerWidth, height - VPrompt.HEIGHT - startY); //custom
         bottomPlayerPrompt.setBounds(0, height - VPrompt.HEIGHT, width, VPrompt.HEIGHT);
         coachTop = startY;
+        if (tutorialOverlay != null) { tutorialOverlay.setBounds(0, 0, width, height); }
+        layoutCoach();
+    }
+
+    /** Custom: the duel table has no top or bottom bar; the prompt, the menu icons and the phase label are in the left column. */
+    public boolean isPromptInColumn() {
+        return topPlayerPrompt == null && VPlayerPanel.isTableLayout();
+    }
+
+    //custom: duel table. The field takes the whole screen; between the two avatars of the left column are the menu icons,
+    //the phase label (its stops list opens beside the column) and the prompt, its message above its buttons
+    private void doTableColumnLayout(float width, float height) {
+        final FMenuBar bar = (FMenuBar) getHeader();
+        bottomPlayerPrompt.setMenuButton(false, this::toggleMenuBar);
+        bottomPlayerPrompt.setColumn(true);
+        if (menuBarShown) {
+            menuBarShown = false;
+            menuBarHideTask.cancel();
+        }
+        scroller.setBounds(0, 0, width, height);
+        tableStack.setBounds(0, 0, width, height);
+        final float colW = liveBottom().getColumnWidth();
+        final float gap = Utils.scale(4);
+        float top = liveTop().getTableColumnEdge() + gap;
+        final float bottom = liveBottom().getTableColumnEdge() - gap;
+        final float iconH = Math.round(VPrompt.HEIGHT * 0.7f);
+        bar.setBounds(0, top, colW, iconH);
+        if (!iconTabsShown) {
+            iconTabsShown = true;
+            bar.revalidate();
+        }
+        top += iconH + gap;
+        final boolean unified = VPlayerPanel.isUnifiedPhase();
+        unifiedPhase.setVisible(unified);
+        if (unified) {
+            final float phaseH = Math.round(VPrompt.HEIGHT * 0.6f);
+            unifiedPhase.setBounds(0, top, colW, phaseH);
+            unifiedPhase.getMenu().layoutBeside(colW + gap, width - colW - gap, top, height - top - gap);
+            top += phaseH + gap;
+        } else {
+            unifiedPhase.getMenu().close();
+        }
+        bottomPlayerPrompt.setBounds(0, top, colW, Math.max(VPrompt.HEIGHT + 2 * gap, bottom - top));
+        coachTop = 0;
         if (tutorialOverlay != null) { tutorialOverlay.setBounds(0, 0, width, height); }
         layoutCoach();
     }
@@ -628,7 +678,7 @@ public class MatchScreen extends FScreen {
     public void layoutCoach() {
         if (coach == null) { return; }
         final float width = getWidth();
-        final float bottomLimit = getHeight() - VPrompt.HEIGHT;
+        final float bottomLimit = getHeight() - (isPromptInColumn() ? 0f : VPrompt.HEIGHT);
         final boolean portrait = getHeight() > width;
         final float gap = Utils.scale(4);
         coach.setCompact(portrait);
@@ -710,6 +760,10 @@ public class MatchScreen extends FScreen {
 
     @Override
     public Rectangle getDropDownBoundary() {
+        if (isPromptInColumn()) { //custom: menus open beside the left column
+            final float colW = liveBottom().getColumnWidth();
+            return new Rectangle(colW, 0, getWidth() - colW, getHeight());
+        }
         if (topPlayerPrompt == null) {
             return new Rectangle(0, 0, getWidth(), getHeight() - VPrompt.HEIGHT); //prevent covering prompt
         }
@@ -724,7 +778,7 @@ public class MatchScreen extends FScreen {
         }
 
         if (topPlayerPrompt == null) { //the reveal tab is as wide as the player panels' control column
-            ((FMenuBar) getHeader()).setRevealWidth(VPlayerPanel.isCompactLayout() ? liveBottom().getColumnWidth() : 0f);
+            ((FMenuBar) getHeader()).setRevealWidth(isPromptInColumn() ? -1f : VPlayerPanel.isCompactLayout() ? liveBottom().getColumnWidth() : 0f);
         }
         syncStackWithMenus();
 
@@ -883,7 +937,7 @@ public class MatchScreen extends FScreen {
                 x = Math.max(left, Math.min(x, right - w));
                 y = a.y + a.height / 2 - h / 2;
             }
-            y = Math.max(scroller.screenPos.y, Math.min(y, bottomPlayerPrompt.screenPos.y - h));
+            y = Math.max(scroller.screenPos.y, Math.min(y, (isPromptInColumn() ? getHeight() : bottomPlayerPrompt.screenPos.y) - h));
             //open dropdowns draw over the preview, so it moves to their left instead of ending up under them
             if (getStack().isVisible()) { x = moveLeftOfObstacle(getStack().screenPos, x, y, w, h, a, left); }
             if (unifiedPhase.getMenu().isOpen()) { x = moveLeftOfObstacle(unifiedPhase.getMenu().screenPos, x, y, w, h, a, left); }
@@ -1426,7 +1480,7 @@ public class MatchScreen extends FScreen {
                 }
             }
             final float midField = liveTop().getBottom();
-            final float promptHeight = !Forge.isLandscapeMode() || bottomPlayerPrompt == null ? 0f : bottomPlayerPrompt.getHeight() / 1.3f;
+            final float promptHeight = !Forge.isLandscapeMode() || bottomPlayerPrompt == null || isPromptInColumn() ? 0f : bottomPlayerPrompt.getHeight() / 1.3f;
             float x = liveTop().getBackgroundLeft();
             float y = midField - liveTop().getBackgroundHeight() - promptHeight;
             float w = getWidth() - x - liveTop().getBackgroundRightInset();
@@ -1574,6 +1628,7 @@ public class MatchScreen extends FScreen {
                 }
             }
 
+            if (isPromptInColumn()) { x = liveBottom().getColumnWidth(); } //custom: not through the prompt in the left column
             for (VPlayerPanel playerPanel : playerPanelsList) {
                 midField = playerPanel.getTop();
                 y = midField - 0.5f;

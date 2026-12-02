@@ -174,6 +174,7 @@ public abstract class FDropDown extends FScrollPane {
         if (x + paneSize.getWidth() > boundary.x + boundary.width) {
             x = boundary.x + boundary.width - paneSize.getWidth();
         }
+        x = Math.max(x, boundary.x); //custom: a menu tab in the duel table's left column opens its menu beside the column
         float height = Math.min(paneSize.getHeight(), maxVisibleHeight);
         if (showAbove) {
             //make drop down appear above

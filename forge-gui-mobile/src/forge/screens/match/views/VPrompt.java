@@ -78,6 +78,7 @@ public class VPrompt extends FContainer {
     private final MenuButton btnMenu;
     private boolean menuShown;       //the compact layout hides the top menu, so this prompt carries the button that shows it
     private Runnable menuAction;
+    private boolean column; //custom: duel table, the prompt sits in the left column: the message above, the buttons below it
     private boolean undoShown;      //whether the undo button is currently part of the layout
     private boolean undoRequested;  //the game labelled Cancel as Undo, so there is something to undo
 
@@ -108,6 +109,15 @@ public class VPrompt extends FContainer {
     private boolean overMatch; //the match screen's own prompts float over the background in the compact layout, a dialog's prompt does not
 
     public void setOverMatch(boolean value) { overMatch = value; }
+
+    //custom: duel table, see column
+    public void setColumn(boolean value) {
+        if (column != value) {
+            column = value;
+            frostedSource = null;
+            revalidate();
+        }
+    }
 
     /** @return true while the match screen is showing in the compact layout, so its prompts and dialogs use the frosted look */
     public static boolean isFrostedMatch() {
@@ -365,6 +375,12 @@ public class VPrompt extends FContainer {
         // (reversed prompt swaps OK and Cancel). The message gets the rest of the bar on the left.
         final FButton outer = Forge.reversedPrompt ? btnCancel : btnOk;
         final FButton inner = Forge.reversedPrompt ? btnOk : btnCancel;
+        if (column) {
+            layoutColumn(width, height, outer, inner, showUndo);
+            return;
+        }
+        lblMessage.setTop(0);
+        lblMessage.setHeight(height);
         float clusterLeft;
         if (forge.toolbox.Lamplight.on()) {
             //Adventure: whole buttons with a margin, instead of corner art that runs off the screen edge
@@ -377,8 +393,8 @@ public class VPrompt extends FContainer {
         } else {
             outer.setCorner(Corner.BottomRight);
             inner.setCorner(Corner.BottomMiddle);
-            outer.setLeft(width - BTN_WIDTH);
-            inner.setLeft(width - 2 * BTN_WIDTH);
+            outer.setBounds(width - BTN_WIDTH, 0, BTN_WIDTH, HEIGHT);
+            inner.setBounds(width - 2 * BTN_WIDTH, 0, BTN_WIDTH, HEIGHT);
             clusterLeft = width - 2 * BTN_WIDTH;
         }
         if (showUndo) {
@@ -397,8 +413,30 @@ public class VPrompt extends FContainer {
         lblMessage.setWidth(Math.max(0, clusterLeft));
     }
 
+    //custom: duel table column. The buttons side by side at the bottom, undo above them on the right, the message over them
+    private void layoutColumn(float width, float height, FButton outer, FButton inner, boolean showUndo) {
+        final float gap = Utils.scale(4);
+        final float btnW = (width - 3 * gap) / 2;
+        final float btnTop = height - gap - HEIGHT;
+        outer.setCorner(Corner.None);
+        inner.setCorner(Corner.None);
+        inner.setBounds(gap, btnTop, btnW, HEIGHT);
+        outer.setBounds(2 * gap + btnW, btnTop, btnW, HEIGHT);
+        float msgBottom = btnTop - gap;
+        if (showUndo) {
+            msgBottom -= UNDO_SIZE + gap;
+            btnUndo.setBounds(width - gap - UNDO_SIZE, msgBottom + gap, UNDO_SIZE, UNDO_SIZE);
+        }
+        btnMenu.setVisible(false);
+        lblMessage.setBounds(0, 0, width, Math.max(0, msgBottom));
+    }
+
     @Override
     protected void drawBackground(Graphics g) {
+        if (column) { //custom: on the left column's own glass
+            tableHand = false;
+            return;
+        }
         if (isFrostedMatch()) {
             //the match's own prompt lets the background show through, a dialog's prompt must hide what is behind it
             g.fillRect(overMatch ? COMPACT_SCRIM : GLASS_SOLID, 0, 0, getWidth(), getHeight());
@@ -486,6 +524,26 @@ public class VPrompt extends FContainer {
                 float y = PADDING;
                 float w = getWidth() - 2 * PADDING;
                 float h = getHeight() - 2 * PADDING;
+                if (column) { //custom: duel table column, as many lines as it takes, in the biggest font that fits
+                    x = TABLE_TEXT_X;
+                    w = getWidth() - 2 * x;
+                    if (!message.equals(frostedSource) || w != frostedW || h != frostedH) {
+                        frostedSource = message;
+                        frostedW = w;
+                        frostedH = h;
+                        frostedText = shortenForTable(message).trim();
+                        frostedFont = FSkinFont.get(10);
+                        for (int size = 13; size > 10; size--) {
+                            final FSkinFont font = FSkinFont.get(size);
+                            if (renderer.getWrappedBounds(frostedText, font, w).height <= h) {
+                                frostedFont = font;
+                                break;
+                            }
+                        }
+                    }
+                    renderer.drawText(g, frostedText, frostedFont, getForeColor(), x, y, w, h, y, h, true, Align.center, true);
+                    return;
+                }
                 if (isFrostedMatch()) { //one tidy block: the biggest font that fits two lines, centred
                     if (!message.equals(frostedSource) || w != frostedW || h != frostedH || tableHand != frostedTable
                             || tableHand && tableFan.x != frostedFanX) {

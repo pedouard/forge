@@ -58,11 +58,16 @@ public class FMenuBar extends Header {
     private void layoutIcons(float width, float height) {
         float x = 0;
         int count = 0;
+        int shown = 0;
+        for (FMenuTab tab : tabs) {
+            if (tab.isVisible()) { shown++; }
+        }
         for (FMenuTab tab : tabs) {
             if (!tab.isVisible()) { continue; }
             if (tab.iconOnly) {
                 tab.setActiveIcon(!MatchController.instance.getRevealedCards().isEmpty());
-                final float w = Math.min(width / 2, revealWidth > 0 ? revealWidth : Math.round(tab.getMinWidth() + FMenuTab.PADDING * 2));
+                final float own = revealWidth < 0 ? width / shown : Math.round(tab.getMinWidth() + FMenuTab.PADDING * 2); //custom: < 0, an equal share
+                final float w = Math.min(width / 2, revealWidth > 0 ? revealWidth : own);
                 tab.setBounds(x, 0, w, height);
                 x += w;
             } else {

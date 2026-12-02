@@ -135,9 +135,16 @@ public class VUnifiedPhase extends FDisplayObject {
 
         //custom: plain text, the turn and progress are shown by the center phase bar (VPhaseProgress)
         final Color textColor = phase != null && turn != null ? Color.WHITE : IDLE_TEXT;
-        final float padX = PAD_X;
+        final boolean narrow = w < Utils.scale(170); //custom: the duel table's left column
+        final float padX = narrow ? Utils.scale(6) : PAD_X;
         final float arrow = getArrowSize();
-        g.drawText(getPhaseName(phase), NAME_FONT, textColor, padX, 0, w - 3 * padX - 2 * arrow, h, false, Align.center, true);
+        final String name = getPhaseName(phase);
+        final float textW = w - 3 * padX - 2 * arrow;
+        FSkinFont font = NAME_FONT;
+        for (int size = 12; narrow && size >= 9 && font.getBounds(name).width > textW; size--) {
+            font = FSkinFont.get(size);
+        }
+        g.drawText(name, font, textColor, padX, 0, textW, h, false, Align.center, true);
 
         //small arrow on the right: down while closed, up while open
         final float cx = w - padX - arrow;
@@ -159,6 +166,7 @@ public class VUnifiedPhase extends FDisplayObject {
         private float progress; //0 closed, 1 fully open
         private float areaW, top, maxH;
         private float rightInset;
+        private float left = -1f; //custom: set by layoutBeside, else right aligned
         private float rowH = Utils.scale(30), avatarW = Utils.scale(26), nameW = Utils.scale(60);
 
         private Menu() {
@@ -203,6 +211,20 @@ public class VUnifiedPhase extends FDisplayObject {
             top = top0;
             maxH = maxH0;
             rightInset = Math.max(0f, rightInset0);
+            left = -1f;
+            if (openTarget || progress > 0f) {
+                sync();
+                applyBounds();
+            }
+        }
+
+        /** Custom: duel table, the dropdown opens at x (beside the left column) with areaW0 of room to its right. */
+        public void layoutBeside(float x, float areaW0, float top0, float maxH0) {
+            areaW = areaW0;
+            top = top0;
+            maxH = maxH0;
+            rightInset = 0f;
+            left = x;
             if (openTarget || progress > 0f) {
                 sync();
                 applyBounds();
@@ -236,7 +258,7 @@ public class VUnifiedPhase extends FDisplayObject {
             final float fixed = pad + avatarW + gap + nameW + gap + pad;
             final float cell = Math.max(Utils.scale(16), Math.min(Utils.scale(30), (areaW - fixed) / ORDER.length));
             final float w = Math.min(areaW, Math.round(fixed + cell * ORDER.length));
-            setBounds(Math.max(0f, areaW - w - rightInset), top, w, 2 * pad + rowH * n);
+            setBounds(left >= 0f ? left : Math.max(0f, areaW - w - rightInset), top, w, 2 * pad + rowH * n);
             revalidate();
         }
 

@@ -61,6 +61,7 @@ public class YieldController {
             FPref.YIELD_SKIP_PHASE_DELAY,
             FPref.YIELD_SKIP_RESOLVE_DELAY,
             FPref.YIELD_AUTO_RESOLVE_OWN,
+            FPref.YIELD_READING_PAUSE,
             FPref.YIELD_SUPPRESS_ON_OWN_TURN,
             FPref.YIELD_SUPPRESS_AFTER_END,
             FPref.YIELD_AVAILABLE_ACTIONS_BUDGET_MS,

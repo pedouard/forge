@@ -159,6 +159,7 @@ public class ForgePreferences extends AbstractPreferences<ForgePreferences.FPref
         YIELD_SKIP_PHASE_DELAY ("true"),
         YIELD_SKIP_RESOLVE_DELAY ("true"),
         YIELD_AUTO_RESOLVE_OWN ("true"), //custom: your own spell or ability on top of the stack resolves without asking you
+        YIELD_READING_PAUSE ("Normal"), //custom: Off/Short/Normal/Long pause on opponent plays and combat while auto-passing
 
         YIELD_SUPPRESS_ON_OWN_TURN ("true"),
         YIELD_SUPPRESS_AFTER_END ("true"),

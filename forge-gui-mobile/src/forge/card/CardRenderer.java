@@ -857,7 +857,7 @@ public class CardRenderer {
         }
         //draw name and mana cost overlays if card is small or default card image being used
         if (h <= NAME_COST_THRESHOLD && canShow) {
-            if (CardRendererUtils.showCardNameOverlay(card)) {
+            if (CardRendererUtils.showCardNameOverlay(card) && !ZoneType.Hand.equals(card.getZone())) { //custom: a hand card shows its whole face, name included
                 float multiplier;
                 switch (Forge.extrawide) {
                     case "default":

@@ -50,9 +50,9 @@ public final class CardTileRenderer {
     private static final Color GOLD = rgb(0xe9a83c), GOLD_HI = rgb(0xf7d48a), GOLD_INK = rgb(0x24180a);
     private static final Color USER = rgb(0x5ab6f0), OPPONENT = rgb(0xe2564c);
     private static final Color BUFF = rgb(0x8fe39a), HURT = rgb(0xff8778);
-    private static final Color PLATE = new Color(0.07f, 0.075f, 0.085f, 0.88f);
-    private static final Color STRIP = new Color(0.06f, 0.065f, 0.075f, 0.84f);
-    private static final Color FADE_CLEAR = new Color(0f, 0f, 0f, 0f), FADE_DARK = new Color(0f, 0f, 0f, 0.62f);
+    private static final Color PLATE = new Color(0.07f, 0.075f, 0.085f, 0.94f); //custom: denser plates so values read on busy art
+    private static final Color STRIP = new Color(0.06f, 0.065f, 0.075f, 0.9f);
+    private static final Color FADE_CLEAR = new Color(0f, 0f, 0f, 0f), FADE_DARK = new Color(0f, 0f, 0f, 0.7f);
     private static final Color TAPPED_VEIL = new Color(0.04f, 0.045f, 0.05f, 0.52f);
     private static final Color UNSELECTABLE_VEIL = new Color(0f, 0f, 0f, 0.6f);
     private static final Color HOVER = new Color(1f, 1f, 1f, 0.85f);
@@ -209,22 +209,22 @@ public final class CardTileRenderer {
     private static void drawTileBadges(Graphics g, CardView card, CardStateView state, boolean canShow,
                                        float x, float y, float w, float h, int group) {
         final float pad = Math.max(2f, Math.round(w * 0.035f));
-        final float stripH = Math.round(h * 0.14f);
+        final float stripH = Math.round(h * 0.15f);
         final float stripY = y + h - stripH;
 
         //darken the lower art so the badges read on bright art, then the name strip
         g.fillGradientRect(FADE_CLEAR, FADE_DARK, true, x, y + h * 0.5f, w, h * 0.5f - stripH);
         g.fillRect(STRIP, x, stripY, w, stripH);
         if (canShow) {
-            final FSkinFont nameFont = FSkinFont.forHeight(stripH * 0.6f);
+            final FSkinFont nameFont = FSkinFont.forHeight(stripH * 0.66f);
             final String name = CardTranslation.getTranslatedName(state.getName());
             drawFitted(g, name, nameFont, INK, x + pad, stripY, w - 2 * pad, stripH);
         }
 
         //P/T, loyalty or defense just above the strip on the right
         float statsTop = stripY;
-        final float badgeH = Math.round(h * 0.17f);
-        final FSkinFont statFont = FSkinFont.forHeight(badgeH * 0.74f);
+        final float badgeH = Math.round(h * 0.19f);
+        final FSkinFont statFont = FSkinFont.forHeight(badgeH * 0.8f);
         if (canShow || card.isFaceDown()) {
             if (state.isCreature() || state.hasPrintedPT()) {
                 statsTop = drawPtBadge(g, card, state, statFont, x + w - pad, statsTop - pad, badgeH);
@@ -239,7 +239,7 @@ public final class CardTileRenderer {
 
         //counters stacked up from the strip on the left
         if (canShow) {
-            drawCounters(g, card, x + pad, stripY - pad, w * 0.62f, Math.round(h * 0.115f));
+            drawCounters(g, card, x + pad, stripY - pad, w * 0.62f, Math.round(h * 0.13f));
         }
 
         //keyword icons along the top, status marks down the right edge
@@ -267,7 +267,7 @@ public final class CardTileRenderer {
         final float x = right - w, y = bottom - h;
         final boolean vehicle = !state.isCreature();
         g.fillRect(PLATE, x, y, w, h);
-        g.drawRect(1f, damage > 0 ? HURT : vehicle ? INK_DIM : GOLD, x, y, w, h);
+        g.drawRect(2f, damage > 0 ? HURT : vehicle ? INK_DIM : GOLD, x, y, w, h);
         float tx = x + inner;
         g.drawText(p, font, vehicle ? INK_DIM : pColor, tx, y, pw + 2, h, false, Align.left, true);
         tx += pw;
@@ -301,7 +301,7 @@ public final class CardTileRenderer {
         if (counters == null || counters.isEmpty()) {
             return;
         }
-        final FSkinFont font = FSkinFont.forHeight(h * 0.66f);
+        final FSkinFont font = FSkinFont.forHeight(h * 0.72f);
         final float inner = Math.round(h * 0.25f), dot = Math.round(h * 0.36f);
         float y = bottom - h;
         for (Multiset.Entry<CounterType> e : counters.entrySet()) {
@@ -482,7 +482,7 @@ public final class CardTileRenderer {
 
     // ---- helpers ----
 
-    // one line, cut with ".." instead of shrinking or clipping (clipping breaks inside the tapped tilt)
+    // one line, cut with an ellipsis instead of shrinking or clipping (clipping breaks inside the tapped tilt)
     private static void drawFitted(Graphics g, String text, FSkinFont font, Color color, float x, float y, float w, float h) {
         if (text == null || text.isEmpty() || w <= 0) {
             return;
@@ -491,7 +491,7 @@ public final class CardTileRenderer {
         if (font.getBounds(text).width > w) {
             shown = "";
             for (int n = text.length() - 1; n > 0; n--) {
-                final String cut = text.substring(0, n).trim() + "..";
+                final String cut = text.substring(0, n).trim() + "...";
                 if (font.getBounds(cut).width <= w) {
                     shown = cut;
                     break;

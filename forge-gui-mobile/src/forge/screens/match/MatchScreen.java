@@ -87,6 +87,7 @@ public class MatchScreen extends FScreen {
     private final VLog log;
     private final VChat chat;
     private final VStack stack;
+    private final VTableStack tableStack; //custom
     private final VUnifiedPhase unifiedPhase; //compact layout: one phase label for all players, right of the stack menu
     private boolean iconTabsShown; //whether the top menu tabs were last laid out as icons
     private boolean stackSuspended, prevMenuOpen, prevStackShown; //see syncStackWithMenus
@@ -111,6 +112,7 @@ public class MatchScreen extends FScreen {
         super(new FMenuBar());
 
         scroller = add(new FieldScroller());
+        tableStack = add(new VTableStack()); //custom: the duel table layout's stack, over the field
 
         int humanCount = 0;
 
@@ -460,6 +462,7 @@ public class MatchScreen extends FScreen {
             scrollerWidth -= menuBarWidth;
         }
         scroller.setBounds(0, startY, scrollerWidth, height - VPrompt.HEIGHT - startY);
+        tableStack.setBounds(0, startY, scrollerWidth, height - VPrompt.HEIGHT - startY); //custom
         bottomPlayerPrompt.setBounds(0, height - VPrompt.HEIGHT, width, VPrompt.HEIGHT);
         coachTop = startY;
         if (tutorialOverlay != null) { tutorialOverlay.setBounds(0, 0, width, height); }

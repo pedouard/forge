@@ -211,7 +211,7 @@ public class VStack extends FDropDown {
 
             if (stackSize > 0) {
                 if (!isVisible() || compactSlideTarget <= 0f) { //compact layout: also when it is sliding away
-                    if (stackSize > oldStackSize) { //don't re-show stack if user hid it and then resolved an item on the stack
+                    if (stackSize > oldStackSize && !VTableStack.isActive()) { //don't re-show stack if user hid it and then resolved an item on the stack (custom: the duel table shows the stack on the table)
                         show();
                     }
                     return; //don't call super.update() either way since show handles this
@@ -419,13 +419,13 @@ public class VStack extends FDropDown {
     }
 
     //skips a target that is hidden: off screen, or behind this stack or another open menu (see TargetingOverlay.isVisible)
-    private static void drawTargetArrow(final Graphics g, final Vector2 from, final Vector2 to, final TargetingOverlay.ArcConnection connects) {
+    static void drawTargetArrow(final Graphics g, final Vector2 from, final Vector2 to, final TargetingOverlay.ArcConnection connects) {
         if (to == null || !TargetingOverlay.isVisible(to.x, to.y)) { return; }
         TargetingOverlay.drawArrow(g, from, to, connects);
     }
 
     //an open Flashback tab shows its own copy of the card, so aim there before the card's own zone
-    private static Vector2 getTargetArrowEnd(final CardView card) {
+    static Vector2 getTargetArrowEnd(final CardView card) {
         for (final VPlayerPanel panel : MatchScreen.getPlayerPanels().values()) {
             if (!(panel.getSelectedTab() instanceof VPlayerPanel.InfoTabZone tab) || tab.zoneType != ZoneType.Flashback
                     || !(tab.getDisplayArea() instanceof VCardDisplayArea area)) {

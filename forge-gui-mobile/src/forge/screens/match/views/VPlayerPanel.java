@@ -149,6 +149,15 @@ public class VPlayerPanel extends FContainer {
         return isTableLayout() && !isFlipped();
     }
 
+    /** @return true for a card in the table layout's hand fan: hovering raises it at full size, so it needs no magnifier */
+    public static boolean isTableHandCard(FDisplayObject object) {
+        if (!(object instanceof CardAreaPanel panel) || !isTableLayout()) { return false; }
+        final CardView card = panel.getCard();
+        if (card == null || card.getZone() != ZoneType.Hand) { return false; }
+        final VPlayerPanel owner = MatchScreen.getPlayerPanel(card.getController());
+        return owner != null && owner.isTableHand() && owner.tableHandShown;
+    }
+
     /** @return true if the compact landscape layout is in use (it needs landscape mode and the "Use Compact Layout" setting) */
     public static boolean isCompactLayout() {
         if (!Forge.isLandscapeMode()) { return false; }
@@ -2694,6 +2703,7 @@ public class VPlayerPanel extends FContainer {
             else
                 this.icon = DEFAULT_ICON;
         }
+
 
         @Override
         public VDisplayArea getDisplayArea() {

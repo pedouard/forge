@@ -810,6 +810,7 @@ public class MatchScreen extends FScreen {
             if (card == null && potentialListener != null && isHoverPreviewEnabled()) {
                 for (FDisplayObject object : potentialListener) {
                     if (object == null || !object.isHovered()) { continue; }
+                    if (VPlayerPanel.isTableHandCard(object)) { break; } //custom: the raised hand card is already large
                     if (object instanceof FCardPanel cardPanel) {
                         card = cardPanel.getCard();
                         anchor = cardPanel;

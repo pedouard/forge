@@ -454,7 +454,7 @@ public class VPlayerPanel extends FContainer {
     }
 
     public void addZoneDisplay(ZoneType zoneType) {
-        VZoneDisplay zoneDisplay = add(new VZoneDisplay(player, zoneType));
+        VZoneDisplay zoneDisplay = add(zoneType == ZoneType.Hand ? new HandDisplay() : new VZoneDisplay(player, zoneType));
         InfoTabZone zoneTab = add(new InfoTabZone(zoneDisplay, zoneType));
         zoneTabs.put(zoneType, zoneTab);
         tabs.add(zoneTab);
@@ -2747,6 +2747,145 @@ public class VPlayerPanel extends FContainer {
             }
             setActiveZone(zone);
             setSelectedTab(this);
+        }
+    }
+
+    /**
+     * Custom: the own hand in the table layout. Large cards fanned along the bottom edge show only their top (name, cost
+     * and art); the card under the mouse rises out of the strip, grows and pushes its neighbours aside. Anywhere else it is
+     * the plain hand zone display.
+     */
+    private class HandDisplay extends VZoneDisplay {
+        private static final float CARD_RATIO = 2.2f;   //card height as a multiple of the strip height
+        private static final float STEP = 0.8f;         //each card shows this much of its width when the fan has room
+        private static final float LIFT_SCALE = 1.45f;  //size of the raised card
+        private static final float SPREAD = 0.3f;       //how far a raised card pushes its neighbours, in card widths
+        private static final float SPEED = 14f;
+        private final List<CardAreaPanel> fan = new ArrayList<>();
+        private float[] lift = new float[0];
+        private float cardW, cardH, step, left;
+
+        private HandDisplay() {
+            super(player, ZoneType.Hand);
+        }
+
+        private boolean isFan() {
+            return isTableHand();
+        }
+
+        @Override
+        protected ScrollBounds layoutAndGetScrollBounds(float visibleWidth, float visibleHeight) {
+            if (!isFan()) { return super.layoutAndGetScrollBounds(visibleWidth, visibleHeight); }
+            fan.clear();
+            orderedCards.get().clear();
+            for (CardAreaPanel panel : cardPanels.get()) {
+                fan.add(panel);
+                orderedCards.get().add(panel.getCard());
+            }
+            final int n = fan.size();
+            if (lift.length != n) { lift = new float[n]; }
+            cardH = Math.round(visibleHeight * CARD_RATIO);
+            cardW = getCardWidth(cardH);
+            step = n > 1 ? Math.min(cardW * STEP, (visibleWidth - cardW) / (n - 1)) : 0f;
+            final float total = cardW + step * Math.max(0, n - 1);
+            final float center = (tabColWidth + initW) / 2 - getLeft(); //under the middle of the field
+            left = Math.max(0f, Math.min(center - total / 2, visibleWidth - total));
+            placeFan();
+            return new ScrollBounds(visibleWidth, visibleHeight);
+        }
+
+        //rest: a shallow arc, the outer cards a little lower; raised: the whole card above the strip's bottom edge
+        private void placeFan() {
+            final int n = fan.size();
+            final float mid = (n - 1) / 2f;
+            final float arc = getHeight() * 0.1f;
+            for (int i = 0; i < n; i++) {
+                float push = 0f;
+                for (int j = 0; j < n; j++) {
+                    if (j != i) { push += lift[j] * Math.signum(i - j) * cardW * SPREAD / Math.abs(i - j); }
+                }
+                final float d = n > 1 ? (i - mid) / Math.max(1f, mid) : 0f;
+                final float restY = Utils.scale(6) + arc * d * d;
+                final float l = lift[i];
+                final float scale = 1f + (LIFT_SCALE - 1f) * l;
+                final float w = cardW * scale, h = cardH * scale;
+                final float y = restY + (getHeight() - h - Utils.scale(4) - restY) * l;
+                fan.get(i).setBounds(left + i * step + push - (w - cardW) / 2, y, w, h);
+            }
+        }
+
+        //eases every card toward raised (under the mouse) or resting, true while any is still moving
+        private boolean animateFan() {
+            final float k = Math.min(1f, Math.min(0.05f, Gdx.graphics.getDeltaTime()) * SPEED);
+            boolean moving = false;
+            for (int i = 0; i < fan.size() && i < lift.length; i++) {
+                final float target = fan.get(i).isHovered() ? 1f : 0f;
+                final float diff = target - lift[i];
+                if (Math.abs(diff) < 0.01f) {
+                    lift[i] = target;
+                } else {
+                    lift[i] += diff * k;
+                    moving = true;
+                }
+            }
+            return moving;
+        }
+
+        @Override
+        public void draw(Graphics g) {
+            if (isFan() && !fan.isEmpty()) {
+                if (animateFan()) { Gdx.graphics.requestRendering(); }
+                placeFan();
+            }
+            super.draw(g);
+        }
+
+        @Override
+        protected void drawBackground(Graphics g) {
+            if (!isFan()) { super.drawBackground(g); }
+        }
+
+        //the most raised card, if any is raised more than min
+        private CardAreaPanel getRaised(float min) {
+            CardAreaPanel top = null;
+            float best = min;
+            for (int i = 0; i < fan.size() && i < lift.length; i++) {
+                if (lift[i] > best) {
+                    best = lift[i];
+                    top = fan.get(i);
+                }
+            }
+            return top;
+        }
+
+        @Override
+        protected void drawOverlay(Graphics g) {
+            super.drawOverlay(g);
+            if (!isFan()) { return; }
+            final CardAreaPanel top = getRaised(0.05f); //drawn again over its neighbours
+            if (top != null) { g.draw(top); }
+        }
+
+        @Override
+        public void buildTouchListeners(float screenX, float screenY, List<FDisplayObject> listeners) {
+            //the raised card is over its neighbours and reaches above the strip, so it takes the pointer first
+            final CardAreaPanel raised = isFan() && isVisible() ? getRaised(0.5f) : null;
+            if (raised != null && raised.screenPos.contains(screenX, screenY)) {
+                raised.buildTouchListeners(screenX, screenY, listeners);
+                listeners.add(this);
+                return;
+            }
+            super.buildTouchListeners(screenX, screenY, listeners);
+        }
+
+        @Override
+        protected void startClip(Graphics g) {
+            if (!isFan()) {
+                super.startClip(g);
+                return;
+            }
+            final float up = cardH * LIFT_SCALE; //raised cards reach over the field; the screen below is cut by the field scroller
+            g.startClip(0, -up, getWidth(), getHeight() + up);
         }
     }
 

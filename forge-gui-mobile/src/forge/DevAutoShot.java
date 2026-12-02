@@ -76,6 +76,11 @@ public final class DevAutoShot {
                         if (in != null) { in.mouseMoved(x, y); in.touchDown(x, y, 0, 0); in.touchUp(x, y, 0, 0); }
                         break;
                     }
+                    case "move": { //move X Y: mouse moves to X Y without clicking (hover)
+                        String[] xy = arg.split("[ ,]+");
+                        if (in != null) { in.mouseMoved(Math.round(Float.parseFloat(xy[0]) * sx), Math.round(Float.parseFloat(xy[1]) * sy)); }
+                        break;
+                    }
                     case "key": {
                         int code = com.badlogic.gdx.Input.Keys.valueOf(arg.trim().toUpperCase().replace('_', ' '));
                         if (code < 0) code = com.badlogic.gdx.Input.Keys.valueOf(arg.trim());

@@ -2892,6 +2892,9 @@ public class VPlayerPanel extends FContainer {
         private final List<CardAreaPanel> fan = new ArrayList<>();
         private float[] lift = new float[0];
         private float cardW, cardH, step, left;
+        //custom: the card under the pointer, decided from the resting slots (see findHover), and where the pointer was then
+        private int hover = -1;
+        private float hoverX = Float.NaN, hoverY = Float.NaN;
 
         private HandDisplay() {
             super(player, ZoneType.Hand);
@@ -2911,7 +2914,10 @@ public class VPlayerPanel extends FContainer {
                 orderedCards.get().add(panel.getCard());
             }
             final int n = fan.size();
-            if (lift.length != n) { lift = new float[n]; }
+            if (lift.length != n) {
+                lift = new float[n];
+                hover = -1;
+            }
             cardH = Math.round(visibleHeight * CARD_RATIO);
             cardW = getCardWidth(cardH);
             step = n > 1 ? Math.min(cardW * STEP, (visibleWidth - cardW) / (n - 1)) : 0f;
@@ -2947,8 +2953,11 @@ public class VPlayerPanel extends FContainer {
         private boolean animateFan() {
             final float k = Math.min(1f, Math.min(0.05f, Gdx.graphics.getDeltaTime()) * SPEED);
             boolean moving = false;
+            if (hover >= 0 && (Forge.mouseMovedX != hoverX || Forge.mouseMovedY != hoverY)) {
+                hover = -1; //the pointer moved somewhere the hand was not asked about (over the field, a menu or a dialog)
+            }
             for (int i = 0; i < fan.size() && i < lift.length; i++) {
-                final float target = fan.get(i).isHovered() ? 1f : 0f;
+                final float target = i == hover ? 1f : 0f;
                 final float diff = target - lift[i];
                 if (Math.abs(diff) < 0.01f) {
                     lift[i] = target;
@@ -2995,35 +3004,70 @@ public class VPlayerPanel extends FContainer {
             if (top != null) { g.draw(top); }
         }
 
-        @Override
-        public void buildTouchListeners(float screenX, float screenY, List<FDisplayObject> listeners) {
-            //the raised card is over its neighbours and reaches above the strip, so it takes the pointer first
-            //it also takes a click in its column of the strip: the card rose away from the pointer that raised it
-            final CardAreaPanel raised = isFan() && isVisible() ? getRaised(0.5f) : null;
-            if (raised != null && raised.screenPos.contains(screenX, screenY)) {
-                raised.buildTouchListeners(screenX, screenY, listeners);
-                listeners.add(this);
-                return;
+        /**
+         * The card under the pointer, from geometry that does not move: in the strip, the resting slot under x (each card
+         * owns the part of it its right neighbour leaves showing, the last card all of it), with a little give at the edges
+         * of the current card's slot; above the strip, the current card while the pointer is on its fully raised place.
+         */
+        private int findHover(float x, float y) {
+            final int n = fan.size();
+            if (n == 0 || x < 0 || x > getWidth() || y > getHeight()) { return -1; }
+            if (y < 0) { //over the field: only the raised card reaches up here
+                if (hover < 0 || hover >= n) { return -1; }
+                final float w = cardW * LIFT_SCALE, h = cardH * LIFT_SCALE;
+                final float l = left + hover * step - (w - cardW) / 2;
+                final float t = getHeight() - h - Utils.scale(4) - (isTableColumnPrompt() ? 0f : VPrompt.TABLE_FADE);
+                return x >= l && x <= l + w && y >= t ? hover : -1;
             }
-            if (raised != null && screenPos.contains(screenX, screenY)
-                    && screenX >= raised.screenPos.x && screenX <= raised.screenPos.x + raised.screenPos.width) {
-                raised.setHovered(true); //stays up instead of dropping back under the pointer and rising again
-                listeners.add(raised);
-                listeners.add(this);
-                return;
+            final float give = Math.min(Utils.scale(6), step * 0.2f);
+            if (hover >= 0 && hover < n) {
+                final float s = left + hover * step;
+                final float e = hover == n - 1 ? s + cardW : s + step;
+                if (x >= s - give && x <= e + give) { return hover; }
             }
-            super.buildTouchListeners(screenX, screenY, listeners);
+            if (x < left || x > left + step * (n - 1) + cardW) { return -1; }
+            return Math.min(n - 1, (int) ((x - left) / Math.max(1f, step)));
         }
 
-        //a click in the raised card's column of the strip, below the card itself, plays that card
+        @Override
+        public void buildTouchListeners(float screenX, float screenY, List<FDisplayObject> listeners) {
+            if (!isFan() || !isVisible() || forge.gui.GuiBase.isMobile()) {
+                super.buildTouchListeners(screenX, screenY, listeners);
+                return;
+            }
+            //hover comes from the resting slots, not from the cards' moving bounds: a raised card grows and pushes its
+            //neighbours, so going by those the pointer kept falling from one card onto the next
+            hover = findHover(screenX - screenPos.x, screenY - screenPos.y);
+            hoverX = screenX;
+            hoverY = screenY;
+            if (hover < 0) {
+                if (screenPos.contains(screenX, screenY)) { listeners.add(this); }
+                return;
+            }
+            final CardAreaPanel card = fan.get(hover);
+            listeners.add(card);
+            card.setHovered(true);
+            listeners.add(this);
+        }
+
+        //a click anywhere on the hovered card's slot, or on its raised place, plays that card (the card itself takes a
+        //click on its drawn face first)
         @Override
         public boolean tap(float x, float y, int count) {
-            final CardAreaPanel raised = isFan() ? getRaised(0.5f) : null;
-            final float screenX = localToScreenX(x);
-            if (raised != null && screenX >= raised.screenPos.x && screenX <= raised.screenPos.x + raised.screenPos.width) {
-                return raised.tap(raised.getWidth() / 2, raised.getHeight() / 2, count);
+            if (isFan() && hover >= 0 && hover < fan.size()) {
+                final CardAreaPanel card = fan.get(hover);
+                return card.tap(card.getWidth() / 2, card.getHeight() / 2, count);
             }
             return super.tap(x, y, count);
+        }
+
+        @Override
+        public boolean longPress(float x, float y) {
+            if (isFan() && hover >= 0 && hover < fan.size()) {
+                final CardAreaPanel card = fan.get(hover);
+                return card.longPress(card.getWidth() / 2, card.getHeight() / 2);
+            }
+            return super.longPress(x, y);
         }
 
         @Override

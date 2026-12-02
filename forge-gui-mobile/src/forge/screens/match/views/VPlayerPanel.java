@@ -169,6 +169,34 @@ public class VPlayerPanel extends FContainer {
         return true;
     }
 
+    /**
+     * Custom: where a zone of this player is on the table, in screen coordinates, for the duel effects: the library,
+     * graveyard or exile pile's top card, the newest card back of the opponent's hand row, or the own hand fan.
+     * @return false when the table layout is off or the zone has no place of its own on the table
+     */
+    public boolean getTableZoneRect(ZoneType zoneType, Rectangle out) {
+        if (!isTableLayout()) { return false; }
+        if (zoneType == ZoneType.Hand && isTableHand()) {
+            final Vector2 strip = new Vector2(), fan = new Vector2();
+            if (!getTableHandSpan(strip, fan)) { return false; }
+            final HandDisplay hd = (HandDisplay) zoneTabs.get(ZoneType.Hand).getDisplayArea();
+            final float right = hd.fan.isEmpty() ? (strip.x + strip.y + hd.cardW) / 2 : fan.y; //the newest card's place
+            out.set(right - hd.cardW, hd.screenPos.y + Utils.scale(6), hd.cardW, hd.cardH);
+            return true;
+        }
+        final InfoTab tab = zoneTabs.get(zoneType);
+        if (!(tab instanceof InfoTabZone zone) || !tab.isVisible() || tab.getWidth() <= 0) { return false; }
+        if (zoneType == ZoneType.Hand) {
+            zone.getNewestBackRect(out);
+            return true;
+        }
+        if (!Arrays.asList(TABLE_PILES).contains(zoneType)) { return false; }
+        final int n = zone.getDisplayArea().getCount();
+        final float depth = (n <= 1 ? 0 : Math.min(PILE_MAX_EDGES, 1 + n / 10)) * PILE_EDGE; //as drawPile draws it
+        out.set(tab.screenPos.x, tab.screenPos.y, tab.getWidth() - depth, tab.getHeight() - depth);
+        return true;
+    }
+
     /** @return true for a card in the table layout's hand fan: hovering raises it at full size, so it needs no magnifier */
     public static boolean isTableHandCard(FDisplayObject object) {
         if (!(object instanceof CardAreaPanel panel) || !isTableLayout()) { return false; }
@@ -2610,6 +2638,18 @@ public class VPlayerPanel extends FContainer {
             } else if (zoneType == ZoneType.Graveyard && player.hasDelirium()) {
                 g.drawRoundRect(Utils.scale(2), getDeliriumHighlight().getColor(), 0, 0, cw, ch, r);
             }
+        }
+
+        //custom: the newest card back of the row drawHandBacks draws (the next card's place when it is empty), in screen coordinates
+        private void getNewestBackRect(Rectangle out) {
+            final float w = getWidth(), h = getHeight();
+            final float cw = h / FCardPanel.ASPECT_RATIO;
+            final float badgeW = getHandBadgeWidth(h);
+            final int n = displayArea.getCount();
+            final float step = n > 1 ? Math.min(cw * HAND_BACK_STEP, (w - badgeW - cw) / (n - 1)) : 0f;
+            final float rowW = n > 0 ? cw + step * (n - 1) : cw;
+            final float rowLeft = Math.round((w - rowW - badgeW) / 2);
+            out.set(screenPos.x + rowLeft + rowW - cw, screenPos.y, cw, h);
         }
 
         //opponent's hand: a row of small cards (backs unless revealed) with the count beside it

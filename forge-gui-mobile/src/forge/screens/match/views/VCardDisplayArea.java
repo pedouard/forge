@@ -768,6 +768,24 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
             return super.renderedCardContains(x, y);
         }
 
+        /**
+         * Custom: where this card's art tile is drawn, in screen coordinates (a tapped tile is a little smaller; its
+         * small tilt is left out). A card piled under identical ones gives the pile's top tile, the one that shows.
+         * @return false when the card is drawn as a full card
+         */
+        public boolean getTileRect(Rectangle out) {
+            if (tile == null || !ZoneType.Battlefield.equals(getCard().getZone())) { return false; }
+            CardAreaPanel top = this;
+            while (top.nextPanelInStack != null && top.nextPanelInStack.tile != null
+                    && Math.abs(top.nextPanelInStack.screenPos.x - top.screenPos.x) < top.screenPos.width * 0.5f) {
+                top = top.nextPanelInStack; //piled, not fanned out for a choice
+            }
+            final Rectangle r = top.screenPos;
+            final float shrink = TILE_TAP_SCALE * Math.max(0f, top.tileTapped);
+            out.set(r.x + r.width * shrink / 2f, r.y + r.height * shrink / 2f, r.width * (1f - shrink), r.height * (1f - shrink));
+            return true;
+        }
+
         public VCardDisplayArea getDisplayArea() {
             return displayArea;
         }

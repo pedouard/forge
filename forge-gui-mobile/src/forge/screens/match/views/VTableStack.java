@@ -16,6 +16,7 @@ import forge.game.GameView;
 import forge.game.card.CardView;
 import forge.game.player.PlayerView;
 import forge.game.spellability.StackItemView;
+import forge.screens.match.CardFlightOverlay;
 import forge.screens.match.MatchController;
 import forge.screens.match.MatchScreen;
 import forge.screens.match.TargetingOverlay;
@@ -47,6 +48,40 @@ public class VTableStack extends FDisplayObject {
     private int hidden; //older items not drawn
     private float cardW, cardH, peek;
     private boolean wasSelectable;
+    private boolean topHidden; //the top item's card is still flying in (VEffectsLayer): no card, tag or arrows yet
+    private static VTableStack current; //the one on screen, for the duel effects
+
+    /**
+     * Where the card of the stack item with this source card is shown, in screen coordinates.
+     * @return false when it is not shown (not on the stack, the stack list is open, or the layout is off)
+     */
+    public static boolean getCardRect(int cardId, Rectangle out) {
+        final VTableStack ts = current;
+        if (ts == null || !isActive()) { return false; }
+        for (int i = 0; i < ts.shown.size(); i++) {
+            final StackItemView item = ts.shown.get(i);
+            final CardView card = item.isAbility() || item.isTrigger() ? null : item.getSourceCard(); // spells only: an ability's card is a permanent
+            if (card != null && card.getId() == cardId) {
+                out.set(ts.screenPos.x + ts.cards.x, ts.screenPos.y + ts.cards.y + ts.peek * (ts.shown.size() - 1 - i), ts.cardW, ts.cardH);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Where a spell's card lies when nothing else is on the stack, in screen coordinates; false if unknown. */
+    public static boolean getHomeRect(Rectangle out) {
+        final VTableStack ts = current;
+        final MatchScreen view = MatchController.getView();
+        if (ts == null || view == null || !isActive() || ts.getWidth() <= 0) { return false; }
+        final VPlayerPanel top = view.getTopPlayerPanel();
+        final float half = top != null && top.getHeight() > 0 ? top.getHeight() : ts.getHeight() / 2;
+        final float h = Math.round(half * CARD_RATIO), w = Math.round(h / forge.toolbox.FCardPanel.ASPECT_RATIO);
+        final float divider = top != null ? top.getBottom() : ts.getHeight() / 2;
+        final float y = Math.max(MARGIN, Math.min(ts.getHeight() - h - MARGIN, divider - h / 2));
+        out.set(ts.screenPos.x + ts.getWidth() - w - 2 * MARGIN, ts.screenPos.y + y, w, h);
+        return true;
+    }
 
     /** @return true when the table stack stands in for the stack list: the duel table layout is on */
     public static boolean isActive() {
@@ -80,6 +115,8 @@ public class VTableStack extends FDisplayObject {
 
     @Override
     public void draw(Graphics g) {
+        current = this;
+        topHidden = false;
         if (!update()) {
             wasSelectable = false;
             return;
@@ -93,8 +130,15 @@ public class VTableStack extends FDisplayObject {
             final float y = cards.y + peek * (shown.size() - 1 - i);
             final float h = isTop ? cardH : peek;
             final CardView card = item.getSourceCard();
+            if (card != null && VEffectsLayer.isArriving(card.getId())) { //its cast flight lands here, then it shows
+                topHidden |= isTop;
+                continue;
+            }
             if (card != null) {
                 CardRenderer.drawCard(g, card, cards.x, y, cardW, cardH, isTop ? CardStackPosition.Top : CardStackPosition.BehindVert);
+                if (isTop) { //a permanent spell's entry flight starts from here
+                    CardFlightOverlay.noteStackRect(card.getId(), screenPos.x + cards.x, screenPos.y + y, cardW, cardH);
+                }
             }
             final PlayerView owner = item.getActivatingPlayer();
             final Color edge = owner == null ? GOLD : owner.equals(me) ? MINE : THEIRS;
@@ -172,7 +216,7 @@ public class VTableStack extends FDisplayObject {
     @Override
     protected void drawOnContainer(Graphics g) {
         //the top item's arrows, from where the arrows of a card start (in screen coordinates, like the stack list's)
-        if (shown.isEmpty() || !isVisible()) { return; }
+        if (shown.isEmpty() || !isVisible() || topHidden) { return; }
         final StackItemView item = shown.get(0);
         final PlayerView activator = item.getActivatingPlayer();
         final float topY = cards.y + peek * (shown.size() - 1);

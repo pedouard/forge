@@ -1102,7 +1102,9 @@ public class VPlayerPanel extends FContainer {
         field.setContentAlignment(forge.toolbox.Lamplight.on() ? 0.5f : 0f);
         //a crowded field is shorter (so its cards are smaller) and keeps to the divider; see fitTableField
         final float fieldH = Math.round((height - tableStrip) * tableFieldScale);
-        field.setBounds(x, flipped ? height - fieldH : 0, regionW, fieldH);
+        //art tiles step combatants toward the divider: keep them clear of the phase bar drawn on it
+        final float pill = forge.card.CardTileRenderer.isEnabled() ? Math.round(VPhaseProgress.getHeight() / 2) : 0f;
+        field.setBounds(x, flipped ? height - fieldH : pill, regionW, fieldH - pill);
         field.setFieldModifier(0);
 
         final float right = width - TABLE_MARGIN;

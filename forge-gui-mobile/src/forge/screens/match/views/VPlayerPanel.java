@@ -355,6 +355,9 @@ public class VPlayerPanel extends FContainer {
     //custom: table layout, set by layoutTableTabs: the outer strip's height and the corner taken by the piles and chips
     private float tableStrip, tableCornerLeft, tableCornerTop, tableCornerHeight;
     private boolean tableHandShown; //the hand display is showing in the hand strip, not as an opened tab
+    private float tableFieldScale = 1f; //share of the half the field takes, below 1 when its rows are crowded
+    private float tableCornerCover; //how far the piles reach over the outer row's right end
+    private static final float TABLE_MIN_FIELD_SCALE = 0.55f; //smaller than this, rows scroll again
 
     public VPlayerPanel(PlayerView player0, boolean showHand, int playerCount) {
         player = player0;
@@ -1068,7 +1071,9 @@ public class VPlayerPanel extends FContainer {
         field.setZoneBand(0f);
         field.setEndPadding(0f);
         field.setContentAlignment(forge.toolbox.Lamplight.on() ? 0.5f : 0f);
-        field.setBounds(x, flipped ? tableStrip : 0, regionW, height - tableStrip);
+        //a crowded field is shorter (so its cards are smaller) and keeps to the divider; see fitTableField
+        final float fieldH = Math.round((height - tableStrip) * tableFieldScale);
+        field.setBounds(x, flipped ? height - fieldH : 0, regionW, fieldH);
         field.setFieldModifier(0);
 
         final float right = width - TABLE_MARGIN;
@@ -1103,6 +1108,7 @@ public class VPlayerPanel extends FContainer {
         final float boxCover = box ? fieldRight - (right - boxW - gap) : 0f;
         final float cmdCover = commandProgress > 0 ? fieldRight - (cmdRight - cmdW - gap) : 0f;
         final float cornerCover = fieldRight - (tableCornerLeft - gap);
+        tableCornerCover = Math.max(0f, cornerCover);
         field.setZoneCovers(Math.max(cornerCover, Math.max(boxCover, cmdCover)), Math.max(boxCover, cmdCover));
     }
 
@@ -1838,6 +1844,7 @@ public class VPlayerPanel extends FContainer {
                 else { g.fillRect(tabBg, getWidth() - commonTabWidth, 0, commonTabWidth, getHeight()); }
             }
             if (isTableLayout() && tableStrip > 0) { //custom: the outer strip under the hand and the piles, a shade of the column's glass
+                fitTableField();
                 g.fillRect(TABLE_STRIP, tabColWidth, isFlipped() ? 0 : getHeight() - tableStrip, getWidth() - tabColWidth, tableStrip);
                 drawPlaymat(g);
             }
@@ -1914,11 +1921,43 @@ public class VPlayerPanel extends FContainer {
         }
     }
 
+    //custom: table layout. Instead of scrolling, a row too wide for the field shrinks the field's height, and so the size of all
+    //its cards, until the widest row just fits; it grows back as cards leave. Card widths follow the row height, so one step fits.
+    private void fitTableField() {
+        final float fullH = initH - tableStrip;
+        if (fullH <= 0 || field.getHeight() <= 0) { return; }
+        float factor = 1f / tableFieldScale; //at most back to full size
+        //the outer row ends at the piles; an open zone box doesn't count, the rows scroll clear of it as in the compact layout
+        final float[] room = { field.getWidth(), field.getWidth() - tableCornerCover };
+        final VCardDisplayArea[] rows = { field.getRow1(), field.getRow2() };
+        for (int i = 0; i < rows.length; i++) {
+            final float content = getContentWidth(rows[i]);
+            if (content > 0 && room[i] > 0) { factor = Math.min(factor, room[i] * 0.98f / content); } //a little slack for rounding
+        }
+        final float scale = Math.max(TABLE_MIN_FIELD_SCALE, Math.min(1f, tableFieldScale * factor));
+        if (Math.abs(scale - tableFieldScale) * fullH < 2f) { return; }
+        tableFieldScale = scale;
+        updateAnimatedLayout(initW, initH);
+        Gdx.graphics.requestRendering();
+    }
+
+    //width from the left edge of a row's first card to the right edge of its last one
+    private static float getContentWidth(VCardDisplayArea row) {
+        float left = Float.MAX_VALUE, right = -Float.MAX_VALUE;
+        for (int i = 0; i < row.getChildCount(); i++) {
+            final FDisplayObject child = row.getChildAt(i);
+            if (!child.isVisible()) { continue; }
+            left = Math.min(left, child.getLeft());
+            right = Math.max(right, child.getRight());
+        }
+        return right > left ? right - left : 0f;
+    }
+
     //custom: table layout, each player's half of the field is a faint mat; the edge of the turn player's mat takes their turn colour
     private void drawPlaymat(Graphics g) {
         final float inset = Utils.scale(5);
-        final float x = field.getLeft() + inset, y = field.getTop() + inset;
-        final float w = field.getWidth() - 2 * inset, h = field.getHeight() - 2 * inset;
+        final float x = field.getLeft() + inset, y = (isFlipped() ? tableStrip : 0) + inset; //the whole half, also when the field is shrunk
+        final float w = field.getWidth() - 2 * inset, h = getHeight() - tableStrip - 2 * inset;
         if (w <= 0 || h <= 0) { return; }
         final float r = Utils.scale(10);
         g.fillRoundRect(TABLE_MAT, x, y, w, h, r);
@@ -2655,7 +2694,6 @@ public class VPlayerPanel extends FContainer {
             else
                 this.icon = DEFAULT_ICON;
         }
-
 
         @Override
         public VDisplayArea getDisplayArea() {

@@ -94,6 +94,7 @@ public class VAvatar extends FDisplayObject {
     }
 
     public void addLifeDifference(int delta) {
+        if (VEffectsLayer.isEnabled()) { return; } //custom: the effects layer shows life changes instead
         lifeDifference += delta;
     }
     private class AvatarAnimation extends ForgeAnimation {

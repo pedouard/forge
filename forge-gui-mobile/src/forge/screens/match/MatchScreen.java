@@ -750,6 +750,7 @@ public class MatchScreen extends FScreen {
 
         drawArcs(g);
         CardFlightOverlay.draw(g, bottomPlayerPanel.getPlayer(), getHeight());
+        forge.screens.match.views.VEffectsLayer.draw(g); //custom: duel effects above the cards
         drawCardPreview(g);
     }
 

@@ -250,6 +250,7 @@ public class MatchController extends NetworkGuiGame {
         }
         view = new MatchScreen(playerPanels);
         DiceOverlay.getInstance().attach(getGameView().getGame()); // mobile-only dice animations
+        forge.screens.match.views.VEffectsLayer.attach(getGameView().getGame()); //custom: duel effects
         if(GuiBase.isNetPlay(this))
             view.resetFields();
         selectionZonesBackup = null;

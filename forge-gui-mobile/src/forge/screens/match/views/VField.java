@@ -2,6 +2,7 @@ package forge.screens.match.views;
 
 import java.util.*;
 
+import forge.card.CardTileRenderer;
 import forge.game.card.CardView;
 import forge.game.card.CardView.CardStateView;
 import forge.game.player.PlayerView;
@@ -27,6 +28,7 @@ public class VField extends FContainer {
     private float endPadding;
     private float contentAlignment; //0 cards start on the left, 0.5 they are centered, 1 they end on the right
     private final boolean stackNonTokenCreatures;
+    private boolean tiles; //custom: art tiles (FPref.UI_ART_TILES), read on every update
     private final List<CardView> creatures = new ArrayList<>();
     private final List<CardView> lands = new ArrayList<>();
     private final List<CardView> otherPermanents = new ArrayList<>();
@@ -68,6 +70,7 @@ public class VField extends FContainer {
     private final Runnable updateRoutine = new Runnable() {
         @Override
         public void run() {
+            tiles = CardTileRenderer.isEnabled(); //custom
             clear();
             creatures.clear();
             lands.clear();
@@ -146,10 +149,13 @@ public class VField extends FContainer {
         final String cardName = cardState.getOracleName();
         for (CardView c : cardsOfType) {
             CardStateView cState = c.getCurrentState();
+            if (tiles && !sameTileLook(card, c)) { //custom
+                continue;
+            }
             if (cState.isCreature()) {
                 if (!c.hasCardAttachments() &&
                         cardName.equals(cState.getOracleName()) &&
-                        card.hasSameCounters(c) &&
+                        sameCounters(card, c) && //custom: no counters stacks with an empty counter list
                         card.hasSamePT(c) && //don't stack token with different PT
                         cardState.getKeywords().equals(cState.getKeywords()) &&
                         card.isTapped() == c.isTapped() && // don't stack tapped tokens on untapped tokens
@@ -161,7 +167,7 @@ public class VField extends FContainer {
             } else {
                 if (!c.hasCardAttachments() &&
                         cardName.equals(cState.getOracleName()) &&
-                        card.hasSameCounters(c) &&
+                        sameCounters(card, c) && //custom: no counters stacks with an empty counter list
                         cardState.getKeywords().equals(cState.getKeywords()) &&
                         cardState.getColors() == cState.getColors() &&
                         card.isSick() == c.isSick() && //don't stack sick tokens on non sick
@@ -172,6 +178,20 @@ public class VField extends FContainer {
             }
         }
         return false;
+    }
+
+    //custom: cards set up without counters carry an empty list, others none; both mean no counters
+    private static boolean sameCounters(CardView a, CardView b) {
+        if (a.hasSameCounters(b)) {
+            return true;
+        }
+        return (a.getCounters() == null || a.getCounters().isEmpty()) && (b.getCounters() == null || b.getCounters().isEmpty());
+    }
+
+    //custom: a tile pile shows one card for all, so tapped, damaged or fighting cards keep a tile of their own
+    private static boolean sameTileLook(CardView a, CardView b) {
+        return a.isTapped() == b.isTapped() && a.isAttacking() == b.isAttacking() && a.isBlocking() == b.isBlocking()
+                && a.getDamage() == b.getDamage() && a.isPhasedOut() == b.isPhasedOut();
     }
 
     private static void stackOnto(CardView card, CardView topOfStack) {
@@ -360,8 +380,28 @@ public class VField extends FContainer {
             }
         }
 
+        private Object laidOutSelection; //custom: tile piles fan out while one of their cards can be picked
+
         @Override
-        protected void drawBackground(forge.Graphics g) { } //battlefield rows never get the zone backing
+        protected void drawBackground(forge.Graphics g) { //battlefield rows never get the zone backing
+            if (tiles) { //custom: a new prompt can fan piles out or gather them again
+                final Object selection = MatchController.instance.getSelection();
+                if (selection != laidOutSelection) {
+                    laidOutSelection = selection;
+                    revalidate(true);
+                }
+            }
+        }
+
+        @Override
+        protected boolean usesTiles() { //custom
+            return tiles;
+        }
+
+        @Override
+        protected boolean centerIsUp() { //custom: the top field is flipped, its middle side is down
+            return !flipped;
+        }
 
         @Override
         protected boolean animateEntry() { return true; }

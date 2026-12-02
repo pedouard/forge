@@ -21,6 +21,7 @@ import forge.Forge;
 import forge.Graphics;
 import forge.animation.FlipOntoBattlefieldAnimation;
 import forge.card.CardRenderer.CardStackPosition;
+import forge.card.CardTileRenderer;
 import forge.card.CardZoom;
 import forge.card.CardZoom.ActivateHandler;
 import forge.game.card.CardView;
@@ -189,6 +190,10 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
     protected void drawOverlay(Graphics g) {
         super.drawOverlay(g);
         if (dragPanel == null || !Forge.isLandscapeMode()) { return; }
+        if (dragPanel.tile != null) { //custom: a tile fills its panel
+            FSelectionBox.draw(g, Color.LIME, SELECTION_BOX_THICKNESS, dragPanel.getLeft(), dragPanel.getTop(), dragPanel.getWidth(), dragPanel.getHeight());
+            return;
+        }
 
         //surround the selected card with a box, matching how the card is drawn (tapped cards are turned sideways)
         final float padding = FCardPanel.PADDING;
@@ -386,6 +391,7 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
         if (cardPanel.isInfoGhost()) {
             infoGhostCardIds.get().add(cardPanel.getCard().getId());
         }
+        cardPanel.setTile(null, 0); //custom: drawn as a full card
         cardPanel.setBounds(x, y, cardWidth, cardHeight);
 
         if (cardPanel.getNextPanelInStack() != null) { //add next panel in stack if needed
@@ -431,6 +437,9 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
     private float layoutCards(float startX, float visibleHeight) {
         orderedCards.get().clear();
         infoGhostCardIds.get().clear();
+        if (usesTiles()) { //custom
+            return layoutTiles(startX, visibleHeight);
+        }
 
         float x = startX;
         float y = 0;
@@ -444,6 +453,90 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
             }
         }
         return x;
+    }
+
+    // ---- //custom: art tiles (FPref.UI_ART_TILES), used by the battlefield rows ----
+    private static final float TILE_BAND = 0.13f;   //share of the row kept toward the middle of the table for tabs and combatants
+    private static final float TILE_RATIO = 0.8f;   //tile width / height
+    private static final float CHIP_HEIGHT = 0.68f; //land chip height / row height
+    private static final float PILE_STEP = 0.07f;   //offset between the cards of a pile, as a share of its width
+    private static final int PILE_DEPTH = 3;        //cards under the top one that still show an edge
+
+    /** @return true to draw this area's cards as art tiles and land chips */
+    protected boolean usesTiles() {
+        return false;
+    }
+
+    /** @return true when the middle of the table is above this area: combatants and attachment tabs move that way */
+    protected boolean centerIsUp() {
+        return true;
+    }
+
+    private float layoutTiles(float startX, float rowH) {
+        final float band = Math.round(rowH * TILE_BAND);
+        final float tileH = rowH - band, tileW = Math.round(tileH * TILE_RATIO);
+        final float chipH = Math.round(Math.min(rowH * CHIP_HEIGHT, tileH)), chipW = chipH;
+        final float tabH = Math.round(band * 0.92f);
+        final boolean up = centerIsUp();
+        final MatchController mc = MatchController.instance;
+        final boolean selecting = mc.isSelecting();
+        float x = startX;
+        for (CardAreaPanel head : new ArrayList<>(cardPanels.get())) {
+            if (head == null) {
+                continue;
+            }
+            final CardTileRenderer.Kind kind = CardTileRenderer.kindOf(head.getCard());
+            final boolean chip = kind == CardTileRenderer.Kind.CHIP;
+            final float w = chip ? chipW : tileW, h = chip ? chipH : tileH;
+            final float gap = Math.round(Math.max(Utils.scale(4), w * 0.05f));
+            //a pile of identical cards shows as one tile with a count, and fans out while one of them can be picked
+            int size = 0;
+            boolean spread = false;
+            for (CardAreaPanel p = head; p != null; p = p.getNextPanelInStack()) {
+                size++;
+                spread |= selecting && mc.isSelectable(p.getCard());
+            }
+            final float step = spread ? w + gap : Math.round(w * PILE_STEP);
+            int i = 0;
+            for (CardAreaPanel p = head; p != null; p = p.getNextPanelInStack(), i++) {
+                final float px = x + step * (spread ? i : Math.min(i, PILE_DEPTH));
+                float py = up ? rowH - h : 0;
+                final boolean fighting = p.getCard().isAttacking() || p.getCard().isBlocking();
+                if (fighting) {
+                    py += up ? -band : band; //combatants step toward the middle, their tabs move to the outer side
+                }
+                layoutTabs(p, px, py, w, h, tabH, up != fighting);
+                orderedCards.get().add(p.getCard());
+                p.setTile(kind, !spread && p.getNextPanelInStack() == null ? size : 1);
+                p.setBounds(px, py, w, h);
+            }
+            x += spread ? size * (w + gap) : w + step * Math.min(size - 1, PILE_DEPTH) + gap;
+        }
+        return x;
+    }
+
+    //auras, equipment and exile ghosts peek out of their host as tabs on its side toward the middle
+    private void layoutTabs(CardAreaPanel host, float x, float y, float w, float h, float tabH, boolean up) {
+        final List<CardAreaPanel> attached = host.getAttachedPanels();
+        final int n = attached.size();
+        if (n == 0) {
+            return;
+        }
+        final float tabW = w / n;
+        final float ty = up ? y - tabH : y + h;
+        for (int k = 0; k < n; k++) {
+            final CardAreaPanel tab = attached.get(k);
+            if (tab == null) {
+                continue;
+            }
+            layoutTabs(tab, x + k * tabW, ty, tabW, tabH, tabH, up);
+            orderedCards.get().add(tab.getCard());
+            if (tab.isInfoGhost()) {
+                infoGhostCardIds.get().add(tab.getCard().getId());
+            }
+            tab.setTile(CardTileRenderer.Kind.TAB, 1);
+            tab.setBounds(x + k * tabW, ty, tabW, tabH);
+        }
     }
 
     @Override
@@ -623,8 +716,56 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
         private static final Color GHOST_TINT = new Color(90 / 255f, 120 / 255f, 175 / 255f, 0.45f);
         private GhostKind ghostKind = GhostKind.NONE;
 
+        //custom: art tile look, null for a normal card; set by the row's layout
+        private CardTileRenderer.Kind tile;
+        private int tileGroup; //cards in the pile this tile tops, shown as a count when above 1
+        private float tileTapped = -1f; //0 untapped to 1 tapped, eased toward the card's state
+        private static final float TILE_TAP_TILT = 14f / 90f; //share of the tapped angle a tapped tile turns
+        private static final float TILE_TAP_SCALE = 0.1f; //how much smaller a tapped tile gets, so its tilted corners stay in place
+
         private CardAreaPanel(CardView card0) {
             super(card0);
+        }
+
+        void setTile(CardTileRenderer.Kind kind, int group) {
+            tile = kind;
+            tileGroup = group;
+        }
+
+        private void drawTile(Graphics g) {
+            final float target = isTapped() && tile != CardTileRenderer.Kind.TAB ? 1f : 0f;
+            if (tileTapped < 0f) {
+                tileTapped = target;
+            } else if (tileTapped != target) { //ease the tilt in or out
+                final float step = Math.min(1f, Gdx.graphics.getDeltaTime() * 9f);
+                tileTapped = Math.abs(target - tileTapped) < 0.02f ? target : tileTapped + (target - tileTapped) * step;
+                Gdx.graphics.requestRendering();
+            }
+            final float w = getWidth(), h = getHeight();
+            final float shrink = TILE_TAP_SCALE * tileTapped;
+            final float x = w * shrink / 2f, y = h * shrink / 2f, tw = w * (1f - shrink), th = h * (1f - shrink);
+            final boolean tilted = tileTapped > 0f;
+            if (tilted) {
+                g.startRotateTransform(w / 2f, h / 2f, getTappedAngle() * TILE_TAP_TILT * tileTapped);
+            }
+            try {
+                CardTileRenderer.draw(g, getCard(), tile, x, y, tw, th, tileGroup, isHovered() || isHighlighted(), tileTapped);
+                if (ghostKind != GhostKind.NONE) {
+                    g.fillRect(GHOST_TINT, x, y, tw, th);
+                }
+            } finally {
+                if (tilted) {
+                    g.endTransform();
+                }
+            }
+        }
+
+        @Override
+        protected boolean renderedCardContains(float x, float y) {
+            if (tile != null) { //custom: a tile fills its panel
+                return x >= 0 && y >= 0 && x <= getWidth() && y <= getHeight();
+            }
+            return super.renderedCardContains(x, y);
         }
 
         public VCardDisplayArea getDisplayArea() {
@@ -907,6 +1048,9 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
             if (displayArea == null || !displayArea.isVisible()) {
                 return null;
             }
+            if (tile != null) { //custom: middle of the tile
+                return new Vector2(screenPos.x + screenPos.width / 2f, screenPos.y + screenPos.height / 2f);
+            }
 
             return getTargetingArrowOrigin(this, isTapped());
         }
@@ -951,6 +1095,10 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
                     return; // hide the real card while the flying copy is on screen
                 }
                 flight = null;
+            }
+            if (tile != null && (isGhost() || ZoneType.Battlefield.equals(getCard().getZone()))) { //custom: art tile, ghost tint included
+                drawTile(g);
+                return;
             }
             if (displayArea != null && displayArea.rotateCards180) {
                 float padding = getPadding();

@@ -286,6 +286,9 @@ public class SettingsPage extends TabPage<SettingsScreen> {
         lstSettings.addItem(new BooleanSetting(FPref.UI_SHOW_LINKED_EXILE_CARDS,
             Forge.getLocalizer().getMessage("cbShowLinkedExileCards"),
             Forge.getLocalizer().getMessage("nlShowLinkedExileCards")), 1);
+        lstSettings.addItem(new BooleanSetting(FPref.UI_ART_TILES, //custom
+            Forge.getLocalizer().getMessageorUseDefault("cbArtTiles", "Art tiles on the battlefield"),
+            Forge.getLocalizer().getMessageorUseDefault("nlArtTiles", "Shows permanents as art with clear P/T, counter and keyword badges, and lands as grouped chips. Long press or right click shows the full card.")), 1);
         lstSettings.addItem(new HexColorSetting(FPref.UI_ACTIONABLE_HIGHLIGHT_COLOR,
             Forge.getLocalizer().getMessage("lblActionableHighlightColor"),
             Forge.getLocalizer().getMessage("nlActionableHighlightColor"),

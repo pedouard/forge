@@ -1689,7 +1689,7 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
 
     /** Undeclared, legal attacker candidates. */
     public List<CardView> getAttackerCandidates(final Player attackingPlayer, final Combat combat) {
-        if (!yieldController.getBoolPref(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS)) {
+        if (!yieldController.getBoolPref(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS) && !yieldController.getBoolPref(FPref.UI_ART_TILES)) { //custom: art tiles glow on possible attackers
             return List.of();
         }
         final List<CardView> result = Lists.newArrayList();
@@ -1704,7 +1704,7 @@ public class PlayerControllerHuman extends PlayerController implements IGameCont
 
     /** Defenders that could block at least one current attacker. */
     public List<CardView> getBlockerCandidates(final Player defendingPlayer, final Combat combat) {
-        if (!yieldController.getBoolPref(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS) || combat == null) {
+        if (!yieldController.getBoolPref(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS) && !yieldController.getBoolPref(FPref.UI_ART_TILES) || combat == null) { //custom: and blockers
             return List.of();
         }
         final List<CardView> result = Lists.newArrayList();

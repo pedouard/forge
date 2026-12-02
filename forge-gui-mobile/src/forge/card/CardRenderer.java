@@ -75,6 +75,11 @@ public class CardRenderer {
         return rgbFromHex(FPref.UI_ACTIONABLE_HIGHLIGHT_COLOR.getDefault());
     }
 
+    //custom: shared with the art tiles (CardTileRenderer)
+    static Color getActionableHighlightColor() {
+        return parseActionableHighlightColor();
+    }
+
     private static Color rgbFromHex(String s) {
         int r = Integer.parseInt(s.substring(0, 2), 16);
         int g = Integer.parseInt(s.substring(2, 4), 16);

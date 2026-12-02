@@ -384,6 +384,7 @@ public class SettingsScene extends UIScene {
         addCheckBox(localizer.getMessage("lblPowerOrToughness"), ForgePreferences.FPref.UI_OVERLAY_CARD_POWER);
         addCheckBox(localizer.getMessage("lblCardID"), ForgePreferences.FPref.UI_OVERLAY_CARD_ID);
         addCheckBox(localizer.getMessage("lblAbilityIcon"), ForgePreferences.FPref.UI_OVERLAY_ABILITY_ICONS);
+        addCheckBox(localizer.getMessageorUseDefault("cbArtTiles", "Art tiles on the battlefield"), ForgePreferences.FPref.UI_ART_TILES); //custom
         addCheckBox(localizer.getMessage("cbImageFetcher"), ForgePreferences.FPref.UI_ENABLE_ONLINE_IMAGE_FETCHER);
 
         if (!GuiBase.isAndroid()) {

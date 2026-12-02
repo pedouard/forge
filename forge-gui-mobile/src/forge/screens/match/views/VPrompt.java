@@ -423,7 +423,7 @@ public class VPrompt extends FContainer {
     }
 
     //custom: duel table, the turn colours, the phase label and the table stack already show priority, the phase and the
-    //stack, so the status block keeps the turn and the step: "Turn: 5 (Anne) · Declare Blockers Step"
+    //stack (the step is in the top right label too), so the status block keeps the turn: "Turn: 5 (Anne)"
     private static String shortenForTable(String text) {
         final String priority = Forge.getLocalizer().getMessage("lblPriority") + ":";
         final String phase = Forge.getLocalizer().getMessage("lblPhase") + ":";
@@ -432,8 +432,7 @@ public class VPrompt extends FContainer {
         final StringBuilder sb = new StringBuilder();
         for (String line : text.split("\n")) {
             line = line.trim();
-            if (line.isEmpty() || line.startsWith(priority) || line.startsWith(stack)) { continue; }
-            if (line.startsWith(phase)) { line = line.substring(phase.length()).trim(); }
+            if (line.isEmpty() || line.startsWith(priority) || line.startsWith(stack) || line.startsWith(phase)) { continue; }
             if (sb.length() > 0) { sb.append('\n'); }
             sb.append(line);
         }

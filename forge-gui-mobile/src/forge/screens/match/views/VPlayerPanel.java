@@ -2980,13 +2980,32 @@ public class VPlayerPanel extends FContainer {
         @Override
         public void buildTouchListeners(float screenX, float screenY, List<FDisplayObject> listeners) {
             //the raised card is over its neighbours and reaches above the strip, so it takes the pointer first
+            //it also takes a click in its column of the strip: the card rose away from the pointer that raised it
             final CardAreaPanel raised = isFan() && isVisible() ? getRaised(0.5f) : null;
             if (raised != null && raised.screenPos.contains(screenX, screenY)) {
                 raised.buildTouchListeners(screenX, screenY, listeners);
                 listeners.add(this);
                 return;
             }
+            if (raised != null && screenPos.contains(screenX, screenY)
+                    && screenX >= raised.screenPos.x && screenX <= raised.screenPos.x + raised.screenPos.width) {
+                raised.setHovered(true); //stays up instead of dropping back under the pointer and rising again
+                listeners.add(raised);
+                listeners.add(this);
+                return;
+            }
             super.buildTouchListeners(screenX, screenY, listeners);
+        }
+
+        //a click in the raised card's column of the strip, below the card itself, plays that card
+        @Override
+        public boolean tap(float x, float y, int count) {
+            final CardAreaPanel raised = isFan() ? getRaised(0.5f) : null;
+            final float screenX = localToScreenX(x);
+            if (raised != null && screenX >= raised.screenPos.x && screenX <= raised.screenPos.x + raised.screenPos.width) {
+                return raised.tap(raised.getWidth() / 2, raised.getHeight() / 2, count);
+            }
+            return super.tap(x, y, count);
         }
 
         @Override

@@ -184,6 +184,7 @@ public class ForgePreferences extends AbstractPreferences<ForgePreferences.FPref
         UI_GROUP_IDENTICAL_CARDS("false"),
         UI_CARD_PLAY_ANIMATION_STYLE("Rotate"),
         UI_COIN_DICE_ANIMATION("true"),
+        UI_DUEL_EFFECTS("true"), //custom: damage/life numbers, card trails, turn banner in duels (VEffectsLayer)
         UI_ENABLE_SOUNDS ("true"),
         UI_ENABLE_MUSIC ("true"),
         UI_VOL_SOUNDS ("100"),

@@ -457,6 +457,9 @@ public class SettingsPage extends TabPage<SettingsScreen> {
         lstSettings.addItem(new BooleanSetting(FPref.UI_COIN_DICE_ANIMATION,
             Forge.getLocalizer().getMessageorUseDefault("lblCoinDiceAnimation", "Coin/Dice Animation"),
             Forge.getLocalizer().getMessageorUseDefault("nlCoinDiceAnimation", "Enables Coin and Dice Animation.")), 1);
+        lstSettings.addItem(new BooleanSetting(FPref.UI_DUEL_EFFECTS, //custom
+            Forge.getLocalizer().getMessageorUseDefault("lblDuelEffects", "Duel Effects"),
+            Forge.getLocalizer().getMessageorUseDefault("nlDuelEffects", "Life and damage numbers, cards flying between zones, spells shown while cast, turn banner and attack highlights.")), 1);
         lstSettings.addItem(new BooleanSetting(FPref.UI_STACK_CREATURES,
             Forge.getLocalizer().getMessage("cbStackCreatures"),
             Forge.getLocalizer().getMessage("nlStackCreatures")), 1);

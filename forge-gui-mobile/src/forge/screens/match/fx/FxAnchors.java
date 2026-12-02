@@ -5,13 +5,16 @@ import java.util.function.BiFunction;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.IntMap;
 
+import forge.game.GameView;
 import forge.game.card.CardView;
 import forge.game.player.PlayerView;
+import forge.game.spellability.StackItemView;
 import forge.game.zone.ZoneType;
 import forge.screens.match.MatchController;
 import forge.screens.match.MatchScreen;
 import forge.screens.match.views.VCardDisplayArea.CardAreaPanel;
 import forge.screens.match.views.VPlayerPanel;
+import forge.screens.match.views.VTableStack;
 import forge.toolbox.FCardPanel;
 import forge.toolbox.FDisplayObject;
 import forge.util.collect.FCollectionView;
@@ -37,6 +40,7 @@ public final class FxAnchors {
         final Rectangle[] past = { new Rectangle(), new Rectangle(), new Rectangle(), new Rectangle() };
         final long[] pastSince = new long[4];
         long since;
+        boolean stack; // last seen as a spell on the table stack, not as a permanent or in the hand
 
         void moveTo(Rectangle r, long now) {
             if (since != 0 && r.equals(rect)) { return; }
@@ -72,6 +76,7 @@ public final class FxAnchors {
                     trackZone(p.getCards(ZoneType.Hand), now);
                 }
             }
+            trackStack(now);
         } catch (RuntimeException ignored) {
             // views change on the game thread; a missed frame is harmless
         }
@@ -91,19 +96,40 @@ public final class FxAnchors {
             if (panel == null || panel.screenPos.width <= 0 || panel.getDisplayArea() == null || !panel.getDisplayArea().isVisible()) {
                 continue;
             }
-            Seen s = cards.get(c.getId());
-            if (s == null) {
-                s = new Seen();
-                cards.put(c.getId(), s);
-            }
             cardRect(panel, TMP);
-            s.moveTo(TMP, now);
-            s.frame = frame;
+            note(c.getId(), TMP, now, false);
         }
     }
 
-    /** The card itself inside its panel (panels are padded, and wider than an untapped card). */
+    // the table layout shows spells as cards on the table: a spell's card is known there while it waits
+    private static void trackStack(long now) {
+        if (!VTableStack.isActive()) { return; }
+        GameView game = MatchController.instance.getGameView();
+        FCollectionView<StackItemView> stack = game == null ? null : game.getStack();
+        if (stack == null) { return; }
+        for (int i = 0; i < stack.size(); i++) {
+            StackItemView item = stack.get(i);
+            if (item.isAbility() || item.isTrigger()) { continue; } // its card is a permanent, tracked where it lies
+            CardView c = item.getSourceCard();
+            if (c == null || !VTableStack.getCardRect(c.getId(), TMP)) { continue; }
+            note(c.getId(), TMP, now, true);
+        }
+    }
+
+    private static void note(int id, Rectangle r, long now, boolean onStack) {
+        Seen s = cards.get(id);
+        if (s == null) {
+            s = new Seen();
+            cards.put(id, s);
+        }
+        s.moveTo(r, now);
+        s.frame = frame;
+        s.stack = onStack;
+    }
+
+    /** The card itself inside its panel (panels are padded, and wider than an untapped card), or its art tile. */
     private static void cardRect(FCardPanel panel, Rectangle out) {
+        if (panel instanceof CardAreaPanel cap && cap.getTileRect(out)) { return; }
         Rectangle r = panel.screenPos;
         float pad = FCardPanel.PADDING;
         float h = r.height - 2 * pad;
@@ -148,6 +174,12 @@ public final class FxAnchors {
         return true;
     }
 
+    /** True if the card was on screen as a permanent (or in the hand) this frame or the previous one, not as a spell. */
+    public static boolean permanentLive(int cardId) {
+        Seen s = cards.get(cardId);
+        return s != null && !s.stack && frame - s.frame <= 1;
+    }
+
     public static void clear() {
         cards.clear();
     }
@@ -176,7 +208,7 @@ public final class FxAnchors {
     /** A player's zone: layout override, the open zone display, the zone tab, then the avatar. */
     public static boolean zone(PlayerView p, ZoneType zone, Rectangle out) {
         if (p == null || zone == null) { return false; }
-        if (zone == ZoneType.Stack) { return spotlight(out); }
+        if (zone == ZoneType.Stack) { return VTableStack.getHomeRect(out) || spotlight(out); }
         BiFunction<PlayerView, ZoneType, Rectangle> locator = zoneLocator;
         if (locator != null) {
             Rectangle r = locator.apply(p, zone);
@@ -199,6 +231,11 @@ public final class FxAnchors {
             }
         }
         return avatar(p, out);
+    }
+
+    /** Where a spell's card lies on the table stack (table layout), else where a new one would go; false without the table. */
+    public static boolean stackSlot(int cardId, Rectangle out) {
+        return VTableStack.getCardRect(cardId, out) || VTableStack.getHomeRect(out);
     }
 
     /** Where a spell is shown while it is cast: centred on the line between the two battlefields. */

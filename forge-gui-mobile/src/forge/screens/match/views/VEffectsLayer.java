@@ -36,6 +36,7 @@ import forge.game.zone.ZoneType;
 import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.model.FModel;
 import forge.screens.match.MatchController;
+import forge.screens.match.MatchScreen;
 import forge.screens.match.fx.Burst;
 import forge.screens.match.fx.CardGhost;
 import forge.screens.match.fx.FloatText;
@@ -92,9 +93,28 @@ public final class VEffectsLayer {
         return enabled;
     }
 
+    /** True while a spell's card is flying in to its place on the table stack (VTableStack shows it once it lands). */
+    public static boolean isArriving(int cardId) {
+        if (!enabled) { return false; }
+        CardGhost gh = castGhosts.get(cardId);
+        return gh != null && gh.isArriving();
+    }
+
+    // the table layout's piles, card back row and hand fan, for cards flying between zones
+    private static final Rectangle zoneRect = new Rectangle();
+    private static Rectangle tableZone(PlayerView p, ZoneType zone) {
+        VPlayerPanel pp = MatchScreen.getPlayerPanel(p);
+        return pp != null && pp.getTableZoneRect(zone, zoneRect) ? zoneRect : null;
+    }
+
+    private static boolean isTable() {
+        return VPlayerPanel.isTableLayout();
+    }
+
     /** Subscribes to a new game's events; repeated calls for the same game are ignored. */
     public static synchronized void attach(Game game) {
         enabled = FModel.getPreferences().getPrefBoolean(FPref.UI_DUEL_EFFECTS);
+        FxAnchors.zoneLocator = VEffectsLayer::tableZone;
         if (game == null || attached.get() == game) { return; }
         attached = new WeakReference<>(game);
         queue.clear();
@@ -287,7 +307,7 @@ public final class VEffectsLayer {
     }
 
     private static boolean isOnBattlefield(CardView c) {
-        return FxAnchors.cardLive(c.getId(), tmp);
+        return FxAnchors.permanentLive(c.getId());
     }
 
     private static boolean hasCastGhost(CardView c) {
@@ -340,10 +360,15 @@ public final class VEffectsLayer {
                 gh.retarget(dest);
                 return;
             }
-            if (!FxAnchors.spotlight(tmp)) { return; }
             float h = FxAnchors.cardHeight();
+            if (isTable() && FxAnchors.card(id, tmp)) {
+                // the table stack showed it: it goes from its card there to the pile, shrinking to the pile's size
+                add(new CardGhost(card, true, null, tmp, dest, 0f, true, 0f, null), false);
+                return;
+            }
+            if (!FxAnchors.spotlight(tmp)) { return; }
             tmp.set(tmp.x - h / 2.8f, tmp.y - h / 2, h / 1.4f, h);
-            add(new CardGhost(card, true, null, tmp, dest, h * 0.45f, true, 0f, null), false);
+            add(new CardGhost(card, true, null, tmp, dest, isTable() ? 0f : h * 0.45f, true, 0f, null), false);
             return;
         }
         if (!isPile(from)) { return; }
@@ -352,8 +377,9 @@ public final class VEffectsLayer {
         if (burstCount >= MAX_BURST_GHOSTS) { return; }
 
         float h = FxAnchors.cardHeight();
+        boolean table = isTable(); // piles and the card back row are cards already: fly from one card to the other
         if (!(from == ZoneType.Hand && FxAnchors.card(id, tmp)) && !FxAnchors.zone(fromP, from, tmp)) { return; }
-        if (!(from == ZoneType.Hand && tmp.height > h * 0.5f)) { // a tab or pile: start as a small card on it
+        if (!(from == ZoneType.Hand && tmp.height > h * 0.5f) && !(table && isCardShaped(tmp))) { // a tab: start as a small card on it
             float sh = h * 0.55f;
             tmp.set(tmp.x + tmp.width / 2 - sh / 2.8f, tmp.y + tmp.height / 2 - sh / 2, sh / 1.4f, sh);
         }
@@ -361,7 +387,7 @@ public final class VEffectsLayer {
         boolean intoHand = to == ZoneType.Hand && isLocal(toP);
         Anchor target = intoHand ? handSlot(id, toP) : dest;
         add(new CardGhost(card, faceUp, faceUp ? null : MatchController.getPlayerSleeve(card.getOwner()), tmp, target,
-                intoHand ? 0f : h * 0.45f, !intoHand, burstCount * 0.08f, null), false);
+                intoHand || table ? 0f : h * 0.45f, !intoHand, burstCount * 0.08f, null), false);
     }
 
     /** How many events of this kind arrived just before this one (0 for the first of a burst). */
@@ -375,6 +401,10 @@ public final class VEffectsLayer {
         }
         burstTime = now;
         return burstCount;
+    }
+
+    private static boolean isCardShaped(Rectangle r) {
+        return r.width > 0 && r.height > r.width * 1.2f;
     }
 
     private static boolean isPile(ZoneType z) {
@@ -394,6 +424,7 @@ public final class VEffectsLayer {
                 && !FxAnchors.avatar(card.getController(), tmp)) {
             return false;
         }
+        if (isTable() && isCardShaped(tmp)) { return true; } // a card in the hand fan or the card back row
         if (tmp.height < h * 0.5f || tmp.width > tmp.height) { // a tab, pile or avatar: start as a small card on it
             float sh = h * 0.6f;
             tmp.set(tmp.x + tmp.width / 2 - sh / 2.8f, tmp.y + tmp.height / 2 - sh / 2, sh / 1.4f, sh);
@@ -409,8 +440,19 @@ public final class VEffectsLayer {
             if (!spellOrigin(card, ZoneType.Hand, card.getController())) { return; }
             from = tmp;
         }
-        float h = FxAnchors.cardHeight();
         boolean mine = isLocal(card.getController());
+        if (isTable()) {
+            // the table stack shows spells as cards: the card flies to its place there and becomes that card, so it is
+            // never shown twice. It stays a moment if the spell resolves before it landed, longer for the AI's
+            Anchor slot = out -> FxAnchors.stackSlot(id, out);
+            CardGhost gh = new CardGhost(card, true, null, from, slot, 0f, mine ? 0.15f : 0.5f, 0f, colorOf(card.getController()), false);
+            if (add(gh, true)) { castGhosts.put(id, gh); }
+            if (!mine) { // the opponent's spell: draw the eye to the side of the table where it lands
+                add(new Burst(slot, Burst.Kind.PULSE, Fx.OPPONENT, 0.2f, 0.6f, "cast" + id), false);
+            }
+            return;
+        }
+        float h = FxAnchors.cardHeight();
         float maxH = MatchController.getView() == null ? h * 2 : MatchController.getView().getHeight() * 0.36f;
         float spotH = Math.min(maxH, mine ? h * 1.25f : h * 1.9f);
         // the AI's spells stay up a little longer: those are the ones the player needs to read

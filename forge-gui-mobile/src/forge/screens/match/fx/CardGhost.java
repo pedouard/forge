@@ -35,6 +35,7 @@ public class CardGhost extends FxEffect {
     private final Color glow;
     private final long holdMin;    // a cast spell stays in the middle at least this long
     private final long holdMax;    // and at most this long if nothing else happens to it
+    private final boolean showTargets; // gold lines to its targets (the table stack draws its own arrows)
 
     private Phase phase;
     private long phaseStart;
@@ -64,12 +65,23 @@ public class CardGhost extends FxEffect {
         this.glow = glow;
         this.holdMin = 0;
         this.holdMax = 0;
+        this.showTargets = false;
         leg(Phase.TRAVEL, from.x + from.width / 2, from.y + from.height / 2, from.height, to, toH, fadeAtEnd, LEG, start);
     }
 
     /** A spell being cast: flies to the middle of the table (spotlightH tall) and waits there. */
     public CardGhost(CardView card, boolean faceUp, FImage back, Rectangle from, float spotlightH,
                      float holdMin, float holdMax, Color glow) {
+        this(card, faceUp, back, from, FxAnchors::spotlight, spotlightH, holdMin, holdMax, glow, true);
+    }
+
+    /**
+     * A spell being cast: flies to where it is shown while on the stack and waits there.
+     * @param destH card height there, 0 to match the destination rect
+     * @param holdMax how long it stays there if nothing else happens to it (0 when the destination shows the card itself)
+     */
+    public CardGhost(CardView card, boolean faceUp, FImage back, Rectangle from, Anchor dest, float destH,
+                     float holdMin, float holdMax, Color glow, boolean showTargets) {
         super(0f, CAST_IN);
         this.card = card;
         this.faceUp = faceUp;
@@ -77,8 +89,8 @@ public class CardGhost extends FxEffect {
         this.glow = glow;
         this.holdMin = Fx.nanos(holdMin);
         this.holdMax = Fx.nanos(holdMax);
-        leg(Phase.CAST_IN, from.x + from.width / 2, from.y + from.height / 2, from.height,
-                FxAnchors::spotlight, spotlightH, false, CAST_IN, start);
+        this.showTargets = showTargets;
+        leg(Phase.CAST_IN, from.x + from.width / 2, from.y + from.height / 2, from.height, dest, destH, false, CAST_IN, start);
     }
 
     private void leg(Phase p, float x, float y, float height, Anchor dest, float destH, boolean fade, float seconds, long at) {
@@ -121,6 +133,9 @@ public class CardGhost extends FxEffect {
         return 0;
     }
 
+    /** True while it is a spell still flying to where it is shown on the stack. */
+    public boolean isArriving() { return phase == Phase.CAST_IN; }
+
     /** True while it is a spell waiting on the stack (or flying there). */
     public boolean isOnStack() { return phase == Phase.CAST_IN || phase == Phase.HOLD; }
 
@@ -158,7 +173,7 @@ public class CardGhost extends FxEffect {
                     pendingTo = null;
                     return draw(g, now);
                 }
-                if (held >= holdMax) {
+                if (pendingTo == null && held >= holdMax) {
                     phase = Phase.FADE;
                     phaseStart = now;
                     phaseNanos = Fx.nanos(FADE);
@@ -166,7 +181,7 @@ public class CardGhost extends FxEffect {
                 if (!to.get(T)) { return false; }
                 cx = T.x + T.width / 2;
                 cy = T.y + T.height / 2;
-                drawTargets(g, 1f);
+                if (showTargets) { drawTargets(g, 1f); }
                 drawCard(g, cx, cy, h, 1f);
                 noteStackRect();
                 return true;
@@ -188,7 +203,7 @@ public class CardGhost extends FxEffect {
         cx = fromCx + (tx - fromCx) * e;
         cy = fromCy + (ty - fromCy) * e;
         h = fromH + (endH - fromH) * e;
-        if (phase == Phase.CAST_IN) { drawTargets(g, t); }
+        if (phase == Phase.CAST_IN && showTargets) { drawTargets(g, t); }
         drawCard(g, cx, cy, h, fadeAtEnd ? Fx.fadeOut(t, 0.55f) : 1f);
         if (phase == Phase.CAST_IN) { noteStackRect(); }
         return true;

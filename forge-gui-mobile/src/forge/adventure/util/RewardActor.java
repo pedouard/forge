@@ -300,11 +300,21 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
 
     private void updateAutoSell() {
         reward.setAutoSell(!reward.isAutoSell());
-        autoSell.setText(reward.isAutoSell() ? "[%85][+Sell]" + priceTag : "[%85][#A7ADB6] " + priceTag);
         autoSell.getColor().a = reward.isAutoSell() ? 1f : 0.95f;
+        if (alwaysSell != null) {
+            updateAlwaysSell(); //refits both buttons: the price grows a coin icon when marked
+        } else {
+            setPriceText(SELL_SCALES[0]);
+        }
+    }
 
+    //custom: the price and "Always" buttons share the card's width; on small cards (a big loot grid) the text shrinks,
+    //then "Always" becomes the short "Auto", so they no longer run into the next card
+    private static final String[] SELL_SCALES = { "[%85]", "[%70]", "[%60]" };
+
+    private void setPriceText(String scale) {
+        autoSell.setText(reward.isAutoSell() ? scale + "[+Sell]" + priceTag : scale + "[#A7ADB6] " + priceTag);
         calcAutoSellWidth();
-        positionAlwaysSell();
     }
 
     private boolean isNameMarked() {
@@ -314,12 +324,29 @@ public class RewardActor extends Actor implements Disposable, ImageFetcher.Callb
     private void updateAlwaysSell() {
         if (alwaysSell == null)
             return;
-        String label = Forge.getLocalizer().getMessageorUseDefault("lblAutoSellAlways", "Always");
-        boolean marked = isNameMarked();
-        alwaysSell.setText(marked ? "[%85][+Sell] " + label : "[%85][#A7ADB6]" + label);
+        final String always = Forge.getLocalizer().getMessageorUseDefault("lblAutoSellAlways", "Always");
+        final String shortLabel = Forge.getLocalizer().getMessageorUseDefault("lblAutoSellShort", "Auto");
+        final boolean marked = isNameMarked();
         alwaysSell.getColor().a = marked ? 1f : 0.95f;
-        float h = autoSell != null ? autoSell.getHeight() : alwaysSell.getTextraLabel().layout.getHeight() * 1.8f;
-        alwaysSell.setSize(alwaysSell.getTextraLabel().layout.getWidth() + 6f, h);
+        final float room = getWidth() > 0 ? getWidth() : Float.MAX_VALUE;
+        //fitted for a marked 3 digit price so all the cards of a screen read the same
+        final String samplePrice = priceTag.isEmpty() ? "" : (priceTag.length() < 3 ? "888" : priceTag);
+        for (int i = 0; i <= SELL_SCALES.length; i++) {
+            final String scale = SELL_SCALES[Math.min(i, SELL_SCALES.length - 1)];
+            final String label = i < SELL_SCALES.length ? always : shortLabel;
+            float used = 0f;
+            if (autoSell != null) {
+                autoSell.setText(scale + "[+Sell]" + samplePrice);
+                calcAutoSellWidth();
+                used += autoSell.getWidth() + 2f;
+                setPriceText(scale);
+            }
+            alwaysSell.setText(marked ? scale + "[+Sell] " + label : scale + "[#A7ADB6]" + label);
+            used += alwaysSell.getTextraLabel().layout.getWidth() + 6f;
+            final float h = autoSell != null ? autoSell.getHeight() : alwaysSell.getTextraLabel().layout.getHeight() * 1.8f;
+            alwaysSell.setSize(alwaysSell.getTextraLabel().layout.getWidth() + 6f, h);
+            if (used <= room) { break; }
+        }
         positionAlwaysSell();
     }
 

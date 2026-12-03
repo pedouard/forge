@@ -230,6 +230,9 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
 
     protected boolean usesSharedCardPanels() { return true; }
 
+    //custom: per card, for a display that also shows cards whose own zone shows them too
+    protected boolean usesSharedCardPanel(CardView card) { return usesSharedCardPanels(); }
+
     /**
      * Adds the cards of the last layout to {@code out} without allocating. orderedCards is cleared and refilled
      * by layout, so an iterator (or addAll) throws ConcurrentModificationException if a relayout lands
@@ -267,7 +270,7 @@ public abstract class VCardDisplayArea extends VDisplayArea implements ActivateH
         CardAreaPanel newCardPanel = null;
         if (model != null) {
             for (CardView card : model) {
-                CardAreaPanel cardPanel = usesSharedCardPanels() ? CardAreaPanel.get(card) : new CardAreaPanel(card);
+                CardAreaPanel cardPanel = usesSharedCardPanel(card) ? CardAreaPanel.get(card) : new CardAreaPanel(card);
                 if (animate) {
                     current.add(card);
                     shownScratch.add(cardPanel);

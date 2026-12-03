@@ -38,6 +38,7 @@ import forge.toolbox.FContainer;
 import forge.toolbox.FDisplayObject;
 import forge.toolbox.FScrollPane;
 import forge.util.Utils;
+import forge.util.collect.FCollectionView;
 import org.apache.commons.text.WordUtils;
 
 public class VPlayerPanel extends FContainer {
@@ -215,6 +216,9 @@ public class VPlayerPanel extends FContainer {
     public static boolean isTableHandCard(FDisplayObject object) {
         if (!(object instanceof CardAreaPanel panel) || !isTableLayout()) { return false; }
         final CardView card = panel.getCard();
+        if (panel.getDisplayArea() instanceof HandDisplay hand) { //also the castable cards from other zones at the fan's end
+            return hand.owner().isTableHand() && hand.owner().tableHandShown;
+        }
         if (card == null || card.getZone() != ZoneType.Hand) { return false; }
         final VPlayerPanel owner = MatchScreen.getPlayerPanel(card.getController());
         return owner != null && owner.isTableHand() && owner.tableHandShown;
@@ -900,7 +904,10 @@ public class VPlayerPanel extends FContainer {
             }
             //update flashback zone when graveyard, library, exile, or stack zones updated
             switch (zoneType) {
-                case Graveyard, Library, Exile, Stack -> zoneTabs.get(ZoneType.Flashback).update();
+                case Graveyard, Library, Exile, Stack -> {
+                    zoneTabs.get(ZoneType.Flashback).update();
+                    if (isTableHand()) { zoneTabs.get(ZoneType.Hand).update(); } //custom: the hand fan shows those cards too
+                }
             }
             refreshAltBox();
             relayoutLeanTabs();
@@ -2917,12 +2924,65 @@ public class VPlayerPanel extends FContainer {
         private int hover = -1;
         private float hoverX = Float.NaN, hoverY = Float.NaN;
 
+        //custom: cards castable from another zone (an Adventure in exile, flashback, a card on top of the library...) join
+        //the end of the fan with that zone's name on them; they stay in their own zone's pile too
+        private final Set<CardView> elsewhere = new HashSet<>();
+        private static final Color ELSEWHERE_TEXT = Color.WHITE;
+        private static final Color ELSEWHERE_EXILE = new Color(70 / 255f, 105 / 255f, 170 / 255f, 0.92f); //the exile pile's blue
+        private static final Color ELSEWHERE_OTHER = new Color(0.1f, 0.11f, 0.12f, 0.88f);
+
         private HandDisplay() {
             super(player, ZoneType.Hand);
         }
 
+        private VPlayerPanel owner() {
+            return VPlayerPanel.this;
+        }
+
         private boolean isFan() {
             return isTableHand();
+        }
+
+        @Override
+        public void update() {
+            elsewhere.clear();
+            if (!isFan()) {
+                super.update();
+                return;
+            }
+            final boolean net = MatchController.instance.isNetGame();
+            final List<CardView> cards = new ArrayList<>();
+            final FCollectionView<CardView> hand = player.getCards(ZoneType.Hand);
+            for (CardView c : net ? hand.threadSafeIterable() : hand) { cards.add(c); }
+            final FCollectionView<CardView> other = player.getCards(ZoneType.Flashback);
+            for (CardView c : net ? other.threadSafeIterable() : other) {
+                final ZoneType z = c.getZone();
+                if ((z == ZoneType.Exile || z == ZoneType.Graveyard || z == ZoneType.Library) && !cards.contains(c)) {
+                    cards.add(c);
+                    elsewhere.add(c);
+                }
+            }
+            refreshCardPanels(cards);
+        }
+
+        //the pile shows these cards as well, so they get a panel of their own here
+        @Override
+        protected boolean usesSharedCardPanel(CardView card) {
+            return !elsewhere.contains(card);
+        }
+
+        private void drawElsewhereLabel(Graphics g, CardAreaPanel panel) {
+            final ZoneType z = panel.getCard().getZone();
+            if (z == null || !elsewhere.contains(panel.getCard())) { return; }
+            final String text = WordUtils.capitalize(z.getTranslatedName());
+            final float h = Math.max(Utils.scale(14), panel.getHeight() * 0.055f);
+            final FSkinFont font = FSkinFont.forHeight(h * 0.8f);
+            final float w = font.getBounds(text).width + h;
+            //over the top of the art, under the name bar
+            final float x = panel.getLeft() + panel.getWidth() * 0.08f;
+            final float y = panel.getTop() + panel.getHeight() * 0.115f;
+            g.fillRoundRect(z == ZoneType.Exile ? ELSEWHERE_EXILE : ELSEWHERE_OTHER, x, y, w, h, h / 2);
+            g.drawText(text, font, ELSEWHERE_TEXT, x, y, w, h, false, Align.center, true);
         }
 
         @Override
@@ -3026,7 +3086,15 @@ public class VPlayerPanel extends FContainer {
             super.drawOverlay(g);
             if (!isFan()) { return; }
             final CardAreaPanel top = getRaised(0.05f); //drawn again over its neighbours
-            if (top != null) { g.draw(top); }
+            if (!elsewhere.isEmpty()) {
+                for (CardAreaPanel panel : fan) {
+                    if (panel != top) { drawElsewhereLabel(g, panel); }
+                }
+            }
+            if (top != null) {
+                g.draw(top);
+                drawElsewhereLabel(g, top);
+            }
         }
 
         /**

@@ -1626,10 +1626,16 @@ public class AiController {
         try {
             // constructed before arming and inside the try: a throwing constructor can no longer leak begin()/arm()
             final AiBlockController block = new AiBlockController(defender, defender != player);
+            final BlockPlan plan = blockPlan;
+            blockPlan = null;
             limit = AITimeoutTracker.arm(AITimeoutTracker.deadlineNanos(id, timeoutNanos), false);
             try {
                 // When player != defender, AI should declare blockers for its benefit.
-                block.assignBlockersForCombat(combat);
+                if (plan == BlockPlan.REQUIRED_ONLY) {
+                    block.completeRequiredBlocks(combat);
+                } else {
+                    block.setTradeAll(plan == BlockPlan.TRADE_ALL).assignBlockersForCombat(combat);
+                }
             } catch (AITimeoutTracker.Expired e) {
                 // out of time: keep the blocks decided so far (each block is added atomically, so combat stays consistent)
                 AITimeoutTracker.disarm(limit); // the fallback below must not be cut short again
@@ -1642,6 +1648,68 @@ public class AiController {
             }
             AITimeoutTracker.end(id);
         }
+    }
+
+    /**
+     * Opponent-reply search (FLAT_MC_REPLY_SEARCH, see FlatMonteCarloPicker): in a simulated game, the next time this
+     * player gets priority with an opponent's object on top of the stack, it plays the reply of rank {@link #rank}
+     * among the ones its heuristics approve (0 = their favourite, a counterspell they want first) or passes when the
+     * rank is negative or there is no such reply. How many replies there were is left in {@link #found}.
+     */
+    public static final class ReplyProbe {
+        public final int rank;
+        public final int width;
+        /** Replies the heuristics approved at that window (at most width); -1 while the window has not come. */
+        public int found = -1;
+
+        public ReplyProbe(final int rank, final int width) {
+            this.rank = rank;
+            this.width = width;
+        }
+    }
+
+    private ReplyProbe replyProbe;
+
+    /**
+     * Opposing block plans of the attack search (FLAT_MC_BLOCK_SEARCH): besides the heuristic blocks, blocking only
+     * what is required (and chumping when the attack is lethal) or trading wherever possible.
+     */
+    public enum BlockPlan { HEURISTIC, REQUIRED_ONLY, TRADE_ALL }
+
+    private BlockPlan blockPlan;
+
+    /** Set by a rollout on the defending AI in the copy; used by its next block declaration, then cleared. */
+    public void setBlockPlan(final BlockPlan plan) {
+        blockPlan = plan;
+    }
+
+    /** Set by a rollout on the opponent's AI in the copy; used at the first window, then cleared. */
+    public void setReplyProbe(final ReplyProbe probe) {
+        replyProbe = probe;
+    }
+
+    public boolean hasReplyProbe() {
+        return replyProbe != null;
+    }
+
+    private SpellAbility probeReply(final SpellAbility counter, final CardCollection cards) {
+        final ReplyProbe probe = replyProbe;
+        replyProbe = null;
+        final List<SpellAbility> ranked = new ArrayList<>();
+        if (counter != null) {
+            ranked.add(counter);
+        }
+        if (ranked.size() < probe.width) {
+            final List<SpellAbility> all = ComputerUtilAbility.getSpellAbilities(cards, player);
+            all.removeIf(sa -> sa.isLandAbility() || sa.isSkip() || ranked.contains(sa));
+            for (final SpellAbility sa : chooseSpellAbilitiesToPlayFromList(all, true, probe.width - ranked.size())) {
+                if (!ranked.contains(sa)) {
+                    ranked.add(sa);
+                }
+            }
+        }
+        probe.found = ranked.size();
+        return probe.rank >= 0 && probe.rank < ranked.size() ? ranked.get(probe.rank) : null;
     }
 
     /** In a simulated game: the attack to declare instead of asking the heuristics (set by a rollout, used once). */
@@ -2311,6 +2379,9 @@ public class AiController {
             top = game.getStack().peekAbility();
         }
         final boolean topOwnedByAI = top != null && top.getActivatingPlayer().equals(player);
+        if (replyProbe != null && top == null && !game.getPhaseHandler().isPlayerTurn(player)) {
+            return probeReply(null, cards); // reply search: the window right after the AI's play resolved
+        }
 
         if (topOwnedByAI && flatMonteCarloActive()) {
             // Stiflenought: the AI's own "sacrifice it unless" trigger is answered with Stifle, which nothing else would do
@@ -2368,6 +2439,9 @@ public class AiController {
         SpellAbility heuristicCounter = null;
         if (!game.getStack().isEmpty()) {
             SpellAbility counter = chooseCounterSpell(getPlayableCounters(cards));
+            if (replyProbe != null && top != null && !topOwnedByAI) {
+                return probeReply(counter, cards);
+            }
             if (counter != null && reactiveMode == null) return counter;
             heuristicCounter = counter;
 

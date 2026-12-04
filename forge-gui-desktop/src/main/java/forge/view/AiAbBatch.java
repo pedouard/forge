@@ -105,6 +105,7 @@ public final class AiAbBatch {
                 } catch (IOException e) {
                     e.printStackTrace();
                 }
+                System.out.println("AIAB game " + idx + "/" + g + ": " + forge.ai.simulation.FlatMonteCarloPicker.replySearchStats());
             }
         }
         pool.shutdownNow();

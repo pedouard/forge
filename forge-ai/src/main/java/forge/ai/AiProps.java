@@ -196,6 +196,13 @@ public enum AiProps {
      * library order as they really are).
      */
     FLAT_MC_FULL_INFO("fair"),
+    /**
+     * Opponent-reply search: how many of the opponent's replies (besides passing) each main phase play is checked against
+     * in a rollout, the play being worth the worst of them (a depth-2 minimax over one priority window). 0 = off.
+     */
+    FLAT_MC_REPLY_SEARCH("0"),
+    /** Attack search: check every attack set against the defender's heuristic blocks, required-only blocks and trading blocks. */
+    FLAT_MC_BLOCK_SEARCH("false"),
     FLAT_MC_REACTIVE("true");
     // Experimental features, must be promoted or removed after extensive testing and, ideally, defaulting
     // <-- There are no experimental options here -->

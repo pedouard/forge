@@ -252,6 +252,10 @@ public final class FlatMonteCarloPicker {
         public boolean reactive = true;
         /** Hidden information the rollouts may use, see {@link HiddenInfoShuffler.Knowledge} (FLAT_MC_FULL_INFO). */
         public HiddenInfoShuffler.Knowledge knowledge = HiddenInfoShuffler.Knowledge.FAIR;
+        /** Opponent replies compared per sample besides passing (FLAT_MC_REPLY_SEARCH, 0 = off), see searched(). */
+        public int replyWidth = 0;
+        /** Check attack sets against several opposing block plans (FLAT_MC_BLOCK_SEARCH), see blockSearched(). */
+        public boolean blockSearch = false;
 
         public static Config fromProfile(final AiController ai, final Player player) {
             final Config cfg = new Config();
@@ -283,6 +287,8 @@ public final class FlatMonteCarloPicker {
             cfg.reactive = ai.getBoolProperty(AiProps.FLAT_MC_REACTIVE);
             cfg.controlFactor = controlFactor(player, cfg.categoryHold);
             cfg.knowledge = HiddenInfoShuffler.Knowledge.fromProp(ai.getProperty(AiProps.FLAT_MC_FULL_INFO));
+            cfg.replyWidth = intProp(ai, AiProps.FLAT_MC_REPLY_SEARCH, 0, 4);
+            cfg.blockSearch = ai.getBoolProperty(AiProps.FLAT_MC_BLOCK_SEARCH);
             return cfg;
         }
 
@@ -628,7 +634,8 @@ public final class FlatMonteCarloPicker {
                 final Candidate cand = cands.get(c);
                 final boolean stillWanted = cand.isHold() || cand.extra || revalidate == null || revalidate.test(cand.sa);
                 final boolean aimed = stillWanted && (cand.target == null || applyTarget(cand.sa, cand.target));
-                final Long value = !aimed ? null : rollout(player, cand, seed, rcfg, playoutPlays, mode);
+                final Long value = !aimed ? null : searched(player, cand, seed, rcfg, playoutPlays, mode,
+                        replyAlpha(vals, count, invalid, pruned, c, r));
                 maxRolloutNanos = Math.max(maxRolloutNanos, System.nanoTime() - t0);
                 rollouts++;
                 if (rollouts == 1 && value != null && cfg.scaleToDevice) {
@@ -655,8 +662,8 @@ public final class FlatMonteCarloPicker {
                             }
                             final long t1 = System.nanoTime();
                             // seeds beyond the ones of the rounds, so that these are samples of their own
-                            final Long again = rollout(player, cand, baseSeed + (maxRounds + confirmed) * SEED_STEP,
-                                    rcfg, playoutPlays, mode);
+                            final Long again = searched(player, cand, baseSeed + (maxRounds + confirmed) * SEED_STEP,
+                                    rcfg, playoutPlays, mode, Long.MIN_VALUE);
                             maxRolloutNanos = Math.max(maxRolloutNanos, System.nanoTime() - t1);
                             rollouts++;
                             if (again == null || again != WIN_VALUE) {
@@ -1823,13 +1830,138 @@ public final class FlatMonteCarloPicker {
         return reactivePercent <= 5 ? AGGRO_HOLD_FACTOR : 1.0;
     }
 
+    // ------------------------------------------------------------------------------------- opponent-reply search
+
+    /**
+     * One sample of one candidate, with the opponent-reply search when it is on (FLAT_MC_REPLY_SEARCH): a depth-2
+     * minimax at the granularity of one priority window. The sample is first played with the opponent's heuristic
+     * favourite reply at the window that follows the candidate (its counterspell, removal in response, or, when it
+     * does not answer on the stack, an instant right after the candidate resolved), which also
+     * tells how many replies the heuristics approve there. When there are some, the same sample (same seed, so the same
+     * hidden cards) is replayed with each of the other replies and with passing, and the sample is worth the worst of
+     * them for the AI. Replies are tried in the heuristics' order (move ordering), and the search of a candidate stops
+     * as soon as one reply leaves it no better than {@code alpha}, the best line already sampled with these hidden
+     * cards (alpha-beta: it cannot be the line to choose in this sample, and a lower value would not change that).
+     * Only the AI's own main phase plays branch; holding, lands and attacks are sampled as before.
+     */
+    private static Long searched(final Player player, final Candidate cand, final long seed, final Config cfg,
+                                 final int playoutPlays, final Mode mode, final long alpha) {
+        if (mode == Mode.ATTACK && cfg.blockSearch && cand.attackers != null && !cand.attackers.isEmpty()) {
+            return blockSearched(player, cand, seed, cfg, playoutPlays, alpha);
+        }
+        if (cfg.replyWidth <= 0 || mode != Mode.MAIN || cand.isHold() || cand.attackers != null || cand.sa == null
+                || cand.sa.isLandAbility()) {
+            return rollout(player, cand, seed, cfg, playoutPlays, mode, null, null);
+        }
+        final AiController.ReplyProbe favourite = new AiController.ReplyProbe(0, cfg.replyWidth);
+        final Long first = rollout(player, cand, seed, cfg, playoutPlays, mode, favourite, null);
+        Long worst = first;
+        if (worst == null || favourite.found <= 0) {
+            return worst; // nothing to answer with in this sample: the plain rollout it was
+        }
+        REPLY_WINDOWS.incrementAndGet();
+        // the heuristics' other replies, then passing (the least likely to be the worst)
+        for (int k = 1; k <= favourite.found; k++) {
+            if (worst <= alpha) {
+                REPLY_CUTS.incrementAndGet();
+                break;
+            }
+            final int rank = k < favourite.found ? k : -1;
+            final Long v = rollout(player, cand, seed, cfg, playoutPlays, mode, new AiController.ReplyProbe(rank, cfg.replyWidth), null);
+            REPLY_BRANCHES.incrementAndGet();
+            if (v != null && v < worst) {
+                worst = v;
+            }
+        }
+        return worst;
+    }
+
+    /**
+     * The attack plans' version of the reply search (FLAT_MC_BLOCK_SEARCH): each attack set is played against the
+     * defender's heuristic blocks, against blocking only what is required (chumping only when the attack is lethal)
+     * and against trading wherever possible, with the same hidden cards, and is worth the worst of them for the AI.
+     * Same alpha cut as {@link #searched}.
+     */
+    private static Long blockSearched(final Player player, final Candidate cand, final long seed, final Config cfg,
+                                      final int playoutPlays, final long alpha) {
+        final Long first = rollout(player, cand, seed, cfg, playoutPlays, Mode.ATTACK, null, null);
+        Long worst = first;
+        if (worst == null) {
+            return null;
+        }
+        for (final AiController.BlockPlan plan : new AiController.BlockPlan[] {
+                AiController.BlockPlan.TRADE_ALL, AiController.BlockPlan.REQUIRED_ONLY }) {
+            if (worst <= alpha) {
+                REPLY_CUTS.incrementAndGet();
+                break;
+            }
+            final Long v = rollout(player, cand, seed, cfg, playoutPlays, Mode.ATTACK, null, plan);
+            REPLY_BRANCHES.incrementAndGet();
+            if (v != null && v < worst) {
+                worst = v;
+            }
+        }
+        return worst;
+    }
+
+    /**
+     * Reply search: the opponent's priority window right after the AI's play resolved, with the stack empty (an
+     * instant-speed removal spell for the creature just cast). Rollouts otherwise give the opponent priority only while
+     * something is on the stack. Only when a reply probe is still armed, i.e. the play met no answer on the stack.
+     */
+    private static void replyWindowAfter(final Game simGame, final Player simAi, final Config cfg) {
+        if (cfg.replyWidth <= 0 || !cfg.opponentResponses || simGame.isGameOver() || !simGame.getStack().isEmpty()) {
+            return;
+        }
+        final Player opp = simAi.getWeakestOpponent();
+        if (opp == null || !(opp.getController() instanceof PlayerControllerAi)) {
+            return;
+        }
+        final AiController oppAi = ((PlayerControllerAi) opp.getController()).getAi();
+        if (!oppAi.hasReplyProbe()) {
+            return;
+        }
+        try {
+            if (offerPriority(simGame, opp, simAi, false) != null) {
+                resolveWithResponses(simGame, simAi, cfg, 0);
+            }
+        } finally {
+            oppAi.setReplyProbe(null);
+        }
+    }
+
+    /** The best value already sampled in round {@code r} by the lines before {@code c}: the alpha of the reply search. */
+    private static long replyAlpha(final long[][] vals, final int[] count, final boolean[] invalid, final boolean[] pruned,
+                                   final int c, final int r) {
+        long alpha = Long.MIN_VALUE;
+        for (int o = 0; o < c; o++) {
+            if (!invalid[o] && !pruned[o] && count[o] > r) {
+                alpha = Math.max(alpha, vals[o][r]);
+            }
+        }
+        return alpha;
+    }
+
+    static final AtomicInteger REPLY_WINDOWS = new AtomicInteger();
+    static final AtomicInteger REPLY_BRANCHES = new AtomicInteger();
+    static final AtomicInteger REPLY_CUTS = new AtomicInteger();
+
+    /** Counters of the reply and block search since the JVM started, for logs. */
+    public static String replySearchStats() {
+        return "replyWindows=" + REPLY_WINDOWS.get() + " extraBranches=" + REPLY_BRANCHES.get() + " cuts=" + REPLY_CUTS.get()
+                + " rollouts=" + TOTAL_ROLLOUTS.get();
+    }
+
     /**
      * One sample of one candidate.
      *
+     * @param probe if not null, the reply the opponent makes at the first window after the candidate (reply search)
+     * @param blockPlan if not null, how the opponent blocks the attack of an ATTACK candidate (block search)
      * @return the value of the position reached, or null if this candidate cannot be simulated
      */
     private static Long rollout(final Player player, final Candidate cand, final long seed, final Config cfg,
-                                final int playoutPlays, final Mode mode) {
+                                final int playoutPlays, final Mode mode, final AiController.ReplyProbe probe,
+                                final AiController.BlockPlan blockPlan) {
         TOTAL_ROLLOUTS.incrementAndGet();
         final Random savedRandom = MyRandom.getRandom();
         try {
@@ -1842,6 +1974,14 @@ public final class FlatMonteCarloPicker {
             simGame.AI_TIMEOUT = Math.min(simGame.AI_TIMEOUT, ROLLOUT_AI_TIMEOUT_SECONDS);
             HiddenInfoShuffler.shuffle(simGame, sim.getGameCopier(), player, new Random(seed ^ HIDDEN_INFO_SALT), null,
                     cfg.knowledge);
+            if (probe != null || blockPlan != null) {
+                final Player simOpp = simAi.getWeakestOpponent();
+                if (simOpp != null && simOpp.getController() instanceof PlayerControllerAi) {
+                    final AiController oppAi = ((PlayerControllerAi) simOpp.getController()).getAi();
+                    oppAi.setReplyProbe(probe);
+                    oppAi.setBlockPlan(blockPlan);
+                }
+            }
 
             final Long value;
             switch (mode) {
@@ -1889,6 +2029,7 @@ public final class FlatMonteCarloPicker {
                 return null;
             }
             resolveWithResponses(simGame, simAi, cfg, 0);
+            replyWindowAfter(simGame, simAi, cfg);
             playOut(simGame, simAi, playoutPlays, cfg);
         }
 

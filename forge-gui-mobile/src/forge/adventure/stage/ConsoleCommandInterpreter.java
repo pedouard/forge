@@ -235,6 +235,55 @@ public class ConsoleCommandInterpreter {
             }, ScreenUtil.getInstance().takeScreenshot())));
             return "Teleported to " + s[0] + "(" + poi.getPosition() + ")";
         });
+        //custom: world progression testing aids
+        registerCommand(new String[]{"set", "flag"}, s -> {
+            if (s.length < 2) return "Command needs 2 parameters: quest flag and value.";
+            try {
+                Current.player().setQuestFlag(s[0], Integer.parseInt(s[1]));
+                return s[0] + " = " + Current.player().getQuestFlag(s[0]);
+            } catch (Exception e) {
+                return "Invalid value";
+            }
+        });
+        registerCommand(new String[]{"progress"}, s -> {
+            forge.adventure.world.WorldProgress p = forge.adventure.world.WorldProgress.get();
+            return "enabled " + p.enabled() + ", midlands " + p.isOpen(2) + ", frontier " + p.isOpen(3)
+                    + ", bosses " + Current.player().getQuestFlag("wpBosses") + ", castles " + Current.player().getQuestFlag("Ch1CastlesComplete")
+                    + ", gates " + p.gates().size() + ", player ring " + p.ringAtPixel(currentSprite().getX(), currentSprite().getY());
+        });
+        registerCommand(new String[]{"dump", "map"}, s -> {
+            //testing aid: writes the whole world minimap (with wards, veil and vaults) to a PNG file
+            if (s.length < 1) return "Command needs 1 parameter: file path.";
+            com.badlogic.gdx.graphics.PixmapIO.writePNG(com.badlogic.gdx.Gdx.files.absolute(s[0]), Current.world().getDisplayMiniMap());
+            return "Wrote " + s[0];
+        });
+        registerCommand(new String[]{"goto", "vault"}, s -> {
+            //step in front of the n-th Power 9 vault (0-8), or list them
+            List<PointOfInterest> vaults = new ArrayList<>();
+            for (PointOfInterest poi : Current.world().getAllPointOfInterest())
+                if (forge.adventure.world.WorldProgress.isVault(poi.getData()))
+                    vaults.add(poi);
+            if (s.length < 1) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < vaults.size(); i++)
+                    sb.append(i).append(' ').append(vaults.get(i).getData().name).append(' ').append(vaults.get(i).getPosition()).append(vaults.get(i).getActive() ? " open" : " sealed").append('\n');
+                return sb.toString();
+            }
+            PointOfInterest poi = vaults.get(Integer.parseInt(s[0]));
+            WorldStage.getInstance().setPosition(new Vector2(poi.getPosition().x + 4f, poi.getPosition().y - 30f));
+            return "At " + poi.getData().name;
+        });
+        registerCommand(new String[]{"goto", "gate"}, s -> {
+            //step just inside the n-th ward gate
+            List<int[]> gates = forge.adventure.world.WorldProgress.get().gates();
+            if (gates.isEmpty()) return "No gates";
+            int[] g = gates.get(Math.min(gates.size() - 1, s.length < 1 ? 0 : Integer.parseInt(s[0])));
+            int ts = Current.world().getTileSize();
+            float cx = Current.world().getWidthInPixels() / 2f, cy = Current.world().getHeightInPixels() / 2f;
+            Vector2 in = new Vector2(cx - g[0] * ts, cy - g[1] * ts).setLength(ts * 4f);
+            WorldStage.getInstance().setPosition(new Vector2(g[0] * ts + in.x, g[1] * ts + in.y));
+            return "Gate " + g[0] + "," + g[1] + " ring " + g[2] + " of " + gates.size();
+        });
         registerCommand(new String[]{"duel"}, s -> {
             if (s.length < 1) return "Command needs 1 parameter: enemy name.";
             if (WorldStage.getInstance().spawnAtPlayer(s[0]))

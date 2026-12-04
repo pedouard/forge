@@ -9,6 +9,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.utils.Array;
 import forge.adventure.world.World;
+import forge.adventure.world.WorldProgress;
 import forge.adventure.world.WorldSave;
 
 /**
@@ -244,6 +245,7 @@ public class WorldBackground extends Actor {
                 scratch.drawPixmap(world.getBiomeSprite(cx + chunkSize * x, cy + chunkSize * y), cx * tileSize, size - (cy + 1) * tileSize);
             }
         }
+        WorldProgress.get().decorateChunk(scratch, x, y, chunkSize, tileSize); // custom: wards and veil
         Texture newChunk = new Texture(scratch); // does not take ownership of the pixmap
         chunks[x][y] = newChunk;
         buildsThisFrame++;

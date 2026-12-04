@@ -2,7 +2,9 @@ package forge.adventure.stage;
 
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.graphics.Color;
 import forge.adventure.pointofintrest.PointOfInterest;
+import forge.adventure.world.WorldProgress;
 
 /**
  * MapSprite for points of interest to add a bounding rect for collision detection
@@ -34,6 +36,12 @@ public class PointOfInterestMapSprite extends MapSprite {
     public void draw(Batch batch, float parentAlpha) {
         if (pointOfInterest != null && pointOfInterest.getActive()) {
             super.draw(batch, parentAlpha);
+        } else if (pointOfInterest != null && WorldProgress.isVault(pointOfInterest.getData())) {
+            // custom: a sealed Power 9 vault stays visible, darkened, as a goal
+            Color old = batch.getColor().cpy();
+            batch.setColor(0.35f, 0.30f, 0.45f, 1f);
+            batch.draw(texture, getX(), getY());
+            batch.setColor(old);
         }
     }
 }

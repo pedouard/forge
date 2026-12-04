@@ -32438,5 +32438,392 @@
     "rewards": [],
     "colors": "WUB",
     "questTags": []
+  },
+  {
+    "name": "Black Lotus Guardian",
+    "nameOverride": "Guardian of Black Lotus",
+    "sprite": "sprites/enemy/giant/godlytitan.atlas",
+    "deck": [
+      "decks/power9/black_lotus.dck"
+    ],
+    "ai": "hardest",
+    "boss": true,
+    "flying": false,
+    "speed": 20,
+    "scale": 1.1,
+    "life": 20,
+    "rewards": [
+      {
+        "type": "card",
+        "probability": 1,
+        "count": 1,
+        "cardName": "Black Lotus"
+      },
+      {
+        "type": "gold",
+        "probability": 1,
+        "count": 1500,
+        "addMaxCount": 500
+      },
+      {
+        "type": "shards",
+        "probability": 1,
+        "count": 20,
+        "addMaxCount": 20
+      }
+    ],
+    "colors": "WR",
+    "questTags": [
+      "Boss",
+      "Power9Vault",
+      "IdentityWhite", "IdentityRed"
+    ],
+    "gamesPerMatch": 3,
+    "bossInsult": "The vault stays sealed for the weak.",
+    "bossIntro": "You came for the Lotus. Many did. Their decks bloom on my walls."
+  },
+  {
+    "name": "Ancestral Recall Guardian",
+    "nameOverride": "Guardian of Ancestral Recall",
+    "sprite": "sprites/enemy/humanoid/human/wizard/archmage.atlas",
+    "deck": [
+      "decks/power9/ancestral_recall.dck"
+    ],
+    "ai": "hardest",
+    "boss": true,
+    "flying": false,
+    "speed": 20,
+    "scale": 0.9,
+    "life": 20,
+    "rewards": [
+      {
+        "type": "card",
+        "probability": 1,
+        "count": 1,
+        "cardName": "Ancestral Recall"
+      },
+      {
+        "type": "gold",
+        "probability": 1,
+        "count": 1500,
+        "addMaxCount": 500
+      },
+      {
+        "type": "shards",
+        "probability": 1,
+        "count": 20,
+        "addMaxCount": 20
+      }
+    ],
+    "colors": "WGU",
+    "questTags": [
+      "Boss",
+      "Power9Vault",
+      "IdentityWhite", "IdentityGreen", "IdentityBlue"
+    ],
+    "gamesPerMatch": 3,
+    "bossInsult": "The vault stays sealed for the weak.",
+    "bossIntro": "I remember every game ever played. I remember how this one ends."
+  },
+  {
+    "name": "Time Walk Guardian",
+    "nameOverride": "Guardian of Time Walk",
+    "sprite": "sprites/enemy/humanoid/human/wizard/archivist.atlas",
+    "deck": [
+      "decks/power9/time_walk.dck"
+    ],
+    "ai": "hardest",
+    "boss": true,
+    "flying": false,
+    "speed": 20,
+    "scale": 1.3,
+    "life": 20,
+    "rewards": [
+      {
+        "type": "card",
+        "probability": 1,
+        "count": 1,
+        "cardName": "Time Walk"
+      },
+      {
+        "type": "gold",
+        "probability": 1,
+        "count": 1500,
+        "addMaxCount": 500
+      },
+      {
+        "type": "shards",
+        "probability": 1,
+        "count": 20,
+        "addMaxCount": 20
+      }
+    ],
+    "colors": "WU",
+    "questTags": [
+      "Boss",
+      "Power9Vault",
+      "IdentityWhite", "IdentityBlue"
+    ],
+    "gamesPerMatch": 3,
+    "bossInsult": "The vault stays sealed for the weak.",
+    "bossIntro": "I have already taken this turn. And the next one."
+  },
+  {
+    "name": "Timetwister Guardian",
+    "nameOverride": "Guardian of Timetwister",
+    "sprite": "sprites/enemy/elemental/magicelemental.atlas",
+    "deck": [
+      "decks/power9/timetwister.dck"
+    ],
+    "ai": "hardest",
+    "boss": true,
+    "flying": true,
+    "speed": 20,
+    "scale": 1.5,
+    "life": 20,
+    "rewards": [
+      {
+        "type": "card",
+        "probability": 1,
+        "count": 1,
+        "cardName": "Timetwister"
+      },
+      {
+        "type": "gold",
+        "probability": 1,
+        "count": 1500,
+        "addMaxCount": 500
+      },
+      {
+        "type": "shards",
+        "probability": 1,
+        "count": 20,
+        "addMaxCount": 20
+      }
+    ],
+    "colors": "WRB",
+    "questTags": [
+      "Boss",
+      "Power9Vault",
+      "IdentityWhite", "IdentityRed", "IdentityBlack"
+    ],
+    "gamesPerMatch": 3,
+    "bossInsult": "The vault stays sealed for the weak.",
+    "bossIntro": "Shuffle your hopes into your library. Draw seven fresh despairs."
+  },
+  {
+    "name": "Mox Pearl Guardian",
+    "nameOverride": "Guardian of Mox Pearl",
+    "sprite": "sprites/enemy/celestial/angelwarrior.atlas",
+    "deck": [
+      "decks/power9/mox_pearl.dck"
+    ],
+    "ai": "hardest",
+    "boss": true,
+    "flying": true,
+    "speed": 20,
+    "scale": 1.3,
+    "life": 20,
+    "rewards": [
+      {
+        "type": "card",
+        "probability": 1,
+        "count": 1,
+        "cardName": "Mox Pearl"
+      },
+      {
+        "type": "gold",
+        "probability": 1,
+        "count": 1500,
+        "addMaxCount": 500
+      },
+      {
+        "type": "shards",
+        "probability": 1,
+        "count": 20,
+        "addMaxCount": 20
+      }
+    ],
+    "colors": "W",
+    "questTags": [
+      "Boss",
+      "Power9Vault",
+      "IdentityWhite"
+    ],
+    "gamesPerMatch": 3,
+    "bossInsult": "The vault stays sealed for the weak.",
+    "bossIntro": "The Pearl shines only for the righteous. Prove you are one."
+  },
+  {
+    "name": "Mox Sapphire Guardian",
+    "nameOverride": "Guardian of Mox Sapphire",
+    "sprite": "sprites/enemy/giant/stormtitan.atlas",
+    "deck": [
+      "decks/power9/mox_sapphire.dck"
+    ],
+    "ai": "hardest",
+    "boss": true,
+    "flying": false,
+    "speed": 20,
+    "scale": 1.3,
+    "life": 20,
+    "rewards": [
+      {
+        "type": "card",
+        "probability": 1,
+        "count": 1,
+        "cardName": "Mox Sapphire"
+      },
+      {
+        "type": "gold",
+        "probability": 1,
+        "count": 1500,
+        "addMaxCount": 500
+      },
+      {
+        "type": "shards",
+        "probability": 1,
+        "count": 20,
+        "addMaxCount": 20
+      }
+    ],
+    "colors": "U",
+    "questTags": [
+      "Boss",
+      "Power9Vault",
+      "IdentityBlue"
+    ],
+    "gamesPerMatch": 3,
+    "bossInsult": "The vault stays sealed for the weak.",
+    "bossIntro": "The tide brought you here. The tide will carry you out."
+  },
+  {
+    "name": "Mox Jet Guardian",
+    "nameOverride": "Guardian of Mox Jet",
+    "sprite": "sprites/enemy/fiend/demon_4.atlas",
+    "deck": [
+      "decks/power9/mox_jet.dck"
+    ],
+    "ai": "hardest",
+    "boss": true,
+    "flying": true,
+    "speed": 20,
+    "scale": 1.4,
+    "life": 20,
+    "rewards": [
+      {
+        "type": "card",
+        "probability": 1,
+        "count": 1,
+        "cardName": "Mox Jet"
+      },
+      {
+        "type": "gold",
+        "probability": 1,
+        "count": 1500,
+        "addMaxCount": 500
+      },
+      {
+        "type": "shards",
+        "probability": 1,
+        "count": 20,
+        "addMaxCount": 20
+      }
+    ],
+    "colors": "B",
+    "questTags": [
+      "Boss",
+      "Power9Vault",
+      "IdentityBlack"
+    ],
+    "gamesPerMatch": 3,
+    "bossInsult": "The vault stays sealed for the weak.",
+    "bossIntro": "Everything has a price. The Jet costs your soul."
+  },
+  {
+    "name": "Mox Ruby Guardian",
+    "nameOverride": "Guardian of Mox Ruby",
+    "sprite": "sprites/enemy/dragon/firedragon.atlas",
+    "deck": [
+      "decks/power9/mox_ruby.dck"
+    ],
+    "ai": "hardest",
+    "boss": true,
+    "flying": false,
+    "speed": 20,
+    "scale": 2.2,
+    "life": 20,
+    "rewards": [
+      {
+        "type": "card",
+        "probability": 1,
+        "count": 1,
+        "cardName": "Mox Ruby"
+      },
+      {
+        "type": "gold",
+        "probability": 1,
+        "count": 1500,
+        "addMaxCount": 500
+      },
+      {
+        "type": "shards",
+        "probability": 1,
+        "count": 20,
+        "addMaxCount": 20
+      }
+    ],
+    "colors": "R",
+    "questTags": [
+      "Boss",
+      "Power9Vault",
+      "IdentityRed"
+    ],
+    "gamesPerMatch": 3,
+    "bossInsult": "The vault stays sealed for the weak.",
+    "bossIntro": "The Ruby is mine, forged in my fire. Come and take it."
+  },
+  {
+    "name": "Mox Emerald Guardian",
+    "nameOverride": "Guardian of Mox Emerald",
+    "sprite": "sprites/enemy/dragon/adultgreendragon.atlas",
+    "deck": [
+      "decks/power9/mox_emerald.dck"
+    ],
+    "ai": "hardest",
+    "boss": true,
+    "flying": true,
+    "speed": 20,
+    "scale": 1.8,
+    "life": 20,
+    "rewards": [
+      {
+        "type": "card",
+        "probability": 1,
+        "count": 1,
+        "cardName": "Mox Emerald"
+      },
+      {
+        "type": "gold",
+        "probability": 1,
+        "count": 1500,
+        "addMaxCount": 500
+      },
+      {
+        "type": "shards",
+        "probability": 1,
+        "count": 20,
+        "addMaxCount": 20
+      }
+    ],
+    "colors": "G",
+    "questTags": [
+      "Boss",
+      "Power9Vault",
+      "IdentityGreen"
+    ],
+    "gamesPerMatch": 3,
+    "bossInsult": "The vault stays sealed for the weak.",
+    "bossIntro": "The forest grew this gem for a thousand years. You will not take it in one afternoon."
   }
 ]

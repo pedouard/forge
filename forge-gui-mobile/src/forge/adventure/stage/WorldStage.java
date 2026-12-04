@@ -14,6 +14,7 @@ import forge.adventure.pointofintrest.PointOfInterest;
 import forge.adventure.scene.*;
 import forge.adventure.util.*;
 import forge.adventure.world.World;
+import forge.adventure.world.WorldProgress;
 import forge.adventure.world.WorldSave;
 import forge.gui.FThreads;
 import forge.haptic.HapticEngine;
@@ -83,6 +84,7 @@ public class WorldStage extends GameStage implements SaveFileContent {
         if (player.isMoving()) {
             handleMonsterSpawn(delta);
             handleBiomeEffect(delta);
+            handleRingChange();
             collided = collided || handlePointsOfInterestCollision();
             globalTimer += delta;
             Current.player().walkTick(delta); // custom: walkHeal items
@@ -241,6 +243,8 @@ public class WorldStage extends GameStage implements SaveFileContent {
             }
 
             if (!point.getPointOfInterest().getActive()) {
+                if (WorldProgress.isVault(point.getPointOfInterest().getData()) && player.collideWith(point.getBoundingRect()))
+                    showProgressHint(WorldProgress.get().vaultLockReason(point.getPointOfInterest()));
                 continue;
             }
 
@@ -277,9 +281,43 @@ public class WorldStage extends GameStage implements SaveFileContent {
 
     @Override
     public boolean isColliding(Rectangle boundingRect) {
+        // custom: a closed ward blocks even flying players, and says what opens it
+        int lockedRing = WorldProgress.get().lockedRingAt(boundingRect);
+        if (lockedRing > 0) {
+            showProgressHint(WorldProgress.get().lockReason(lockedRing));
+            return true;
+        }
         if (currentModifications.containsKey(PlayerModification.Fly))
             return false;
         return WorldSave.getCurrentSave().getWorld().collidingTile(boundingRect);
+    }
+
+    private float lastProgressHint = -100f;
+    private String lastProgressHintText;
+
+    /** custom: ward and vault hints, at most one every few seconds. */
+    private void showProgressHint(String text) {
+        if (text == null || (globalTimer - lastProgressHint < 8f && text.equals(lastProgressHintText)) || GameHUD.getInstance().isShowingNotification())
+            return;
+        lastProgressHint = globalTimer;
+        lastProgressHintText = text;
+        GameHUD.getInstance().addNotification(text);
+    }
+
+    private int lastRing = -1;
+    private long progressVersion = -1;
+
+    /** custom: a short notice when walking into another ring. */
+    private void handleRingChange() {
+        WorldProgress progress = WorldProgress.get();
+        if (!progress.enabled())
+            return;
+        int ring = progress.ringAtPixel(player.getX() + player.getWidth() / 2f, player.getY());
+        if (lastRing > 0 && ring != lastRing && progress.isOpen(ring) && !GameHUD.getInstance().isShowingNotification()) {
+            String danger = ring == WorldProgress.HEARTLAND ? "Gentle lands." : ring == WorldProgress.MIDLANDS ? "The enemies grow tougher." : "The strongest enemies roam here.";
+            GameHUD.getInstance().addNotification("Entering " + progress.ringName(ring) + ". " + danger);
+        }
+        lastRing = ring;
     }
 
     @Override
@@ -319,7 +357,9 @@ public class WorldStage extends GameStage implements SaveFileContent {
         ArrayList<EnemyData> list = data.getEnemyList();
         if (list == null)
             return;
-        EnemyData enemyData = data.getEnemy(1.0f);
+        // custom: weaker decks favoured in the Heartland, stronger ones in the Frontier
+        int ring = WorldProgress.get().ringAtPixel(player.getX() + player.getWidth() / 2f, player.getY());
+        EnemyData enemyData = data.getEnemy(1.0f, e -> WorldProgress.get().spawnWeight(e, ring));
         EnemyData extraSpawnForQuests = data.getExtraSpawnEnemy(1.0f);
         if (extraSpawnForQuests != null) {
             float spawnPicker = rand.nextFloat();
@@ -353,6 +393,8 @@ public class WorldStage extends GameStage implements SaveFileContent {
                 boolean enemyYIsBigger = sprite.getY() > player.getY();
                 sprite.setX(player.getX() + spawnPos.x + (i * sprite.getWidth() * (enemyXIsBigger ? 1 : -1)));//maybe find a better way to get spawn points
                 sprite.setY(player.getY() + spawnPos.y + (i * sprite.getHeight() * (enemyYIsBigger ? 1 : -1)));
+                if (WorldProgress.get().lockedRect(sprite.boundingRect()))
+                    continue; // custom: nothing spawns behind a closed ward
                 if (sprite.getData().flying || !WorldSave.getCurrentSave().getWorld().collidingTile(sprite.boundingRect())) {
                     enemies.add(Pair.of(globalTimer, sprite));
                     foregroundSprites.addActor(sprite);
@@ -492,6 +534,15 @@ public class WorldStage extends GameStage implements SaveFileContent {
                     break;
                 }
             }
+        }
+        // custom: a ring may have opened while away (boss or castle beaten): lift its veil and say so
+        java.util.List<String> opened = WorldProgress.get().refresh(true);
+        for (String text : opened)
+            GameHUD.getInstance().addNotification(text);
+        if (WorldProgress.get().version() != progressVersion) {
+            progressVersion = WorldProgress.get().version();
+            background.dispose(); // chunk textures carry the veil: rebuild them
+            lastRing = -1;
         }
         setBounds(WorldSave.getCurrentSave().getWorld().getWidthInPixels(), WorldSave.getCurrentSave().getWorld().getHeightInPixels());
         GridPoint2 pos = background.translateFromWorldToChunk(player.getX(), player.getY());

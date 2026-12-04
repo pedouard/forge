@@ -30,6 +30,8 @@ public class WorldData implements Serializable {
     public String biomesSprites;
     public float maxRoadDistance;
     public String[] biomesNames;
+    // custom: rings of wards that open as the player progresses (see WorldProgress)
+    public boolean progression = false;
 
 
     private BiomeSprites sprites;

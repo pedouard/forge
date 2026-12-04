@@ -31,6 +31,8 @@ public class PointOfInterestData implements Serializable {
     public DialogData.ActionData.QuestFlag[] questFlagsToActivate = new DialogData.ActionData.QuestFlag[0];
     public String displayName;
     public boolean ignoreExcludedSets = false;
+    // custom: questFlagsToActivate are read from the data again after loading (saves don't restore them)
+    public boolean keepActivationFlags = false;
 
 
 
@@ -74,6 +76,7 @@ public class PointOfInterestData implements Serializable {
         displayName= other.displayName;
         ignoreExcludedSets = other.ignoreExcludedSets;
         questFlagsToActivate = other.questFlagsToActivate;
+        keepActivationFlags = other.keepActivationFlags;
     }
 
     public String getDisplayName() {

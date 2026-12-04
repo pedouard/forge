@@ -838,6 +838,8 @@ public class MapStage extends GameStage {
         if (playerWins) {
             currentMob.clearCollisionHeight();
             Current.player().win();
+            if (currentMob.getData().boss && !isArena) // custom: dungeon bosses open the wards (WorldProgress)
+                forge.adventure.world.WorldProgress.get().onBossDefeated(TileMapScene.instance().rootPoint);
             player.setAnimation(CharacterSprite.AnimationTypes.Attack);
             float attackDuration = Math.max(1f,
                     player.getActionAnimationDuration(CharacterSprite.AnimationTypes.Attack, 1f));

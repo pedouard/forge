@@ -113,6 +113,7 @@ public class AdventureQuestStage implements Serializable {
         }
         if (!allowInactivePOI) {
             validPOIs.removeIf(q -> !q.getActive()); //inactive POIs do not appear on map until conditions are met to activate them
+            validPOIs.removeIf(q -> forge.adventure.world.WorldProgress.get().isLocked(q) || forge.adventure.world.WorldProgress.isVault(q.getData())); // custom: nothing behind a closed ward, no vaults
         }
         for (String tag : POITags) {
             validPOIs.removeIf(q -> Arrays.stream(q.getData().questTags).noneMatch(tag::equals));
@@ -260,6 +261,7 @@ public class AdventureQuestStage implements Serializable {
             validPOIs = Current.world().getAllPointOfInterest();
             if (!allowInactivePOI) {
                 validPOIs.removeIf(q -> !q.getActive()); //inactive POIs do not appear on map until conditions are met to activate them
+                validPOIs.removeIf(q -> forge.adventure.world.WorldProgress.get().isLocked(q) || forge.adventure.world.WorldProgress.isVault(q.getData())); // custom: nothing behind a closed ward, no vaults
             }
             for (String tag : POITags) {
                 validPOIs.removeIf(q -> Arrays.stream(q.getData().questTags).noneMatch(tag::equals));

@@ -108,6 +108,10 @@ public final class Main {
                 SimBatch.run(args);
                 break;
 
+            case "bench": //custom: AI vs AI benchmarks; new tools are subcommands of forge.bench.Bench
+                forge.bench.Bench.run(args);
+                break;
+
             case "parse":
                 CardReaderExperiments.parseAllCards(args);
                 break;
@@ -131,7 +135,7 @@ public final class Main {
      * not a mode and only prints usage, so it is deliberately not listed here.
      */
     public static boolean isCommandLineMode(final String mode) {
-        return "sim".equals(mode) || "simbatch".equals(mode) || "parse".equals(mode) || "server".equals(mode);
+        return "sim".equals(mode) || "simbatch".equals(mode) || "bench".equals(mode) || "parse".equals(mode) || "server".equals(mode);
     }
 
     @SuppressWarnings("deprecation")

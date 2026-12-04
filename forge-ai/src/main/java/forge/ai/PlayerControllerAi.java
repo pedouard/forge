@@ -983,12 +983,16 @@ public class PlayerControllerAi extends PlayerController {
 
     @Override
     public void declareAttackers(Player attacker, Combat combat) {
+        final long t0 = System.nanoTime();
         brains.declareAttackers(attacker, combat);
+        decisionClock.add(System.nanoTime() - t0);
     }
 
     @Override
     public void declareBlockers(Player defender, Combat combat) {
+        final long t0 = System.nanoTime();
         brains.declareBlockersFor(defender, combat);
+        decisionClock.add(System.nanoTime() - t0);
         // CR 805.10d: an illegal team block is declared again, so drop this player's blocks rather than repeat it
         if (defender.getSharedTeam().size() > 1 && CombatUtil.validateTeamBlock(combat, defender) != null) {
             for (final Card blocker : CardLists.filterControlledBy(combat.getAllBlockers(), defender)) {
@@ -999,7 +1003,19 @@ public class PlayerControllerAi extends PlayerController {
 
     @Override
     public List<SpellAbility> chooseSpellAbilityToPlay() {
-        return brains.chooseSpellAbilityToPlay();
+        final long t0 = System.nanoTime();
+        try {
+            return brains.chooseSpellAbilityToPlay();
+        } finally {
+            decisionClock.add(System.nanoTime() - t0);
+        }
+    }
+
+    private final DecisionClock decisionClock = new DecisionClock();
+
+    /** Time spent choosing plays, attacks and blocks in this game (read by the A/B testbench). */
+    public DecisionClock getDecisionClock() {
+        return decisionClock;
     }
 
     @Override

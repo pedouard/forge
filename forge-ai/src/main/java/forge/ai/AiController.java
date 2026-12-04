@@ -2799,6 +2799,12 @@ public class AiController {
             cfg.opponentLookaheadPercent = 0;
             cfg.opponentResponses = false;
         }
+        if (flatMcFixedWork) { //custom: the rollout counts are the only limit (deadlines far away, never "too slow")
+            cfg.budgetNanos = TimeUnit.SECONDS.toNanos(600);
+            cfg.turnBudgetNanos = Long.MAX_VALUE / 4;
+            cfg.scaleToDevice = false;
+            return cfg;
+        }
         final long left = cfg.turnBudgetNanos - flatMcTurnSpentNanos;
         if (left <= 0 || cfg.budgetNanos <= 0) {
             return null;
@@ -3019,6 +3025,18 @@ public class AiController {
     /** Forces maximum strength on or off for this player; null follows the game (on for desktop matches). */
     public void setFlatMonteCarloMaxOverride(final Boolean enabled) {
         flatMcMaxOverride = enabled;
+    }
+
+    //custom: fixed work, for benchmarks
+    private boolean flatMcFixedWork;
+
+    /**
+     * Fixed work: Monte Carlo runs every rollout its settings allow, whatever the clock says (no time budgets,
+     * no cutting the search to the speed of the machine). The AI then plays the same however busy the machine is,
+     * which a benchmark running many games at once needs. Off in real games.
+     */
+    public void setFlatMonteCarloFixedWork(final boolean fixed) {
+        flatMcFixedWork = fixed;
     }
 
     void noteFlatMcOutcome(final String reason) {

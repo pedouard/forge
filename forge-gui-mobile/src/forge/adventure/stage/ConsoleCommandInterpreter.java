@@ -339,6 +339,39 @@ public class ConsoleCommandInterpreter {
             return "arena opened";
         });
         registerCommand(new String[]{"exportgen"}, s -> exportGeneratedDecks(s)); //custom: Elo of generated decks
+        registerCommand(new String[]{"formatcheck"}, s -> { //custom: are the format events' opponent decks legal?
+            StringBuilder out = new StringBuilder();
+            for (forge.adventure.data.FormatEventData ev : forge.adventure.data.FormatEventData.all()) {
+                int bad = 0;
+                for (forge.adventure.data.FormatEventData.Opponent op : ev.opponents) {
+                    Deck d = forge.adventure.util.CardUtil.getDeck(op.deck, true, false, op.colors, false, false);
+                    List<String> p = forge.adventure.util.FormatLegality.problems(d, forge.adventure.util.FormatLegality.format(ev.format));
+                    if (!p.isEmpty()) {
+                        bad++;
+                        System.out.println("formatcheck " + ev.format + " " + op.deck + ": " + String.join("; ", p));
+                    }
+                }
+                out.append(ev.format).append(": ").append(ev.opponents.size()).append(" decks, ").append(bad).append(" not legal\n");
+            }
+            System.out.print(out);
+            return out.toString();
+        });
+        registerCommand(new String[]{"formatdeck"}, s -> { //custom: testing aid, an event deck into the selected deck slot
+            if (s.length < 1) return "Command needs 1-2 parameters: format [index].";
+            for (forge.adventure.data.FormatEventData ev : forge.adventure.data.FormatEventData.all()) {
+                if (!ev.format.equalsIgnoreCase(s[0])) continue;
+                int i = 0;
+                try { if (s.length > 1) i = Integer.parseInt(s[1]); } catch (NumberFormatException ignored) { }
+                forge.adventure.data.FormatEventData.Opponent op = ev.opponents.get(Math.floorMod(i, ev.opponents.size()));
+                Deck d = forge.adventure.util.CardUtil.getDeck(op.deck, false, false, op.colors, false, false);
+                Deck selected = Current.player().getSelectedDeck();
+                selected.getMain().clear();
+                selected.getMain().addAll(d.getMain());
+                Current.player().addCards(d.getMain());
+                return "Selected deck is now " + op.name + " (" + selected.getMain().countAll() + " cards)";
+            }
+            return "No event for " + s[0];
+        });
         registerCommand(new String[]{"give", "gold"}, s -> {
             if (s.length < 1) return "Command needs 1 parameter: Amount.";
             int amount;

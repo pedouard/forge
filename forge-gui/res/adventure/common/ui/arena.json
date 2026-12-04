@@ -29,6 +29,16 @@
       "y": 245
     }  ,
     {
+      "type": "TextButton",
+      "name": "formats",
+      "text": "Formats",
+      "selectable": true,
+      "width": 64,
+      "height": 20,
+      "x": 58,
+      "y": 245
+    },
+    {
       "type": "Label",
 	  "style":"background",
       "name": "gold", 

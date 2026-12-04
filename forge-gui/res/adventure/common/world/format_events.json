@@ -1,0 +1,60 @@
+[
+  {
+    "format": "Pauper",
+    "entryFee": 100,
+    "rounds": 3,
+    "rewards": [
+      [ { "type": "gold", "probability": 1, "count": 150 }, { "type": "deckCard", "probability": 1, "count": 1 } ],
+      [ { "type": "gold", "probability": 1, "count": 250 }, { "type": "deckCard", "probability": 1, "count": 2 } ],
+      [ { "type": "gold", "probability": 1, "count": 400 }, { "type": "deckCard", "probability": 1, "count": 3 } ]
+    ]
+  },
+  {
+    "format": "Pioneer",
+    "entryFee": 150,
+    "rounds": 3,
+    "rewards": [
+      [ { "type": "gold", "probability": 1, "count": 200 }, { "type": "deckCard", "probability": 1, "count": 1 },
+        { "type": "card", "probability": 1, "count": 1, "rarity": [ "Rare" ] } ],
+      [ { "type": "gold", "probability": 1, "count": 300 }, { "type": "deckCard", "probability": 1, "count": 2 } ],
+      [ { "type": "gold", "probability": 1, "count": 500 }, { "type": "deckCard", "probability": 1, "count": 2 },
+        { "type": "card", "probability": 1, "count": 1, "rarity": [ "Rare", "Mythic Rare" ] } ]
+    ]
+  },
+  {
+    "format": "Modern",
+    "entryFee": 200,
+    "rounds": 3,
+    "rewards": [
+      [ { "type": "gold", "probability": 1, "count": 225 }, { "type": "deckCard", "probability": 1, "count": 1 },
+        { "type": "card", "probability": 1, "count": 1, "rarity": [ "Rare" ] } ],
+      [ { "type": "gold", "probability": 1, "count": 350 }, { "type": "deckCard", "probability": 1, "count": 2 } ],
+      [ { "type": "gold", "probability": 1, "count": 600 }, { "type": "deckCard", "probability": 1, "count": 2 },
+        { "type": "card", "probability": 1, "count": 1, "rarity": [ "Rare", "Mythic Rare" ] } ]
+    ]
+  },
+  {
+    "format": "Legacy",
+    "entryFee": 250,
+    "rounds": 3,
+    "rewards": [
+      [ { "type": "gold", "probability": 1, "count": 250 }, { "type": "deckCard", "probability": 1, "count": 1 },
+        { "type": "card", "probability": 1, "count": 1, "rarity": [ "Rare" ] } ],
+      [ { "type": "gold", "probability": 1, "count": 400 }, { "type": "deckCard", "probability": 1, "count": 2 } ],
+      [ { "type": "gold", "probability": 1, "count": 700 }, { "type": "deckCard", "probability": 1, "count": 2 },
+        { "type": "card", "probability": 1, "count": 1, "rarity": [ "Mythic Rare" ] } ]
+    ]
+  },
+  {
+    "format": "Vintage",
+    "entryFee": 300,
+    "rounds": 3,
+    "rewards": [
+      [ { "type": "gold", "probability": 1, "count": 300 }, { "type": "deckCard", "probability": 1, "count": 1 },
+        { "type": "card", "probability": 1, "count": 1, "rarity": [ "Rare" ] } ],
+      [ { "type": "gold", "probability": 1, "count": 450 }, { "type": "deckCard", "probability": 1, "count": 2 } ],
+      [ { "type": "gold", "probability": 1, "count": 800 }, { "type": "deckCard", "probability": 1, "count": 2 },
+        { "type": "card", "probability": 1, "count": 1, "rarity": [ "Mythic Rare" ] } ]
+    ]
+  }
+]

@@ -328,7 +328,11 @@ public class DeckSelectScene extends UIScene {
         sb.append("[%]");
         //custom: the deck's Elo from the adventure duels it played
         sb.append("\n[%90][#E9A83C]").append(EloRatings.deckLabel(Current.player().getDeckElo(slot), Current.player().getDeckEloGames(slot))).append("[]");
-        sb.append("\n[%90][#A7ADB6]").append(total).append(" cards · ").append(side).append(" in sideboard[]\n");
+        sb.append("\n[%90][#A7ADB6]").append(total).append(" cards · ").append(side).append(" in sideboard[]");
+        //custom: the event formats the main deck is legal in (format events in the capital arenas)
+        java.util.List<String> legal = forge.adventure.util.FormatLegality.legalEventFormats(deck);
+        sb.append(legal.isEmpty() ? "\n[%90][#A7ADB6]Not legal in any event format[]\n"
+                : "\n[%90][#A7ADB6]Legal in [#E9A83C]" + String.join(", ", legal) + "[]\n");
         sb.append("[%90][#ECEEF1]").append(creatures).append(" creatures · ").append(spells).append(" other spells · ").append(lands).append(" lands[]\n");
         if (nonLand > 0)
             sb.append("[%90][#A7ADB6]Average mana value ").append(String.format(java.util.Locale.US, "%.1f", cmcSum / (float) nonLand)).append("[]\n");

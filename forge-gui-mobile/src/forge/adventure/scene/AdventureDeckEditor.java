@@ -1623,8 +1623,16 @@ public class AdventureDeckEditor extends FDeckEditor {
             }
             String cards = count + " " + Forge.getLocalizer().getMessage("lblCards").toLowerCase();
             g.drawText(cards, SUMMARY_FONT, Lamplight.C_INK_DIM, x, lblName.getTop(), Math.max(0, right - x), h, false, Align.left, true);
+            //custom: the event formats the main deck is legal in (format events in the capital arenas)
+            x += SUMMARY_FONT.getBounds(cards).width + r * 2;
+            List<String> legal = legalFormats.get(deck);
+            String formats = legal.isEmpty() ? "no event format" : String.join(", ", legal);
+            g.drawText("·  " + formats, SUMMARY_FONT, legal.isEmpty() ? Lamplight.C_INK_DIM : Lamplight.C_GOLD,
+                    x, lblName.getTop(), Math.max(0, right - x), h, false, Align.left, true);
             g.endClip();
         }
+
+        private final forge.adventure.util.FormatLegality.Cache legalFormats = new forge.adventure.util.FormatLegality.Cache();
     }
 
     private static final FSkinFont SUMMARY_FONT = FSkinFont.get(11);

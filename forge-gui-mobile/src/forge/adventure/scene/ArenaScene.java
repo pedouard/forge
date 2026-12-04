@@ -14,6 +14,7 @@ import forge.Forge;
 import forge.adventure.character.EnemySprite;
 import forge.adventure.data.ArenaData;
 import forge.adventure.data.EnemyData;
+import forge.adventure.data.FormatEventData;
 import forge.adventure.data.RewardData;
 import forge.adventure.data.WorldData;
 import forge.adventure.stage.GameHUD;
@@ -23,13 +24,20 @@ import forge.adventure.stage.WorldStage;
 import forge.adventure.util.*;
 import forge.card.CardRulesPredicates;
 import forge.deck.Deck;
+import forge.game.GameFormat;
 import forge.gui.FThreads;
 import forge.item.PaperCard;
 import forge.item.PaperCardPredicates;
 import forge.screens.TransitionScreen;
 import forge.util.ScreenUtil;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.Random;
 
 /**
@@ -88,12 +96,17 @@ public class ArenaScene extends UIScene implements IAfterMatch {
         ui.onButtonPress("done", () -> {
             if (!enable)
                 return;
-            if (!arenaStarted)
+            if (formatEvent != null && !formatRunStarted && arenaOnlyData != null)
+                loadArenaData(arenaOnlyData, 0L); //custom: back from a format event's bracket to the arena's
+            else if (!arenaStarted)
                 ArenaScene.this.done();
             else
                 showAreYouSure();
         });
         ui.onButtonPress("start", this::startButton);
+        formatsButton = ui.findActor("formats"); //custom: format events
+        if (formatsButton != null)
+            ui.onButtonPress("formats", this::showFormatPicker);
         doneButton = ui.findActor("done");
         ScrollPane pane = ui.findActor("arena");
         arenaPlane = new Table();
@@ -128,6 +141,21 @@ public class ArenaScene extends UIScene implements IAfterMatch {
     }
 
     private void startDialog() {
+        if (formatEvent != null) { //custom: a format event checks the deck again and names its fee
+            List<String> problems = FormatLegality.problems(Current.player().getSelectedDeck(), FormatLegality.format(formatEvent.format));
+            if (!problems.isEmpty()) {
+                showIllegalDeck(formatEvent, problems);
+                return;
+            }
+            showDialog(createGenericDialog(formatEvent.format + " Event",
+                    "Enter the " + formatEvent.format + " event for " + formatEvent.entryFee + " gold?\n"
+                            + formatEvent.rounds + " rounds against top " + formatEvent.format + " decks; a loss ends your run.",
+                    Forge.getLocalizer().getMessage("lblYes"), Forge.getLocalizer().getMessage("lblNo"), () -> {
+                        removeDialog();
+                        this.startArena();
+                    }, this::removeDialog));
+            return;
+        }
         if (startDialog == null) {
             startDialog = createGenericDialog(Forge.getLocalizer().getMessage("lblStart"),
                     Forge.getLocalizer().getMessage("lblStartArena"), Forge.getLocalizer().getMessage("lblYes"),
@@ -155,6 +183,8 @@ public class ArenaScene extends UIScene implements IAfterMatch {
         enable = false;
         goldLabel.setVisible(false);
         arenaStarted = true;
+        updateFormatsButton();
+        formatRunStarted = formatEvent != null;
         startButton.setText("[%80][+OK]");
         startButton.layout();
         doneButton.setText("[%80][+Exit]");
@@ -171,8 +201,15 @@ public class ArenaScene extends UIScene implements IAfterMatch {
         Array<ArenaRecord> winners = new Array<>();
         Array<EnemySprite> winnersEnemies = new Array<>();
         for (int i = 0; i < fighters.size - 2; i += 2) {
-            int matchHP = enemies.get(i).getData().life + enemies.get(i+1).getData().life;
-            boolean leftWon = rand.nextInt(matchHP) < enemies.get(i).getData().life;
+            boolean leftWon;
+            if (formatEvent != null) {
+                //custom: in a format event the other matches go by the decks' Elo, so stronger decks tend to reach the final
+                Integer a = formatElos.get(enemies.get(i).getData()), b = formatElos.get(enemies.get(i + 1).getData());
+                leftWon = rand.nextDouble() < EloRatings.expected(a == null ? 1500 : a, b == null ? 1500 : b);
+            } else {
+                int matchHP = enemies.get(i).getData().life + enemies.get(i+1).getData().life;
+                leftWon = rand.nextInt(matchHP) < enemies.get(i).getData().life;
+            }
             if (leftWon) {
                 winners.add(fighters.get(i));
                 winnersEnemies.add(enemies.get(i));
@@ -280,7 +317,10 @@ public class ArenaScene extends UIScene implements IAfterMatch {
     public boolean done() {
         GameHUD.getInstance().getTouchpad().setVisible(false);
         Forge.switchToLast();
-        if (roundsWon != 0) {
+        if (roundsWon != 0 && formatEvent != null) { //custom: format events pay their own tables, without an Elo bonus
+            RewardScene.instance().loadRewards(formatEventRewards(), RewardScene.Type.EventReward, null);
+            Forge.switchScene(RewardScene.instance());
+        } else if (roundsWon != 0) {
             Array<Reward> data = new Array<>();
             for (int i = 0; i < roundsWon; i++) {
                 //custom: a round's reward lines grow with the Elo of the deck beaten in it, by half the bonus a world
@@ -330,6 +370,19 @@ public class ArenaScene extends UIScene implements IAfterMatch {
     Actor player;
 
     public void loadArenaData(ArenaData data, long seed) {
+        formatEvent = null; //custom
+        arenaOnlyData = data;
+        formatElos.clear();
+        loadBracket(data, () -> {
+            EnemyData enemyData = null;
+            while (enemyData == null)
+                enemyData = WorldData.getEnemy(data.enemyPool[rand.nextInt(data.enemyPool.length)]);
+            return enemyData;
+        });
+    }
+
+    /** Custom: the bracket of an arena or format event, with enemies from {@code nextEnemy}. */
+    private void loadBracket(ArenaData data, java.util.function.Supplier<EnemyData> nextEnemy) {
         startButton.setText("[%80][+OK]");
         startButton.layout();
         doneButton.setText("[%80][+Exit]");
@@ -347,9 +400,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
 
 
         for (int i = 0; i < numberOfEnemies; i++) {
-            EnemyData enemyData = null;
-            while (enemyData == null)
-                enemyData = WorldData.getEnemy(data.enemyPool[rand.nextInt(data.enemyPool.length)]);
+            EnemyData enemyData = nextEnemy.get();
             EnemySprite enemy = new EnemySprite(enemyData);
             enemies.add(enemy);
             ArenaRecord record = new ArenaRecord(new Image(enemy.getAvatar()), enemyData.getDisplayName());
@@ -368,6 +419,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
         goldLabel.setVisible(true);
 
         startButton.setDisabled(data.entryFee > Current.player().getGold());
+        updateFormatsButton(); //custom
         int currentSpots = numberOfEnemies + 1;
         int gridWidth = currentSpots * 2;
         int gridHeight = data.rounds + 1;
@@ -460,7 +512,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
             pane.clear();
             arenaTable.clear();
             if (Forge.isLandscapeMode()) {
-                arenaTable.add(Controls.newTextraLabel("[;][%150]" + GameScene.instance().getAdventurePlayerLocation(true, true) + " Arena")).top();
+                arenaTable.add(Controls.newTextraLabel("[;][%150]" + arenaTitle())).top();
                 arenaTable.row();
                 arenaTable.add(arenaPlane).width(arenaPlane.getWidth()).height(arenaPlane.getHeight());
                 if (nameRow != null) { //custom: names and Elo under the bracket
@@ -469,7 +521,7 @@ public class ArenaScene extends UIScene implements IAfterMatch {
                 }
                 pane.setActor(arenaTable);
             } else {
-                arenaTable.add(Controls.newTextraLabel("[;][%150]" + GameScene.instance().getAdventurePlayerLocation(true, true) + " Arena")).colspan(3).top();
+                arenaTable.add(Controls.newTextraLabel("[;][%150]" + arenaTitle())).colspan(3).top();
                 arenaTable.row();
                 int size = fighters.size;
                 int pv = 0;
@@ -495,6 +547,163 @@ public class ArenaScene extends UIScene implements IAfterMatch {
                 pane.setActor(arenaTable);
             }
         }
+    }
+
+    // ---------- custom: format events ----------
+    // Constructed tournaments against top rated real decks of a format (FormatEventData), run on this arena's
+    // bracket: the "Formats" button picks one, the deck must be legal (FormatLegality), then rounds as in the arena.
+
+    private FormatEventData formatEvent;   //non-null while the scene shows or runs a format event
+    private ArenaData arenaOnlyData;       //this arena's own data, to come back to from a format event's bracket
+    private boolean formatRunStarted;      //the fee is paid: exiting leaves the scene, as from the arena
+    private final Map<EnemyData, Integer> formatElos = new HashMap<>();
+    private TextraButton formatsButton;
+
+    private String arenaTitle() {
+        if (formatEvent != null)
+            return formatEvent.format + " Event";
+        return GameScene.instance().getAdventurePlayerLocation(true, true) + " Arena";
+    }
+
+    /** The "Formats" button shows before anything started, on the arena's own bracket only. */
+    private void updateFormatsButton() {
+        if (formatsButton == null)
+            return;
+        boolean show = formatEvent == null && !arenaStarted && roundsWon == 0 && !FormatEventData.all().isEmpty();
+        formatsButton.setVisible(show);
+        formatsButton.setDisabled(!show);
+    }
+
+    private static String esc(String text) {
+        return text == null ? "" : text.replace("[", "[[");
+    }
+
+    private Dialog newPanelDialog(String title) {
+        Dialog dialog = new Dialog("", Controls.getSkin());
+        dialog.pad(10, 14, 10, 14);
+        dialog.getContentTable().defaults().left();
+        dialog.getContentTable().add(Controls.newTextraLabel("[%110][#E9A83C]" + title)).left().colspan(3).padBottom(4).row();
+        dialog.getButtonTable().padTop(8);
+        dialog.getButtonTable().defaults().minWidth(70).height(24).padLeft(4).padRight(4);
+        return dialog;
+    }
+
+    /** Lists the format events with their fee, opponents' Elo range and whether the selected deck may enter. */
+    private void showFormatPicker() {
+        if (!enable || arenaStarted || roundsWon != 0 || formatEvent != null)
+            return;
+        Deck deck = Current.player().getSelectedDeck();
+        Dialog dialog = newPanelDialog("Format Events");
+        Table content = dialog.getContentTable();
+        content.add(Controls.newTextraLabel("[%75][#B8BDC6]" + FormatEventData.all().get(0).rounds
+                + " rounds against top rated real decks. Your deck: [#ECEEF1]" + esc(deck == null ? "-" : deck.getName())))
+                .colspan(3).padBottom(6).row();
+        for (FormatEventData ev : FormatEventData.all()) {
+            List<String> problems = FormatLegality.problems(deck, FormatLegality.format(ev.format));
+            TextraButton button = Controls.newTextButton(ev.format, () -> {
+                removeDialog();
+                if (problems.isEmpty())
+                    loadFormatEvent(ev);
+                else
+                    showIllegalDeck(ev, problems);
+            });
+            content.add(button).width(72).height(20).padRight(8).padBottom(3);
+            content.add(Controls.newTextraLabel("[%75][+GoldCoin] " + ev.entryFee + "  [#B8BDC6]Elo " + ev.minElo() + "-" + ev.maxElo())).padRight(10).padBottom(8); //TextraLabel text sits low: lifts it level with the button
+            content.add(Controls.newTextraLabel(problems.isEmpty() ? "[%75][#7FD18B]Deck legal"
+                    : "[%75][#E2564C]Not legal (" + problems.size() + (problems.size() == 1 ? " problem)" : " problems)"))).padBottom(8).row();
+        }
+        dialog.button(Controls.newTextButton(Forge.getLocalizer().getMessage("lblBack"), this::removeDialog));
+        showDialog(dialog);
+    }
+
+    /** Why the deck can't enter: one line per card (or the deck size), scrollable when long. */
+    private void showIllegalDeck(FormatEventData ev, List<String> problems) {
+        Deck deck = Current.player().getSelectedDeck();
+        Dialog dialog = newPanelDialog("Not legal in " + ev.format);
+        Table content = dialog.getContentTable();
+        content.add(Controls.newTextraLabel("[%75]" + esc(deck == null ? "Your deck" : deck.getName())
+                + " can't enter the " + ev.format + " event:")).padBottom(4).row();
+        StringBuilder sb = new StringBuilder();
+        for (String p : problems)
+            sb.append("[%70][#E2564C]- [#ECEEF1]").append(esc(p)).append('\n');
+        TextraLabel list = Controls.newTextraLabel(sb.toString().trim());
+        Table inner = new Table();
+        inner.top().left();
+        inner.add(list).left().top().expandX();
+        ScrollPane pane = new ScrollPane(inner);
+        pane.setFadeScrollBars(false);
+        float height = Math.min(stage.getHeight() * 0.5f, problems.size() * 5.8f + 4);
+        content.add(pane).width(stage.getWidth() * 0.6f).height(height).row();
+        content.add(Controls.newTextraLabel("[%65][#B8BDC6]Main deck: " + FormatLegality.MIN_MAIN + "+ cards, "
+                + FormatLegality.MAX_COPIES + " copies max, every card legal in " + ev.format + ".")).padTop(4).row();
+        dialog.button(Controls.newTextButton(Forge.getLocalizer().getMessage("lblOK"), this::removeDialog));
+        showDialog(dialog);
+        stage.setScrollFocus(pane);
+    }
+
+    /** Shows a format event's bracket: distinct opponents drawn from the format's top decks. */
+    private void loadFormatEvent(FormatEventData ev) {
+        ArenaData data = new ArenaData();
+        data.rounds = ev.rounds;
+        data.entryFee = ev.entryFee;
+        data.rewards = ev.rewards;
+        data.enemyPool = new String[0];
+        formatEvent = ev;
+        formatElos.clear();
+        formatRunStarted = false;
+        List<FormatEventData.Opponent> pool = new ArrayList<>(ev.opponents);
+        Collections.shuffle(pool, rand);
+        int[] next = {0};
+        loadBracket(data, () -> {
+            FormatEventData.Opponent op = pool.get(next[0]++ % pool.size());
+            EnemyData enemy = ev.enemyFor(op);
+            formatElos.put(enemy, op.elo);
+            return enemy;
+        });
+    }
+
+    /**
+     * The rewards of the rounds won in a format event, from its own table (no Elo bonus: the opponents' strength is
+     * in the format's table). Random "card" lines are limited to the format's sets; deck cards come from beaten
+     * decks. Cards on Vintage's restricted list (Power Nine and the like) are never prizes.
+     */
+    private Array<Reward> formatEventRewards() {
+        Array<Reward> data = new Array<>();
+        GameFormat format = FormatLegality.format(formatEvent.format);
+        GameFormat vintage = FormatLegality.format("Vintage");
+        Set<String> noPrize = vintage == null ? new HashSet<>() : new HashSet<>(vintage.getRestrictedCards());
+        for (int i = 0; i < roundsWon && i < arenaData.rewards.length; i++) {
+            for (RewardData reward : arenaData.rewards[i]) {
+                RewardData line = reward;
+                if ("card".equals(reward.type) && (reward.editions == null || reward.editions.length == 0)
+                        && format != null && !format.getAllowedSetCodes().isEmpty()) {
+                    line = new RewardData(reward);
+                    line.editions = format.getAllowedSetCodes().toArray(new String[0]);
+                }
+                List<PaperCard> deckCards = null;
+                if ("deckCard".equals(reward.type)) {
+                    deckCards = randomBeatenDeckCards();
+                    if (deckCards != null)
+                        deckCards.removeIf(c -> noPrize.contains(c.getName()));
+                }
+                for (Reward r : line.generate(false, deckCards, true)) {
+                    for (int tries = 0; r != null && isNoPrize(r, noPrize) && tries < 10; tries++) {
+                        RewardData one = new RewardData(line);
+                        one.count = 1;
+                        one.addMaxCount = 0;
+                        Array<Reward> again = one.generate(false, deckCards, true);
+                        r = again.isEmpty() ? null : again.first();
+                    }
+                    if (r != null && !isNoPrize(r, noPrize))
+                        data.add(r);
+                }
+            }
+        }
+        return data;
+    }
+
+    private static boolean isNoPrize(Reward r, Set<String> noPrize) {
+        return r.getCard() != null && noPrize.contains(r.getCard().getName());
     }
 
     class ArenaRecord {

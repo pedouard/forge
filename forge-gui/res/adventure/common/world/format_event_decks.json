@@ -1,0 +1,72 @@
+{
+  "Pauper": [
+    { "name": "Dimir Affinity", "deck": "decks/arena/net_pauper_23_dimir_affinity.dck", "colors": "UB", "sprite": "sprites/enemy/humanoid/merfolk/naga.atlas", "elo": 1756 },
+    { "name": "Bogles", "deck": "decks/arena/net_pauper_07_bogles.dck", "colors": "WG", "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas", "elo": 1755 },
+    { "name": "Esper Affinity", "deck": "decks/arena/net_pauper_11_esper_affinity.dck", "colors": "WUB", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1719 },
+    { "name": "Mono Red Rally", "deck": "decks/arena/net_pauper_09_mono_red_rally.dck", "colors": "R", "sprite": "sprites/enemy/humanoid/human/wizard/red_wiz3.atlas", "elo": 1711 },
+    { "name": "White Aggro", "deck": "decks/arena/net_pauper_12_white_aggro.dck", "colors": "W", "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas", "elo": 1706 },
+    { "name": "Gruul Ponza", "deck": "decks/arena/net_pauper_17_gruul_ponza.dck", "colors": "RG", "sprite": "sprites/enemy/humanoid/human/wizard/red_wiz3.atlas", "elo": 1699 },
+    { "name": "Boros Moxite", "deck": "decks/arena/net_pauper_25_boros_moxite.dck", "colors": "WR", "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas", "elo": 1658 },
+    { "name": "Mono-White Aggro", "deck": "decks/arena/net_pauper_34_mono_white_aggro.dck", "colors": "W", "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas", "elo": 1652 },
+    { "name": "Burn", "deck": "decks/arena/net_pauper_35_burn.dck", "colors": "R", "sprite": "sprites/enemy/humanoid/human/warrior/gladiator.atlas", "elo": 1617 },
+    { "name": "Grixis Affinity", "deck": "decks/arena/net_pauper_06_grixis_affinity.dck", "colors": "UBR", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1608 },
+    { "name": "4c Affinity", "deck": "decks/arena/net_pauper_31_4c_affinity.dck", "colors": "WUBR", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1608 },
+    { "name": "Gruul Ramp", "deck": "decks/arena/net_pauper_27_gruul_ramp.dck", "colors": "G", "sprite": "sprites/enemy/humanoid/elf/green_wiz3.atlas", "elo": 1603 }
+  ],
+  "Pioneer": [
+    { "name": "Mono-Black Midrange", "deck": "decks/arena/net_pioneer_27_mono_black_midrange.dck", "colors": "B", "sprite": "sprites/enemy/undead/lich_3.atlas", "elo": 1978 },
+    { "name": "Selesnya Company", "deck": "decks/arena/net_pioneer_12_selesnya_company.dck", "colors": "WG", "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas", "elo": 1873 },
+    { "name": "Golgari Midrange", "deck": "decks/arena/net_pioneer_01_golgari_midrange.dck", "colors": "BG", "sprite": "sprites/enemy/humanoid/human/wizard/black_wiz3.atlas", "elo": 1850 },
+    { "name": "Boros Prowess", "deck": "decks/arena/net_pioneer_38_boros_prowess.dck", "colors": "WR", "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas", "elo": 1834 },
+    { "name": "Mono-White Humans", "deck": "decks/arena/net_pioneer_14_mono_white_humans.dck", "colors": "W", "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas", "elo": 1791 },
+    { "name": "Mono-White Token Control", "deck": "decks/arena/net_pioneer_42_mono_white_token_control.dck", "colors": "W", "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas", "elo": 1790 },
+    { "name": "Boros Token Control", "deck": "decks/arena/net_pioneer_43_boros_token_control.dck", "colors": "W", "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas", "elo": 1748 },
+    { "name": "Selesnya Counters", "deck": "decks/arena/net_pioneer_34_selesnya_counters.dck", "colors": "WG", "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas", "elo": 1726 },
+    { "name": "Orzhov Midrange", "deck": "decks/arena/net_pioneer_32_orzhov_midrange.dck", "colors": "WB", "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas", "elo": 1716 },
+    { "name": "Azorius Flash", "deck": "decks/arena/net_pioneer_25_azorius_flash.dck", "colors": "WU", "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas", "elo": 1713 },
+    { "name": "Selesnya Angels", "deck": "decks/arena/net_pioneer_20_selesnya_angels.dck", "colors": "WG", "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas", "elo": 1701 },
+    { "name": "4c Elementals", "deck": "decks/arena/net_pioneer_35_4c_elementals.dck", "colors": "WURG", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1680 }
+  ],
+  "Modern": [
+    { "name": "Living End", "deck": "decks/arena/net_modern_18_living_end.dck", "colors": "URG", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1990 },
+    { "name": "Eldrazi Tron", "deck": "decks/arena/net_modern_20_eldrazi_tron.dck", "colors": "B", "sprite": "sprites/enemy/fiend/scourgemaster.atlas", "elo": 1909 },
+    { "name": "Living End", "deck": "decks/arena/net_modern_33_living_end.dck", "colors": "UG", "sprite": "sprites/enemy/humanoid/merfolk/naga.atlas", "elo": 1840 },
+    { "name": "Boros Burn", "deck": "decks/arena/net_modern_32_boros_burn.dck", "colors": "R", "sprite": "sprites/enemy/humanoid/human/wizard/red_wiz3.atlas", "elo": 1831 },
+    { "name": "Merfolk", "deck": "decks/arena/net_modern_40_merfolk.dck", "colors": "U", "sprite": "sprites/enemy/humanoid/merfolk/naga.atlas", "elo": 1796 },
+    { "name": "Mono-Red Burn", "deck": "decks/arena/net_modern_50_mono_red_burn.dck", "colors": "R", "sprite": "sprites/enemy/humanoid/human/wizard/red_wiz3.atlas", "elo": 1788 },
+    { "name": "Tron", "deck": "decks/arena/net_modern_14_tron.dck", "colors": "BG", "sprite": "sprites/enemy/undead/lich_3.atlas", "elo": 1773 },
+    { "name": "4c Midrange", "deck": "decks/arena/net_modern_43_4c_midrange.dck", "colors": "WUG", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1770 },
+    { "name": "Domain Zoo", "deck": "decks/arena/net_modern_06_domain_zoo.dck", "colors": "URG", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1767 },
+    { "name": "Rakdos Midrange", "deck": "decks/arena/net_modern_15_rakdos_midrange.dck", "colors": "BR", "sprite": "sprites/enemy/undead/lich_3.atlas", "elo": 1752 },
+    { "name": "Azorius Blink", "deck": "decks/arena/net_modern_45_azorius_blink.dck", "colors": "W", "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas", "elo": 1748 },
+    { "name": "Hammer Time", "deck": "decks/arena/net_modern_34_hammer_time.dck", "colors": "WU", "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas", "elo": 1748 }
+  ],
+  "Legacy": [
+    { "name": "Boros Energy", "deck": "decks/arena/net_legacy_02_boros_energy.dck", "colors": "WR", "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas", "elo": 2168 },
+    { "name": "Mardu Energy", "deck": "decks/arena/net_legacy_19_mardu_energy.dck", "colors": "WBR", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1901 },
+    { "name": "Mono Black Midrange", "deck": "decks/arena/net_legacy_40_mono_black_midrange.dck", "colors": "B", "sprite": "sprites/enemy/humanoid/human/wizard/black_wiz3.atlas", "elo": 1805 },
+    { "name": "Goblins", "deck": "decks/arena/net_legacy_42_goblins.dck", "colors": "BR", "sprite": "sprites/enemy/undead/lich_3.atlas", "elo": 1789 },
+    { "name": "Merfolk", "deck": "decks/arena/net_legacy_47_merfolk.dck", "colors": "U", "sprite": "sprites/enemy/humanoid/merfolk/naga.atlas", "elo": 1731 },
+    { "name": "Death and Taxes (Yorion) - Black-White", "deck": "decks/arena/net_legacy_10_death_and_taxes_yorion_black_white.dck", "colors": "WB", "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas", "elo": 1650 },
+    { "name": "Grixis Control", "deck": "decks/arena/net_legacy_41_grixis_control.dck", "colors": "UB", "sprite": "sprites/enemy/humanoid/merfolk/naga.atlas", "elo": 1636 },
+    { "name": "Esper Control", "deck": "decks/arena/net_legacy_26_esper_control.dck", "colors": "UB", "sprite": "sprites/enemy/humanoid/human/wizard/mage_2.atlas", "elo": 1619 },
+    { "name": "Hogaak Moonshadow", "deck": "decks/arena/net_legacy_14_hogaak_moonshadow.dck", "colors": "BG", "sprite": "sprites/enemy/humanoid/human/wizard/black_wiz3.atlas", "elo": 1612 },
+    { "name": "Death and Taxes (Yorion) - Mono White", "deck": "decks/arena/net_legacy_43_death_and_taxes_yorion_mono_white.dck", "colors": "W", "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas", "elo": 1607 },
+    { "name": "Azorius Tempo", "deck": "decks/arena/net_legacy_46_azorius_tempo.dck", "colors": "WU", "sprite": "sprites/enemy/humanoid/human/knight/cavalier_2.atlas", "elo": 1594 },
+    { "name": "Beanstalk Control (Non-Yorion)", "deck": "decks/arena/net_legacy_11_beanstalk_control_non_yorion.dck", "colors": "WU", "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas", "elo": 1579 }
+  ],
+  "Vintage": [
+    { "name": "Mono-White Initiative", "deck": "decks/arena/net_vintage_02_mono_white_initiative.dck", "colors": "W", "sprite": "sprites/enemy/humanoid/human/soldier/legionite.atlas", "elo": 1733 },
+    { "name": "Goblins", "deck": "decks/arena/net_vintage_32_goblins.dck", "colors": "BRG", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1709 },
+    { "name": "Abzan Initiative", "deck": "decks/arena/net_vintage_31_abzan_initiative.dck", "colors": "WB", "sprite": "sprites/enemy/humanoid/human/wizard/white_wiz3.atlas", "elo": 1685 },
+    { "name": "Other Shops", "deck": "decks/arena/net_vintage_28_other_shops.dck", "colors": "U", "sprite": "sprites/enemy/humanoid/human/wizard/mage_2.atlas", "elo": 1642 },
+    { "name": "Sultai Psychic Frog", "deck": "decks/arena/net_vintage_21_sultai_psychic_frog.dck", "colors": "UBG", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1586 },
+    { "name": "Eldrazi", "deck": "decks/arena/net_vintage_25_eldrazi.dck", "colors": "RG", "sprite": "sprites/enemy/humanoid/human/wizard/red_wiz3.atlas", "elo": 1579 },
+    { "name": "RUG Control", "deck": "decks/arena/net_vintage_27_rug_control.dck", "colors": "URG", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1575 },
+    { "name": "Esper Lurrus Control", "deck": "decks/arena/net_vintage_04_esper_lurrus_control.dck", "colors": "UB", "sprite": "sprites/enemy/humanoid/human/wizard/mage_2.atlas", "elo": 1542 },
+    { "name": "Lurrus DRS", "deck": "decks/arena/net_vintage_19_lurrus_drs.dck", "colors": "UBG", "sprite": "sprites/enemy/aberration/challenger.atlas", "elo": 1538 },
+    { "name": "Dimir Psychic Frog", "deck": "decks/arena/net_vintage_33_dimir_psychic_frog.dck", "colors": "UB", "sprite": "sprites/enemy/humanoid/human/wizard/mage_2.atlas", "elo": 1493 },
+    { "name": "Jeskai Lurrus", "deck": "decks/arena/net_vintage_11_jeskai_lurrus.dck", "colors": "UR", "sprite": "sprites/enemy/humanoid/merfolk/naga.atlas", "elo": 1488 },
+    { "name": "Dimir Lurrus Control", "deck": "decks/arena/net_vintage_03_dimir_lurrus_control.dck", "colors": "UB", "sprite": "sprites/enemy/humanoid/human/wizard/mage_2.atlas", "elo": 1437 }
+  ]
+}

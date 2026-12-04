@@ -277,17 +277,13 @@ public class GameHUD extends Stage {
     }
 
     private void openMap() {
-        if (console.isVisible())
-            return;
-        if (Forge.advFreezePlayerControls)
+        if (blocked("openMap"))
             return;
         Forge.switchScene(MapViewScene.instance());
     }
 
     private void logbook() {
-        if (console.isVisible())
-            return;
-        if (Forge.advFreezePlayerControls)
+        if (blocked("logbook"))
             return;
         Forge.switchScene(QuestLogScene.instance(Forge.getCurrentScene()));
     }
@@ -339,13 +335,11 @@ public class GameHUD extends Stage {
         //and not clickable while its keyboard shortcuts still work) logs what is on top, to find the culprit
         if (actionBar != null && Controls.actorContainsVector(actionBar, touchDownCoords)) {
             final Actor hit = hit(touchDownCoords.x, touchDownCoords.y, true);
-            if (hit == null || !hit.isDescendantOf(menuGroup)) {
-                System.out.println("HUD bar click blocked by " + (hit == null ? "nothing (not touchable)" : hit.getClass().getName()
-                        + " name=" + hit.getName() + " parent=" + (hit.getParent() == null ? null : hit.getParent().getClass().getName()))
-                        + " | menuGroup visible=" + menuGroup.isVisible() + " touchable=" + menuGroup.getTouchable()
-                        + " alpha=" + menuGroup.getColor().a + " dialogOnlyInput=" + dialogOnlyInput
-                        + " deckDisabled=" + deckActor.isDisabled());
-            }
+            //every bar click is logged (they are rare), so a dead click can be compared with the working ones
+            final boolean onButton = hit != null && hit.isDescendantOf(menuGroup);
+            System.out.println("HUD bar click " + (onButton ? "on " : "blocked by ") + (hit == null ? "nothing (not touchable)"
+                    : hit.getClass().getSimpleName() + " name=" + hit.getName() + " parent=" + (hit.getParent() == null ? null
+                    : hit.getParent().getClass().getSimpleName())) + " | " + barState());
         }
         float x = (touchDownDirection.x - miniMap.getX()) / miniMap.getWidth();
         float y = (touchDownDirection.y - miniMap.getY()) / miniMap.getHeight();
@@ -604,9 +598,7 @@ public class GameHUD extends Stage {
     void setAbilityButton(ItemData data) {
         if (data != null) {
             TextraButton button = Controls.newTextButton("[%90][+" + data.iconName + "][+Shards][BLACK]" + data.shardsNeeded, () -> {
-                if (console.isVisible())
-                    return;
-                if (Forge.advFreezePlayerControls)
+                if (blocked("ability"))
                     return;
                 boolean isInPoi = MapStage.getInstance().isInMap();
                 if (!(isInPoi && data.usableInPoi || !isInPoi && data.usableOnWorldMap))
@@ -784,24 +776,20 @@ public class GameHUD extends Stage {
     }
 
     private void openDeck() {
-        if (console.isVisible())
-            return;
-        if (Forge.advFreezePlayerControls)
+        if (blocked("openDeck"))
             return;
         Forge.switchScene(DeckSelectScene.instance());
     }
 
     private void openInventory() {
-        if (console.isVisible())
-            return;
-        if (Forge.advFreezePlayerControls)
+        if (blocked("openInventory"))
             return;
         WorldSave.requestPreview();
         Forge.switchScene(InventoryScene.instance());
     }
 
     private void exitToWorldMap() {
-        if (console.isVisible())
+        if (blocked("exitToWorldMap"))
             return;
         if (!MapStage.getInstance().isInMap()) //prevent showing this dialog to WorldMap
             return;
@@ -825,7 +813,7 @@ public class GameHUD extends Stage {
     }
 
     private void bookmark() {
-        if (console.isVisible())
+        if (blocked("bookmark"))
             return;
         if (!MapStage.getInstance().isInMap())
             return;
@@ -885,11 +873,27 @@ public class GameHUD extends Stage {
     }
 
     private void menu() {
-        if (console.isVisible())
-            return;
-        if (Forge.advFreezePlayerControls)
+        if (blocked("menu"))
             return;
         gameStage.openMenu();
+    }
+
+    //custom diagnostic: HUD actions refused silently left the bar looking dead (reported: bar greyed, clicks do nothing)
+    private boolean blocked(String action) {
+        String reason = console.isVisible() ? "console open" : Forge.advFreezePlayerControls ? "controls frozen" : null;
+        if (reason != null) {
+            System.out.println("HUD action " + action + " refused: " + reason + " | " + barState());
+        }
+        return reason != null;
+    }
+
+    public String barState() {
+        return "scene=" + (Forge.getCurrentScene() == null ? null : Forge.getCurrentScene().getClass().getSimpleName())
+                + " input=" + (Gdx.input.getInputProcessor() == null ? null : Gdx.input.getInputProcessor().getClass().getSimpleName())
+                + " frozen=" + Forge.advFreezePlayerControls + " console=" + console.isVisible()
+                + " dialogOnly=" + dialogOnlyInput + " mapDialogOnly=" + MapStage.getInstance().isDialogOnlyInput()
+                + " inMap=" + MapStage.getInstance().isInMap() + " translucent=" + transluscent + " hidden=" + hidden
+                + " menu(visible=" + menuGroup.isVisible() + " touchable=" + menuGroup.getTouchable() + " alpha=" + menuGroup.getColor().a + ")";
     }
 
     private void setDisabled(Actor actor, boolean value, String enabled, String disabled) {

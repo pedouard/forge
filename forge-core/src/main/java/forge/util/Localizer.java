@@ -21,7 +21,6 @@ public class Localizer {
     private ResourceBundle englishBundle;
     private ResourceBundle adventureBundle;
     private String currentLanguageRegionID;
-    private boolean silent = false;
     private boolean english = false;
 
     public static Localizer getInstance() {
@@ -64,14 +63,25 @@ public class Localizer {
     }
 
     public String getMessageorUseDefault(final String key, final String defaultValue, final Object... messageArguments) {
+        //custom: check the key first instead of a shared "silent" flag, which another thread could reset
+        final boolean inLanguage = hasKey(key, english);
+        if (!inLanguage && !hasKey(key, true)) {
+            return defaultValue;
+        }
         try {
-            silent = true;
-            String value = getMessage(key, messageArguments);
-            if (value.contains("INVALID PROPERTY:"))
-                return defaultValue;
-            return value;
+            final String value = getMessage(!inLanguage, key, messageArguments);
+            return value.contains("INVALID PROPERTY:") ? defaultValue : value;
         } catch (Exception e) {
             return defaultValue;
+        }
+    }
+
+    private boolean hasKey(final String key, final boolean forceEnglish) {
+        try {
+            lookup(key, forceEnglish);
+            return true;
+        } catch (final MissingResourceException | NullPointerException e) {
+            return false;
         }
     }
     public String getEnglishMessage(final String key, final Object... messageArguments) {
@@ -90,14 +100,11 @@ public class Localizer {
             rawValue = lookup(key, english || forcedEnglish);
             formatter = new MessageFormat(rawValue, english || forcedEnglish ? Locale.ENGLISH : locale);
         } catch (final IllegalArgumentException | MissingResourceException e) {
-            if (!silent)
-                e.printStackTrace();
+            e.printStackTrace();
         }
 
         if (formatter == null) {
-            if (!silent) {
-                System.err.println("INVALID PROPERTY: '" + key + "' -- Translation missing from " + locale);
-            }
+            System.err.println("INVALID PROPERTY: '" + key + "' -- Translation missing from " + locale);
 
             if (english || forcedEnglish) {
                 return "INVALID PROPERTY: '" + key + "' -- Translation missing from English?";
@@ -107,14 +114,10 @@ public class Localizer {
                 forcedEnglish = true;
                 rawValue = englishBundle.getString(key);
             } catch (final IllegalArgumentException | MissingResourceException e) {
-                if (!silent) {
-                    e.printStackTrace();
-                }
+                e.printStackTrace();
                 return "INVALID PROPERTY: '" + key + "' -- Translation missing from English locale?";
             }
         }
-
-        silent = false;
 
         formatter.setLocale(english || forcedEnglish ? Locale.ENGLISH : locale);
 

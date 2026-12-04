@@ -543,6 +543,7 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
 
     private String eloText;
     private float eloCheckTimer;
+    private boolean eloFailed;
 
     private void drawElo(Batch batch) {
         //the planned deck changes only after a duel, so it is looked up again about once a second
@@ -550,7 +551,15 @@ public class EnemySprite extends CharacterSprite implements Steerable<Vector2> {
         if (eloCheckTimer <= 0f) {
             eloCheckTimer = 1f;
             String text = null;
-            try { text = getEloText(false, false); } catch (Exception ignored) { }
+            if (!eloFailed) {
+                try {
+                    text = getEloText(false, false);
+                } catch (RuntimeException e) {
+                    //a broken deck reference must not break the world map: report it once and drop the label
+                    eloFailed = true;
+                    System.err.println("Elo label for " + getName() + " disabled: " + e);
+                }
+            }
             eloText = text;
         }
         if (eloText == null)

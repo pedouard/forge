@@ -32446,7 +32446,7 @@
     "deck": [
       "decks/power9/black_lotus.dck"
     ],
-    "ai": "hardest",
+    "ai": "boss",
     "boss": true,
     "flying": false,
     "speed": 20,
@@ -32489,7 +32489,7 @@
     "deck": [
       "decks/power9/ancestral_recall.dck"
     ],
-    "ai": "hardest",
+    "ai": "boss",
     "boss": true,
     "flying": false,
     "speed": 20,
@@ -32532,7 +32532,7 @@
     "deck": [
       "decks/power9/time_walk.dck"
     ],
-    "ai": "hardest",
+    "ai": "boss",
     "boss": true,
     "flying": false,
     "speed": 20,
@@ -32575,7 +32575,7 @@
     "deck": [
       "decks/power9/timetwister.dck"
     ],
-    "ai": "hardest",
+    "ai": "boss",
     "boss": true,
     "flying": true,
     "speed": 20,
@@ -32618,7 +32618,7 @@
     "deck": [
       "decks/power9/mox_pearl.dck"
     ],
-    "ai": "hardest",
+    "ai": "boss",
     "boss": true,
     "flying": true,
     "speed": 20,
@@ -32661,7 +32661,7 @@
     "deck": [
       "decks/power9/mox_sapphire.dck"
     ],
-    "ai": "hardest",
+    "ai": "boss",
     "boss": true,
     "flying": false,
     "speed": 20,
@@ -32704,7 +32704,7 @@
     "deck": [
       "decks/power9/mox_jet.dck"
     ],
-    "ai": "hardest",
+    "ai": "boss",
     "boss": true,
     "flying": true,
     "speed": 20,
@@ -32747,7 +32747,7 @@
     "deck": [
       "decks/power9/mox_ruby.dck"
     ],
-    "ai": "hardest",
+    "ai": "boss",
     "boss": true,
     "flying": false,
     "speed": 20,
@@ -32790,7 +32790,7 @@
     "deck": [
       "decks/power9/mox_emerald.dck"
     ],
-    "ai": "hardest",
+    "ai": "boss",
     "boss": true,
     "flying": true,
     "speed": 20,

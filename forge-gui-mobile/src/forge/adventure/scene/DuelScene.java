@@ -1236,9 +1236,9 @@ public class DuelScene extends ForgeScene {
     }
 
     /**
-     * Decide the opponent's AI profile. An enemy that names a profile in its data gets that one. Otherwise bosses
-     * (and the minions that fight next to them) always use the hardest profile, whatever the player has chosen for
-     * regular games, and everybody else follows the user's AI setting.
+     * Decide the opponent's AI profile. An enemy that names a profile in its data gets that one ("boss" included).
+     * Otherwise bosses (and the minions that fight next to them) use the Boss profile, arena opponents the Hardest one
+     * and everybody else the Hard one.
      */
     private String selectAI(String ai, boolean boss) {
         String AI = ""; //Use user settings if it's null.
@@ -1251,16 +1251,27 @@ public class DuelScene extends ForgeScene {
                 case "experimental" -> "Experimental";
                 case "hard" -> "Hard";
                 case "hardest" -> "Hardest";
+                case "boss" -> bossProfile();
                 default -> ""; //User settings.
             };
         }
-        // custom: enemies without their own AI play the Hard profile; bosses and arena opponents the Hardest one
+        // custom: enemies without their own AI play the Hard profile; bosses the Boss one, arena opponents the Hardest one
         if (AI.isEmpty())
-            AI = boss || isArena ? "Hardest" : "Hard";
+            AI = boss ? bossProfile() : isArena ? "Hardest" : "Hard";
         // custom: a challenge item makes every regular opponent play the hardest profile
-        if (eventData == null && Current.player().hasChallenge())
+        if (eventData == null && Current.player().hasChallenge() && !BOSS_PROFILE.equals(AI))
             AI = "Hardest";
         return AI;
+    }
+
+    private static final String BOSS_PROFILE = "Boss";
+
+    /**
+     * Custom: the Boss AI profile (Hardest plus a deeper search that also sees the player's hand and library), or
+     * Hardest when the installed resources do not have it yet.
+     */
+    private static String bossProfile() {
+        return forge.ai.AiProfileUtil.getAvailableProfiles().contains(BOSS_PROFILE) ? BOSS_PROFILE : "Hardest";
     }
 
     /** Whether the current duel is an arena duel. */

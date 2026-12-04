@@ -1,0 +1,8 @@
+humanlife=20
+ailife=20
+humanbattlefield=Iron Maiden;Black Vise;Sulfuric Vortex;Llanowar Elves;Grizzly Bears;Grizzly Bears;Craw Wurm;Forest;Forest;Forest;Forest;Island;Island;Swamp;Swamp
+humanhand=Lightning Bolt;Counterspell;Giant Growth;Dark Ritual;Shivan Dragon
+aibattlefield=Goblin Guide;Goblin Guide;Mogg Fanatic;Raging Goblin;Mountain;Mountain;Mountain;Mountain;Mountain
+aihand=Mountain;Mountain;Mountain
+activeplayer=human
+activephase=MAIN1

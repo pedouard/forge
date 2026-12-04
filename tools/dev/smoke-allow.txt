@@ -1,0 +1,6 @@
+# Log lines smoke-test.ps1 ignores (one regex per line).
+# Dev tooling only: DevAutoShot reads cmd.txt while game-cmd.ps1 is still writing it
+autoshots[^\\]*\\cmd\.txt
+# The shared image cache has an empty tokens\hidden.png (0 bytes, 2025); delete it to have it fetched again
+hidden\.png
+Error loading pixmap: Image not of any known type

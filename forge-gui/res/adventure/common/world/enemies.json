@@ -3,7 +3,7 @@
     "name": "Abyssal Baron",
     "sprite": "sprites/enemy/fiend/abyssalbaron.atlas",
     "deck": [
-      "decks/standard/demon_swamp.dck"
+      "decks/themed/abyssal_baron.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -403,7 +403,7 @@
     "nameOverride": "",
     "sprite": "sprites/enemy/dragon/adultgreendragon.atlas",
     "deck": [
-      "decks/standard/greendragon.dck"
+      "decks/themed/adult_green_dragon.dck"
     ],
     "ai": "",
     "flying": true,
@@ -965,7 +965,7 @@
     "nameOverride": "",
     "sprite": "sprites/enemy/dragon/ancientsilverdragon.atlas",
     "deck": [
-      "decks/miniboss/bluedragon.dck"
+      "decks/themed/ancient_silver_dragon.dck"
     ],
     "ai": "",
     "boss": true,
@@ -2056,7 +2056,7 @@
     "name": "Archivist",
     "sprite": "sprites/enemy/humanoid/human/wizard/archivist.atlas",
     "deck": [
-      "decks/standard/archivist.dck"
+      "decks/themed/archivist.dck"
     ],
     "spawnRate": 1,
     "difficulty": 0.1,
@@ -4735,7 +4735,7 @@
     "nameOverride": "Cephalid Mindslaver",
     "sprite": "sprites/enemy/aberration/mindflayer.atlas",
     "deck": [
-      "decks/standard/cephalid.dck"
+      "decks/themed/cephalid.dck"
     ],
     "ai": "",
     "flying": true,
@@ -11934,7 +11934,7 @@
     "name": "Froghemoth",
     "sprite": "sprites/enemy/aberration/froghemoth.atlas",
     "deck": [
-      "decks/standard/froghemoth.dck"
+      "decks/themed/froghemoth.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -13289,7 +13289,7 @@
     "name": "Giant Spider",
     "sprite": "sprites/enemy/beast/arachnid/spider_purple.atlas",
     "deck": [
-      "decks/standard/spider_token.dck"
+      "decks/themed/giant_spider.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -13601,7 +13601,7 @@
     "name": "Goblin Artificer",
     "sprite": "sprites/enemy/humanoid/goblin/goblin_bomber.atlas",
     "deck": [
-      "decks/standard/goblin_artificer.dck"
+      "decks/themed/goblin_artificer.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -14138,7 +14138,7 @@
     "name": "Golgari Elf",
     "sprite": "sprites/enemy/humanoid/elf/elf_golgari.atlas",
     "deck": [
-      "decks/standard/elf_golgari.dck"
+      "decks/themed/golgari_elf.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -15253,7 +15253,7 @@
     "name": "Grolnok",
     "sprite": "sprites/enemy/aberration/gianttoad.atlas",
     "deck": [
-      "decks/miniboss/frogboss.dck"
+      "decks/themed/grolnok.dck"
     ],
     "ai": "",
     "boss": true,
@@ -17181,7 +17181,7 @@
     "name": "Ibis",
     "sprite": "sprites/enemy/beast/bird/ibis.atlas",
     "deck": [
-      "decks/standard/bird_gu.dck"
+      "decks/themed/ibis.dck"
     ],
     "ai": "",
     "flying": true,
@@ -18533,7 +18533,7 @@
     "nameOverride": "",
     "sprite": "sprites/enemy/humanoid/kobold/koboldtrapmaster.atlas",
     "deck": [
-      "decks/standard/koboldtrapmaster.dck"
+      "decks/themed/kobold_trapmaster.dck"
     ],
     "ai": "",
     "spawnRate": 1,
@@ -21089,7 +21089,7 @@
     "name": "Minor Demon",
     "sprite": "sprites/enemy/fiend/demon_4.atlas",
     "deck": [
-      "decks/standard/demon4.dck"
+      "decks/themed/minor_demon.dck"
     ],
     "ai": "",
     "flying": true,
@@ -23282,7 +23282,7 @@
     "name": "Penguin Elite",
     "sprite": "sprites/enemy/beast/polar/penguinlarge.atlas",
     "deck": [
-      "decks/standard/penguinelite.dck"
+      "decks/themed/penguin_elite.dck"
     ],
     "ai": "",
     "spawnRate": 0.3,
@@ -23920,7 +23920,7 @@
     "name": "Plague Rat Swarm",
     "sprite": "sprites/enemy/beast/smallmammals/wildratpoison.atlas",
     "deck": [
-      "decks/standard/rat_poisonrat.dck"
+      "decks/themed/plague_rat_swarm.dck"
     ],
     "ai": "",
     "randomizeDeck": true,
@@ -28893,7 +28893,7 @@
     "name": "Triceratops",
     "sprite": "sprites/enemy/beast/dinosaur/dinosaur_triceratops.atlas",
     "deck": [
-      "decks/standard/dinosaur_gw_ramp.dck"
+      "decks/themed/triceratops.dck"
     ],
     "ai": "",
     "spawnRate": 0.5,
@@ -29651,7 +29651,7 @@
     "name": "Vampire",
     "sprite": "sprites/enemy/undead/vampire.atlas",
     "deck": [
-      "decks/standard/vampire.dck"
+      "decks/themed/vampire.dck"
     ],
     "ai": "",
     "flying": true,
@@ -30612,7 +30612,7 @@
     "name": "Weak Demon",
     "sprite": "sprites/enemy/fiend/demon_4.atlas",
     "deck": [
-      "decks/standard/weakdemon.dck"
+      "decks/themed/weak_demon.dck"
     ],
     "ai": "",
     "spawnRate": 0.5,

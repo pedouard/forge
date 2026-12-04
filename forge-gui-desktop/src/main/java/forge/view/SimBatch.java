@@ -73,50 +73,53 @@ public final class SimBatch {
             }
             final Deck a = decks.computeIfAbsent(ab[0], n -> DeckSerializer.fromFile(new File(deckDir, n)));
             final Deck b = decks.computeIfAbsent(ab[1], n -> DeckSerializer.fromFile(new File(deckDir, n)));
-            int winsA = 0, winsB = 0, draws = 0;
-            if (a != null && b != null) {
-                final GameRules rules = new GameRules(GameType.Constructed);
-                rules.setAppliedVariants(EnumSet.of(GameType.Constructed));
-                rules.setSimTimeout(timeout);
-                rules.setGamesPerMatch(games);
-                final List<RegisteredPlayer> pp = new ArrayList<>();
-                final RegisteredPlayer ra = new RegisteredPlayer(a);
-                ra.setPlayer(GamePlayerUtil.createAiPlayer("A", 0, ""));
-                final RegisteredPlayer rb = new RegisteredPlayer(b);
-                rb.setPlayer(GamePlayerUtil.createAiPlayer("B", 1, ""));
-                pp.add(ra);
-                pp.add(rb);
-                final Match mc = new Match(rules, pp, "Batch");
-                for (int g = 0; g < games; g++) {
-                    final Game game = mc.createGame();
-                    game.setNoGUIUser();
-                    try {
-                        TimeLimitedCodeBlock.runWithTimeout(() -> mc.startGame(game), timeout, TimeUnit.SECONDS);
-                    } catch (TimeoutException e) {
-                        //counted as a draw below
-                    } catch (Exception | StackOverflowError e) {
-                        e.printStackTrace();
-                    } finally {
-                        game.setGameOver(GameEndReason.Draw);
-                    }
-                    if (game.getOutcome() == null || game.getOutcome().isDraw()) {
-                        draws++;
-                    } else if ("A".equals(game.getOutcome().getWinningLobbyPlayer().getName())) {
-                        winsA++;
-                    } else {
-                        winsB++;
-                    }
-                }
-            } else {
-                draws = -1; //a deck failed to load
-            }
+            //draws -1: a deck failed to load
+            final int[] r = a != null && b != null ? playPairing(a, b, games, timeout) : new int[] {0, 0, -1};
             try (PrintWriter w = new PrintWriter(new FileWriter(outFile, StandardCharsets.UTF_8, true))) {
-                w.println(ab[0] + "|" + ab[1] + "|" + winsA + "|" + winsB + "|" + draws);
+                w.println(ab[0] + "|" + ab[1] + "|" + r[0] + "|" + r[1] + "|" + r[2]);
             } catch (IOException e) {
                 e.printStackTrace();
             }
         }
         System.out.flush();
         System.exit(0);
+    }
+
+    /** Plays one AI vs AI match of {@code games} games; returns {winsA, winsB, draws} (a timeout is a draw). */
+    static int[] playPairing(final Deck a, final Deck b, final int games, final int timeout) {
+        int winsA = 0, winsB = 0, draws = 0;
+        final GameRules rules = new GameRules(GameType.Constructed);
+        rules.setAppliedVariants(EnumSet.of(GameType.Constructed));
+        rules.setSimTimeout(timeout);
+        rules.setGamesPerMatch(games);
+        final List<RegisteredPlayer> pp = new ArrayList<>();
+        final RegisteredPlayer ra = new RegisteredPlayer(a);
+        ra.setPlayer(GamePlayerUtil.createAiPlayer("A", 0, ""));
+        final RegisteredPlayer rb = new RegisteredPlayer(b);
+        rb.setPlayer(GamePlayerUtil.createAiPlayer("B", 1, ""));
+        pp.add(ra);
+        pp.add(rb);
+        final Match mc = new Match(rules, pp, "Batch");
+        for (int g = 0; g < games; g++) {
+            final Game game = mc.createGame();
+            game.setNoGUIUser();
+            try {
+                TimeLimitedCodeBlock.runWithTimeout(() -> mc.startGame(game), timeout, TimeUnit.SECONDS);
+            } catch (TimeoutException e) {
+                //counted as a draw below
+            } catch (Exception | StackOverflowError e) {
+                e.printStackTrace();
+            } finally {
+                game.setGameOver(GameEndReason.Draw);
+            }
+            if (game.getOutcome() == null || game.getOutcome().isDraw()) {
+                draws++;
+            } else if ("A".equals(game.getOutcome().getWinningLobbyPlayer().getName())) {
+                winsA++;
+            } else {
+                winsB++;
+            }
+        }
+        return new int[] {winsA, winsB, draws};
     }
 }

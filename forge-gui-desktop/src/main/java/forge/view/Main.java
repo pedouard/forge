@@ -116,6 +116,14 @@ public final class Main {
                 forge.bench.Bench.run(args);
                 break;
 
+            case "simserve": //custom: long running worker for themeopt
+                SimServe.run(args);
+                break;
+
+            case "themeopt": //custom: themed enemy deck optimizer
+                ThemeOpt.run(args);
+                break;
+
             case "parse":
                 CardReaderExperiments.parseAllCards(args);
                 break;
@@ -139,7 +147,9 @@ public final class Main {
      * not a mode and only prints usage, so it is deliberately not listed here.
      */
     public static boolean isCommandLineMode(final String mode) {
-        return "sim".equals(mode) || "simbatch".equals(mode) || "aiab".equals(mode) || "bench".equals(mode) || "parse".equals(mode) || "server".equals(mode);
+        return "sim".equals(mode) || "simbatch".equals(mode) || "aiab".equals(mode) || "bench".equals(mode)
+                || "simserve".equals(mode) || "themeopt".equals(mode)
+                || "parse".equals(mode) || "server".equals(mode);
     }
 
     @SuppressWarnings("deprecation")

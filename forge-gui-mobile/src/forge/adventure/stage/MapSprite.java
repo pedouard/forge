@@ -11,6 +11,8 @@ import forge.adventure.pointofintrest.PointOfInterest;
 import forge.adventure.pointofintrest.PointOfInterestChanges;
 import forge.adventure.scene.MapViewScene;
 import forge.adventure.util.Config;
+import forge.adventure.world.World;
+import forge.adventure.world.WorldProgress;
 import forge.adventure.world.WorldSave;
 import org.apache.commons.lang3.tuple.Pair;
 
@@ -76,6 +78,13 @@ public class MapSprite extends Actor {
             for (PointOfInterest poi : pointsOfInterest) {
                 Actor sprite = new PointOfInterestMapSprite(poi);
                 actorGroup.add(sprite);
+            }
+            // custom: ward gates where roads cross into an outer ring
+            World world = WorldSave.getCurrentSave().getWorld();
+            int chunkSize = world.getChunkSize(), tileSize = world.getTileSize();
+            for (int[] gate : WorldProgress.get().gates()) {
+                if (gate[0] / chunkSize == chunkX && gate[1] / chunkSize == chunkY)
+                    actorGroup.add(new WardGateActor(gate[0] * tileSize + tileSize / 2f, gate[1] * tileSize - 6, gate[2]));
             }
         }
         for (Pair<Vector2, Integer> entry : objects) {

@@ -105,13 +105,21 @@ public class BiomeData implements Serializable {
     }
 
     public EnemyData getEnemy(float difficultyFactor) {
-        float totalDistribution = 0.0f;
+        return getEnemy(difficultyFactor, null);
+    }
+
+    /** custom: {@code weight} scales each enemy's spawn rate (world progression rings), null for none. */
+    public EnemyData getEnemy(float difficultyFactor, java.util.function.ToDoubleFunction<EnemyData> weight) {
+        double totalDistribution = 0.0;
         difficultyFactor = Current.player().getStatistic().rank(); // compare difficulty data to how many wins you have on your save
         List<EnemyData> filteredEnemies = new ArrayList<>();
+        List<Double> rates = new ArrayList<>();
         for (EnemyData data : enemyList ){
-            if (data.difficulty <= difficultyFactor) { 
+            if (data.difficulty <= difficultyFactor) {
+                double rate = data.spawnRate * (weight == null ? 1 : weight.applyAsDouble(data));
                 filteredEnemies.add(data);
-                totalDistribution += data.spawnRate;
+                rates.add(rate);
+                totalDistribution += rate;
             }
         }
         // If no enemies match the criteria, fallback to a random enemy from the original list
@@ -120,11 +128,11 @@ public class BiomeData implements Serializable {
         }
 
         // Perform weighted random selection
-        float f = totalDistribution * rand.nextFloat();
+        double f = totalDistribution * rand.nextFloat();
         int i = 0;
         for (; i < filteredEnemies.size(); i++) {
-            f -= filteredEnemies.get(i).spawnRate;
-            if (f <= 0.0f) {
+            f -= rates.get(i);
+            if (f <= 0.0) {
                 return filteredEnemies.get(i);
             }
         }

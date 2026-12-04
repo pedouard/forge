@@ -76,6 +76,12 @@ public class WorldSave {
         onLoadList.add(run);
     }
 
+    /** custom: true when the place was entered or fought in before (does not create an entry). */
+    public boolean hasVisited(String id) {
+        PointOfInterestChanges changes = id == null ? null : pointOfInterestChanges.get(id);
+        return changes != null && (changes.isVisited() || changes.hasDeletedObjects());
+    }
+
     public PointOfInterestChanges getPointOfInterestChanges(String id) {
         if (id == null) { // fallback
             return new PointOfInterestChanges();
@@ -118,6 +124,7 @@ public class WorldSave {
                     if (!currentSave.world.generateNew(0))
                         return false;
                 }
+                WorldProgress.get().attach(currentSave.world); // custom: rings, vaults
 
                 currentSave.onLoadList.emit();
 
@@ -226,6 +233,7 @@ public class WorldSave {
 
         currentSave.player.setWorldPosY((int) (currentSave.world.getData().playerStartPosY * currentSave.world.getData().height * currentSave.world.getTileSize()));
         currentSave.player.setWorldPosX((int) (currentSave.world.getData().playerStartPosX * currentSave.world.getData().width * currentSave.world.getTileSize()));
+        WorldProgress.get().attach(currentSave.world); // custom: rings, vaults
         currentSave.onLoadList.emit();
         return currentSave;
     }

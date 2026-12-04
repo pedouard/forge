@@ -106,10 +106,16 @@ public class PointOfInterestMap implements SaveFileContent {
 
         for (int x = 0; x < numberOfChunksX; x++) {
             for (int y = 0; y < numberOfChunksY; y++) {
-                data.store("mapObjects["+x +"]["+y+"]",mapObjects[x][y].size());
-                for(int i=0;i<mapObjects[x][y].size();i++)
+                // custom: Power 9 vaults are placed again on every load (WorldProgress), never saved, so builds without
+                // them can still read the save
+                List<PointOfInterest> saved = new ArrayList<>();
+                for (PointOfInterest poi : mapObjects[x][y])
+                    if (!forge.adventure.world.WorldProgress.isVault(poi.getData()))
+                        saved.add(poi);
+                data.store("mapObjects["+x +"]["+y+"]",saved.size());
+                for(int i=0;i<saved.size();i++)
                 {
-                    data.store("mapObjects["+x +"]["+y+"]["+i+"]",mapObjects[x][y].get(i).save());
+                    data.store("mapObjects["+x +"]["+y+"]["+i+"]",saved.get(i).save());
                 }
             }
         }

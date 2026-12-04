@@ -62,6 +62,9 @@ public class World implements Disposable, SaveFileContent {
     }
 
     public boolean collidingTile(Rectangle boundingRect) {
+        // custom: land behind a closed ward is impassable
+        if (WorldProgress.get().lockedRect(boundingRect))
+            return true;
 
         int xLeft = (int) boundingRect.getX() / getTileSize();
         int yTop = (int) boundingRect.getY() / getTileSize();
@@ -281,6 +284,25 @@ public class World implements Disposable, SaveFileContent {
 
     public WorldData getData() {
         return data;
+    }
+
+    public long getSeed() {
+        return seed;
+    }
+
+    /** Terrain collision only (wards ignored). y counts from the bottom. */
+    public boolean isTerrainColliding(int x, int y) {
+        return isColliding(x, y);
+    }
+
+    /** custom: adds a point of interest to an existing world (Power 9 vaults in old saves). */
+    public void addPointOfInterest(PointOfInterest poi) {
+        mapPoiIds.add(poi);
+    }
+
+    /** custom: the minimap shown to the player, with locked rings veiled (see WorldProgress). */
+    public Pixmap getDisplayMiniMap() {
+        return WorldProgress.get().decorateMiniMap(biomeImage);
     }
 
     private void clearTerrain(int x, int y, int size) {

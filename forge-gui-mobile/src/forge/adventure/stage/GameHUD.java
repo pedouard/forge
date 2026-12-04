@@ -408,7 +408,7 @@ public class GameHUD extends Stage {
                 group.getColor().a = 1f;
             }
         }
-        Pixmap biomeImage = WorldSave.getCurrentSave().getWorld().getBiomeImage();
+        Pixmap biomeImage = WorldSave.getCurrentSave().getWorld().getDisplayMiniMap(); // custom: wards drawn on top
         miniMapTexture = Forge.getAssets().getNewMiniMapTexture(biomeImage);
         miniMapRegion = new TextureRegion(miniMapTexture, 0, 0, viewWidth, viewHeight);
         miniMap.setDrawable(new TextureRegionDrawable(miniMapRegion));

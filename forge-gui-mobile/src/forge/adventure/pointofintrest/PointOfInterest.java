@@ -125,6 +125,13 @@ public class PointOfInterest implements Serializable, SaveFileContent {
     }
 
     public boolean getActive() {
+        if (questFlagsToActivate.isEmpty() && data != null && data.keepActivationFlags) {
+            for (DialogData.ActionData.QuestFlag flag : data.questFlagsToActivate) {
+                if (Current.player().getQuestFlag(flag.key) < flag.val)
+                    return false;
+            }
+            return true;
+        }
         for (DialogData.ActionData.QuestFlag flag : questFlagsToActivate) {
             if (Current.player().getQuestFlag(flag.key) < flag.val){
                 return false;

@@ -103,7 +103,9 @@ public class Match {
         game.fireEvent(new GameEventGameFinished());
 
         //run GC after game is finished
-        System.gc();
+        if (!game.isNoGUIUser()) { //custom: AI-only batches play thousands of games; the JVM collects on its own
+            System.gc();
+        }
     }
 
     /**

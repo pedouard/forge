@@ -80,6 +80,14 @@ public class AiBlockController {
         ai = p;
     }
 
+    /** Block as if life were in danger: trade wherever possible (one of the opposing block plans of the attack search). */
+    private boolean tradeAll = false;
+
+    public AiBlockController setTradeAll(final boolean tradeAll) {
+        this.tradeAll = tradeAll;
+        return this;
+    }
+
     // finds the creatures able to block the attacker
     private static List<Card> getPossibleBlockers(final Combat combat, final Card attacker, final List<Card> blockersLeft, final boolean solo) {
         final List<Card> blockers = new ArrayList<>();
@@ -1153,7 +1161,7 @@ public class AiBlockController {
 
         // When the AI holds some Fog effect, don't bother about lifeInDanger
         if (!ComputerUtil.hasAFogEffect(ai, ai, checkingOther)) {
-            lifeInDanger = ComputerUtilCombat.lifeInDanger(ai, combat);
+            lifeInDanger = tradeAll || ComputerUtilCombat.lifeInDanger(ai, combat);
             makeTradeBlocks(combat);
 
             if (lifeInDanger) {
@@ -1178,7 +1186,8 @@ public class AiBlockController {
             }
 
             // == 2. If the AI life would still be in danger make a safer approach ==
-            if (lifeInDanger) {
+            if (lifeInDanger || tradeAll) {
+                lifeInDanger = true; // tradeAll: block as a player in danger would (reply search)
                 clearBlockers(combat, possibleBlockers); // reset every block assignment
                 makeTradeBlocks(combat);
                 makeGoodBlocks(combat);

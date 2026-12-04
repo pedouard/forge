@@ -190,6 +190,19 @@ public enum AiProps {
     FLAT_MC_LAND_CHOICE("true"),
     /** Plan the next land drops against the colours and costs of the hand and the commander (see LandPlanner). */
     LAND_PLANNER("true"),
+    /**
+     * How much hidden information Monte Carlo rollouts may use (a cheat, for bosses): fair (re-deal every card the AI
+     * cannot see), hand (the opponents' real hands, libraries still re-dealt) or library (nothing re-dealt: hands and
+     * library order as they really are).
+     */
+    FLAT_MC_FULL_INFO("fair"),
+    /**
+     * Opponent-reply search: how many of the opponent's replies (besides passing) each main phase play is checked against
+     * in a rollout, the play being worth the worst of them (a depth-2 minimax over one priority window). 0 = off.
+     */
+    FLAT_MC_REPLY_SEARCH("0"),
+    /** Attack search: check every attack set against the defender's heuristic blocks, required-only blocks and trading blocks. */
+    FLAT_MC_BLOCK_SEARCH("false"),
     FLAT_MC_REACTIVE("true");
     // Experimental features, must be promoted or removed after extensive testing and, ideally, defaulting
     // <-- There are no experimental options here -->

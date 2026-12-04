@@ -46,6 +46,40 @@ public final class HiddenInfoShuffler {
      */
     public static void shuffle(final Game simGame, final GameCopier copier, final Player viewerOrig, final Random rnd,
                                final Predicate<Card> bottom) {
+        shuffle(simGame, copier, viewerOrig, rnd, bottom, Knowledge.FAIR);
+    }
+
+    /** How much of the hidden information an AI may use in its rollouts (AI profile property FLAT_MC_FULL_INFO). */
+    public enum Knowledge {
+        /** Every card the AI cannot see is re-dealt. */
+        FAIR,
+        /** The opponents' hands are kept as they are; libraries are still re-dealt. */
+        HAND,
+        /** Nothing is re-dealt: hands and library order as they really are. */
+        LIBRARY;
+
+        public static Knowledge fromProp(final String value) {
+            if (value == null) {
+                return FAIR;
+            }
+            switch (value.trim().toLowerCase()) {
+                case "hand":
+                    return HAND;
+                case "library":
+                case "full":
+                    return LIBRARY;
+                default:
+                    return FAIR;
+            }
+        }
+    }
+
+    /** As above, with some of the hidden information kept (a cheat for bosses, see {@link Knowledge}). */
+    public static void shuffle(final Game simGame, final GameCopier copier, final Player viewerOrig, final Random rnd,
+                               final Predicate<Card> bottom, final Knowledge knowledge) {
+        if (knowledge == Knowledge.LIBRARY) {
+            return;
+        }
         final PlayerView viewer = viewerOrig.getView();
         for (final Player simPlayer : simGame.getPlayers()) {
             final Zone hand = simPlayer.getZone(ZoneType.Hand);
@@ -53,7 +87,8 @@ public final class HiddenInfoShuffler {
             final List<Card> handCards = new ArrayList<>(hand.getCards());
             final List<Card> libraryCards = new ArrayList<>(library.getCards());
 
-            final List<Integer> hiddenHandSlots = hiddenSlots(handCards, copier, viewer);
+            final List<Integer> hiddenHandSlots = knowledge == Knowledge.HAND ? new ArrayList<>()
+                    : hiddenSlots(handCards, copier, viewer);
             final List<Integer> hiddenLibrarySlots = hiddenSlots(libraryCards, copier, viewer);
 
             final List<Card> pool = new ArrayList<>(hiddenHandSlots.size() + hiddenLibrarySlots.size());

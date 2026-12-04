@@ -66,6 +66,29 @@ public final class SimServe {
         System.exit(0);
     }
 
+    /**
+     * A timed out game is only interrupted: when its thread ignores that it keeps playing and holding memory, and
+     * after hours the worker runs out of heap. True when the heap stays over 70% full after a collection or more
+     * than two such game threads are still alive.
+     */
+    private static boolean worn() {
+        int runaway = 0;
+        for (Thread t : Thread.getAllStackTraces().keySet()) {
+            if (t.isAlive() && t.getName().startsWith("pool-")) {
+                runaway++;
+            }
+        }
+        if (runaway > 2) {
+            return true;
+        }
+        final Runtime rt = Runtime.getRuntime();
+        if (rt.totalMemory() - rt.freeMemory() < 0.7 * rt.maxMemory()) {
+            return false;
+        }
+        System.gc();
+        return rt.totalMemory() - rt.freeMemory() > 0.7 * rt.maxMemory();
+    }
+
     private static boolean runJob(File job, File deckDir, String worker, int games, int timeout, Map<String, Deck> decks) {
         final List<String> pairs;
         try {
@@ -99,6 +122,12 @@ public final class SimServe {
             }
             if (decks.size() > 4000) {
                 decks.clear();
+            }
+            if (worn()) {
+                //theme-optimize.ps1 starts a fresh worker in its place; this pairing's result is already written
+                System.out.println("simserve " + worker + ": memory or runaway games, exiting for a restart");
+                System.out.flush();
+                System.exit(3);
             }
         }
         return worked;

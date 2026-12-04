@@ -401,6 +401,7 @@ public final class ThemeOpt {
 
     static final class Theme {
         String tribe;               // creature type, or null
+        boolean strict;             // a real tribal deck: every creature slot takes only the tribe
         Pattern tribeText;          // the type (or its plural) in rules text
         final List<String> mechanics = new ArrayList<>();
         String label;
@@ -630,6 +631,11 @@ public final class ThemeOpt {
             if (copies >= 6 && (copies >= 0.3 * creatureCopies || hinted && copies >= 4)) {
                 th.tribe = bestType;
                 th.tribeText = tribePattern(bestType);
+                th.strict = true;
+            } else if (hinted && copies >= 3) {
+                //a "Minor Demon" with a few Demons: they stay Demons, other creatures may be any good creature
+                th.tribe = bestType;
+                th.tribeText = tribePattern(bestType);
             }
         }
         if (th.tribe == null) {
@@ -639,7 +645,7 @@ public final class ThemeOpt {
                     .sorted((a, b) -> Double.compare(b.getValue() / MECH_MIN.get(b.getKey()), a.getValue() / MECH_MIN.get(a.getKey())))
                     .limit(2).forEach(m -> th.mechanics.add(m.getKey()));
         }
-        th.label = th.tribe != null ? "tribe " + th.tribe
+        th.label = th.tribe != null ? (th.strict ? "tribe " : "light tribe ") + th.tribe
                 : !th.mechanics.isEmpty() ? "mechanics " + String.join(" + ", th.mechanics) : "colors only";
         e.theme = th;
 
@@ -806,7 +812,7 @@ public final class ThemeOpt {
     /** A variant of {@code base} with a few unlocked slots swapped for better rated fitting cards, or null. */
     private static Deck mutate(Enemy e, Deck base, String tag, int maxSwaps) {
         final double minShare = d("minThemeShare", 0.4);
-        final boolean tribal = e.theme.tribe != null;
+        final boolean tribal = e.theme.strict;
         for (int attempt = 0; attempt < 20; attempt++) {
             Deck v = new Deck(base, e.slug + "__" + tag);
             List<Slot> sl = slots(e, v);
@@ -979,41 +985,61 @@ public final class ThemeOpt {
             }
         }
         Collections.shuffle(lines, rnd);
-        String job = String.format(Locale.ROOT, "%04d", ++jobSeq);
-        new File(queueDir, job + ".job.claims").mkdirs();
-        File tmp = new File(queueDir, job + ".tmp");
-        Files.write(tmp.toPath(), lines, StandardCharsets.UTF_8);
-        if (!tmp.renameTo(new File(queueDir, job + ".job"))) {
-            throw new IOException("cannot publish job " + job);
-        }
-        long t0 = System.currentTimeMillis(), lastProgress = t0;
-        int lastCount = -1;
+        final long t0 = System.currentTimeMillis();
         List<String> got = new ArrayList<>();
-        while (true) {
-            got.clear();
-            File[] outs = queueDir.listFiles((dd, n) -> n.startsWith(job + ".job.w") && n.endsWith(".out"));
-            if (outs != null) {
-                for (File o : outs) {
-                    got.addAll(Files.readAllLines(o.toPath(), StandardCharsets.UTF_8));
+        List<String> todo = lines;
+        //a pairing claimed by a worker that died (out of memory) never comes back: after 10 minutes without any
+        //result the missing pairings go out again as a new job, at most twice
+        for (int attempt = 0; attempt < 3 && !todo.isEmpty(); attempt++) {
+            final String job = String.format(Locale.ROOT, "%04d", ++jobSeq);
+            new File(queueDir, job + ".job.claims").mkdirs();
+            File tmp = new File(queueDir, job + ".tmp");
+            Files.write(tmp.toPath(), todo, StandardCharsets.UTF_8);
+            if (!tmp.renameTo(new File(queueDir, job + ".job"))) {
+                throw new IOException("cannot publish job " + job);
+            }
+            long lastProgress = System.currentTimeMillis();
+            int lastCount = -1;
+            List<String> jobGot = new ArrayList<>();
+            while (true) {
+                jobGot.clear();
+                File[] outs = queueDir.listFiles((dd, n) -> n.startsWith(job + ".job.w") && n.endsWith(".out"));
+                if (outs != null) {
+                    for (File o : outs) {
+                        for (String g : Files.readAllLines(o.toPath(), StandardCharsets.UTF_8)) {
+                            if (g.split("\\|").length == 6) {
+                                jobGot.add(g);
+                            }
+                        }
+                    }
+                }
+                if (jobGot.size() >= todo.size()) {
+                    break;
+                }
+                if (jobGot.size() != lastCount) {
+                    lastCount = jobGot.size();
+                    lastProgress = System.currentTimeMillis();
+                } else if (System.currentTimeMillis() - lastProgress > d("stallMinutes", 10) * 60_000L) {
+                    say("  job " + job + ": no progress for " + s("stallMinutes", "10") + " min at " + jobGot.size() + "/" + todo.size());
+                    break;
+                }
+                Thread.sleep(2000);
+            }
+            got.addAll(jobGot);
+            Set<Integer> doneIdx = new HashSet<>();
+            for (String g : jobGot) {
+                doneIdx.add(Integer.parseInt(g.split("\\|")[0]));
+            }
+            List<String> missing = new ArrayList<>();
+            for (int k = 0; k < todo.size(); k++) {
+                if (!doneIdx.contains(k)) {
+                    missing.add(todo.get(k));
                 }
             }
-            int count = 0;
-            for (String g : got) {
-                if (g.split("\\|").length == 6) {
-                    count++;
-                }
-            }
-            if (count >= lines.size()) {
-                break;
-            }
-            if (count != lastCount) {
-                lastCount = count;
-                lastProgress = System.currentTimeMillis();
-            } else if (System.currentTimeMillis() - lastProgress > 20 * 60_000L) {
-                say("  job " + job + ": no progress for 20 min, going on with " + count + "/" + lines.size());
-                break;
-            }
-            Thread.sleep(2000);
+            todo = missing;
+        }
+        if (!todo.isEmpty()) {
+            say("  " + todo.size() + " pairings never came back, going on without them");
         }
         int failed = 0;
         for (String g : got) {
@@ -1204,7 +1230,7 @@ public final class ThemeOpt {
                 String newPath = "";
                 String status = e.status.isEmpty() ? "generations used up" : e.status;
                 //written only when the disjoint panel confirms the move towards the target
-                if (!e.incumbent.equals(orig) && Math.abs(after - e.target) < Math.abs(before - e.target) - d("minGain", 20)) {
+                if (!e.incumbent.equals(orig) && Math.abs(after - e.target) < Math.abs(before - e.target) - d("minGain", 50)) {
                     newPath = "decks/themed/" + e.slug + ".dck";
                     Deck out = new Deck(best, e.slug);
                     DeckSerializer.writeDeck(out, new File(resCommon, newPath));

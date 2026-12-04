@@ -152,6 +152,55 @@ public class FlatMonteCarloScenarioTest extends AITest {
                 oppHandChangedAtLeastOnce);
     }
 
+    @Test(timeOut = LONG_TIMEOUT_MS)
+    public void testHiddenInfoKnowledgeLevels() {
+        Game game = createMonteCarloGame(true);
+        Player ai = game.getPlayers().get(1);
+        Player opp = game.getPlayers().get(0);
+        ai.setTeam(0);
+        opp.setTeam(1);
+        for (String n : new String[] { "Island", "Counterspell", "Divination" }) {
+            addCardToZone(n, opp, ZoneType.Hand);
+        }
+        for (int i = 0; i < 6; i++) {
+            addCardToZone("Runeclaw Bear", opp, ZoneType.Library);
+        }
+        GameSimulator sim = new GameSimulator(game, ai);
+        Game copy = sim.getSimulatedGameState();
+        Player copyOpp = copy.getPlayers().get(0);
+        Set<Integer> handBefore = idsIn(copyOpp, ZoneType.Hand);
+        List<Integer> libraryBefore = idsInOrder(copyOpp, ZoneType.Library);
+
+        // hand: the opponent's real hand is kept, its library is still re-dealt
+        boolean libraryChanged = false;
+        for (long seed = 1; seed <= 30; seed++) {
+            HiddenInfoShuffler.shuffle(copy, sim.getGameCopier(), ai, new Random(seed), null, HiddenInfoShuffler.Knowledge.HAND);
+            AssertJUnit.assertEquals("HAND keeps the opponent's real hand", handBefore, idsIn(copyOpp, ZoneType.Hand));
+            libraryChanged |= !libraryBefore.equals(idsInOrder(copyOpp, ZoneType.Library));
+        }
+        AssertJUnit.assertTrue("HAND still re-deals the library", libraryChanged);
+
+        // library: nothing moves at all
+        List<Integer> libraryNow = idsInOrder(copyOpp, ZoneType.Library);
+        for (long seed = 1; seed <= 10; seed++) {
+            HiddenInfoShuffler.shuffle(copy, sim.getGameCopier(), ai, new Random(seed), null, HiddenInfoShuffler.Knowledge.LIBRARY);
+            AssertJUnit.assertEquals(handBefore, idsIn(copyOpp, ZoneType.Hand));
+            AssertJUnit.assertEquals("LIBRARY keeps the library order", libraryNow, idsInOrder(copyOpp, ZoneType.Library));
+        }
+        AssertJUnit.assertEquals(HiddenInfoShuffler.Knowledge.FAIR, HiddenInfoShuffler.Knowledge.fromProp("fair"));
+        AssertJUnit.assertEquals(HiddenInfoShuffler.Knowledge.FAIR, HiddenInfoShuffler.Knowledge.fromProp("nonsense"));
+        AssertJUnit.assertEquals(HiddenInfoShuffler.Knowledge.HAND, HiddenInfoShuffler.Knowledge.fromProp("Hand"));
+        AssertJUnit.assertEquals(HiddenInfoShuffler.Knowledge.LIBRARY, HiddenInfoShuffler.Knowledge.fromProp("library"));
+    }
+
+    private static List<Integer> idsInOrder(Player p, ZoneType zone) {
+        List<Integer> ids = new ArrayList<>();
+        for (Card c : p.getZone(zone).getCards()) {
+            ids.add(c.getId());
+        }
+        return ids;
+    }
+
     private static Set<Integer> idsIn(Player p, ZoneType zone) {
         Set<Integer> ids = new HashSet<>();
         for (Card c : p.getZone(zone).getCards()) {

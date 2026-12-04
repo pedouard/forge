@@ -250,6 +250,8 @@ public final class FlatMonteCarloPicker {
         public boolean landChoice = true;
         /** Also decide on the opponent's turn: responses on the stack and instant-speed plays at their end step. */
         public boolean reactive = true;
+        /** Hidden information the rollouts may use, see {@link HiddenInfoShuffler.Knowledge} (FLAT_MC_FULL_INFO). */
+        public HiddenInfoShuffler.Knowledge knowledge = HiddenInfoShuffler.Knowledge.FAIR;
 
         public static Config fromProfile(final AiController ai, final Player player) {
             final Config cfg = new Config();
@@ -280,6 +282,7 @@ public final class FlatMonteCarloPicker {
             cfg.landChoice = ai.getBoolProperty(AiProps.FLAT_MC_LAND_CHOICE);
             cfg.reactive = ai.getBoolProperty(AiProps.FLAT_MC_REACTIVE);
             cfg.controlFactor = controlFactor(player, cfg.categoryHold);
+            cfg.knowledge = HiddenInfoShuffler.Knowledge.fromProp(ai.getProperty(AiProps.FLAT_MC_FULL_INFO));
             return cfg;
         }
 
@@ -1837,7 +1840,8 @@ public final class FlatMonteCarloPicker {
             final Game simGame = sim.getSimulatedGameState();
             final Player simAi = sim.getSimulatedAiPlayer();
             simGame.AI_TIMEOUT = Math.min(simGame.AI_TIMEOUT, ROLLOUT_AI_TIMEOUT_SECONDS);
-            HiddenInfoShuffler.shuffle(simGame, sim.getGameCopier(), player, new Random(seed ^ HIDDEN_INFO_SALT));
+            HiddenInfoShuffler.shuffle(simGame, sim.getGameCopier(), player, new Random(seed ^ HIDDEN_INFO_SALT), null,
+                    cfg.knowledge);
 
             final Long value;
             switch (mode) {

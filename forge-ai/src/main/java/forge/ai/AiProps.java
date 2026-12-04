@@ -190,6 +190,12 @@ public enum AiProps {
     FLAT_MC_LAND_CHOICE("true"),
     /** Plan the next land drops against the colours and costs of the hand and the commander (see LandPlanner). */
     LAND_PLANNER("true"),
+    /**
+     * How much hidden information Monte Carlo rollouts may use (a cheat, for bosses): fair (re-deal every card the AI
+     * cannot see), hand (the opponents' real hands, libraries still re-dealt) or library (nothing re-dealt: hands and
+     * library order as they really are).
+     */
+    FLAT_MC_FULL_INFO("fair"),
     FLAT_MC_REACTIVE("true");
     // Experimental features, must be promoted or removed after extensive testing and, ideally, defaulting
     // <-- There are no experimental options here -->

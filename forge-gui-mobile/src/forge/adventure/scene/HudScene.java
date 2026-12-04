@@ -63,6 +63,19 @@ public abstract class HudScene extends Scene implements InputProcessor, IAfterMa
     public void act(float delta) {
         stage.act(delta);
         hud.act(delta);
+        watchInput();
+    }
+
+    //custom diagnostic: this scene is shown but another processor gets the clicks (suspected for a dead HUD bar)
+    private InputProcessor lastForeignInput;
+    private void watchInput() {
+        final InputProcessor current = Gdx.input.getInputProcessor();
+        final InputProcessor foreign = Forge.getCurrentScene() == this && current != this ? current : null;
+        if (foreign != lastForeignInput) {
+            System.out.println(foreign == null ? "HUD input back to " + getClass().getSimpleName()
+                    : "HUD input taken from " + getClass().getSimpleName() + " by " + foreign.getClass().getName() + " | " + hud.barState());
+            lastForeignInput = foreign;
+        }
     }
 
     @Override

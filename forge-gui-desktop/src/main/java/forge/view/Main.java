@@ -104,6 +104,10 @@ public final class Main {
                 SimulateMatch.simulate(args);
                 break;
 
+            case "aiab": //custom: A/B testbench for AI profiles
+                AiAbBatch.run(args);
+                break;
+
             case "simbatch": //custom: many pairings in one JVM
                 SimBatch.run(args);
                 break;
@@ -131,7 +135,7 @@ public final class Main {
      * not a mode and only prints usage, so it is deliberately not listed here.
      */
     public static boolean isCommandLineMode(final String mode) {
-        return "sim".equals(mode) || "simbatch".equals(mode) || "parse".equals(mode) || "server".equals(mode);
+        return "sim".equals(mode) || "simbatch".equals(mode) || "aiab".equals(mode) || "parse".equals(mode) || "server".equals(mode);
     }
 
     @SuppressWarnings("deprecation")

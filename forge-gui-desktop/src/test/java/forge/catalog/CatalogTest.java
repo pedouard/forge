@@ -143,6 +143,44 @@ public class CatalogTest extends AITest {
     }
 
     @Test
+    public void heuristicEmbeddingFindsCardsThatPlayAlike() {
+        Catalog catalog = catalog();
+        HeuristicEmbedding e = HeuristicEmbedding.of(catalog);
+        assertSame(HeuristicEmbedding.of(catalog), e);
+        assertEquals(e.getFeatureNames().size(), e.getDimension());
+        CardAttributes.Vectors v = e.vectors(catalog);
+        for (CatalogCard c : catalog.getCards())
+            assertTrue(v.has(c.getId()), c.getName());
+
+        assertMostNeighbors(catalog, "Lightning Bolt", 7, c -> c.getColor().hasRed() && text(c).contains("damage"));
+        assertMostNeighbors(catalog, "Llanowar Elves", 7, c -> c.getType().isCreature() && text(c).contains("add {"));
+        assertMostNeighbors(catalog, "Counterspell", 8, c -> text(c).contains("counter target"));
+        assertMostNeighbors(catalog, "Wrath of God", 7, c -> text(c).matches("(?s).*(destroy|exile) all .*|.*damage to each creature.*|.*all creatures get -.*"));
+        int bolt = catalog.findCard("Lightning Bolt").getId(), shock = catalog.findCard("Shock").getId();
+        assertTrue(e.explain(catalog, bolt, shock, 3).contains("effect: damage any target"));
+        assertTrue(e.similarity(catalog, bolt, shock) > e.similarity(catalog, bolt, catalog.findCard("Llanowar Elves").getId()));
+    }
+
+    private static String text(CatalogCard c) {
+        return c.getRules().getOracleText().toLowerCase();
+    }
+
+    private static void assertMostNeighbors(Catalog catalog, String name, int atLeast, Predicate<CatalogCard> alike) {
+        HeuristicEmbedding e = HeuristicEmbedding.of(catalog);
+        int id = catalog.findCard(name).getId();
+        int[] near = e.vectors(catalog).nearest(id, 10, null);
+        List<String> names = new ArrayList<>();
+        int ok = 0;
+        for (int n : near) {
+            names.add(catalog.getCard(n).getName());
+            if (alike.test(catalog.getCard(n)))
+                ok++;
+        }
+        System.out.println("Nearest to " + name + ": " + names);
+        assertTrue(ok >= atLeast, name + ": only " + ok + " of " + names + " look alike");
+    }
+
+    @Test
     public void rebuildsOnlyWhenTheCardsChange() {
         Catalog first = catalog();
         assertSame(catalog(), first);

@@ -20,6 +20,8 @@ import java.util.Map;
  */
 public final class CatalogData {
     public static final String ORACLE_ID = "oracle_id";
+    /** Scryfall's id of the printing it shows for the card (for its image), when imported. */
+    public static final String SCRYFALL_ID = "scryfall_id";
 
     private CatalogData() {
     }
@@ -47,8 +49,11 @@ public final class CatalogData {
                     examples.add(row[1]);
                 continue;
             }
-            if (catalog.attributes().getText(ORACLE_ID, card.getId()) == null)
+            if (catalog.attributes().getText(ORACLE_ID, card.getId()) == null) {
                 catalog.attributes().setText(ORACLE_ID, card.getId(), row[0]);
+                if (row.length > 2 && !row[2].isEmpty())
+                    catalog.attributes().setText(SCRYFALL_ID, card.getId(), row[2]);
+            }
             byOracleId.put(row[0], card.getId());
         }
         System.out.println("Catalog: " + byOracleId.size() + " oracle ids, " + unmatched

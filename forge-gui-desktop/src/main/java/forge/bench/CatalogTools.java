@@ -38,7 +38,7 @@ import java.util.TreeSet;
 /**
  * custom: card catalog tools (docs/custom/catalog.md).
  * <ul>
- *     <li>{@code scryfall-import [--out DIR]}: downloads Scryfall's oracle cards and community tags into
+ *     <li>{@code scryfall-import [--out DIR] [--skip-tags yes]}: downloads Scryfall's oracle cards and community tags into
  *     res/catalog (oracle-ids.csv, tags.csv). Follows Scryfall's API rules: an identifying User-Agent and at most
  *     two requests a second, waiting when told to (429).</li>
  *     <li>{@code catalog-export --out DIR}: writes the catalog (cards, printings, sets, legality, tags) as CSV files.</li>
@@ -78,7 +78,7 @@ final class CatalogTools {
         try {
             System.out.println("Downloading " + uri);
             download(uri, tmp);
-            Map<String, String> names = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+            Map<String, String[]> names = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
             InputStream raw = Files.newInputStream(tmp);
             if (uri.endsWith(".gz"))
                 raw = new java.util.zip.GZIPInputStream(raw, 1 << 16);
@@ -89,19 +89,23 @@ final class CatalogTools {
                 while (lines ? r.peek() != JsonToken.END_DOCUMENT : r.hasNext()) {
                     String[] card = readOracleCard(r);
                     if (card != null)
-                        names.putIfAbsent(card[1], card[0]);
+                        names.putIfAbsent(card[1], card);
                 }
             }
             try (PrintWriter w = new PrintWriter(new File(out, "oracle-ids.csv"), StandardCharsets.UTF_8)) {
-                w.println("oracle_id,name");
-                names.forEach((name, id) -> w.println(id + "," + CatalogData.csv(name)));
+                w.println("oracle_id,name,scryfall_id");
+                names.forEach((name, card) -> w.println(card[0] + "," + CatalogData.csv(name) + "," + card[2]));
             }
             System.out.println("Wrote " + names.size() + " oracle ids");
         } finally {
             Files.deleteIfExists(tmp);
         }
 
-        // 2. community tags, one search per tag
+        // 2. community tags, one search per tag (slow: Scryfall rate-limits searches)
+        if (opt.containsKey("skip-tags")) {
+            System.out.println("Tags skipped, tags.csv kept");
+            return 0;
+        }
         TreeSet<String> rows = new TreeSet<>();
         List<String> skipped = new ArrayList<>();
         for (String tag : TAGS) {
@@ -149,13 +153,14 @@ final class CatalogTools {
         return 0;
     }
 
-    /** Reads one Scryfall card object; returns {oracle_id, name}, or null for tokens, emblems and art cards. */
+    /** Reads one Scryfall card object; returns {oracle_id, name, scryfall_id}, or null for tokens, emblems and art cards. */
     private static String[] readOracleCard(JsonReader r) throws IOException {
-        String oracleId = null, name = null, layout = null, faceOracleId = null;
+        String oracleId = null, name = null, layout = null, faceOracleId = null, id = null;
         r.beginObject();
         while (r.hasNext()) {
             switch (r.nextName()) {
                 case "oracle_id" -> oracleId = r.nextString();
+                case "id" -> id = r.nextString();
                 case "name" -> name = r.nextString();
                 case "layout" -> layout = r.nextString();
                 case "card_faces" -> {
@@ -182,7 +187,7 @@ final class CatalogTools {
             return null;
         if (layout.equals("token") || layout.equals("double_faced_token") || layout.equals("emblem") || layout.equals("art_series"))
             return null;
-        return new String[]{oracleId, name};
+        return new String[]{oracleId, name, id == null ? "" : id};
     }
 
     private static HttpResponse<String> get(String url) throws IOException, InterruptedException {

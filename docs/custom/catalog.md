@@ -8,7 +8,7 @@ Terms in *italics* are explained in the [glossary](#glossary) at the end.
 
 ## Status (2026-12-05)
 
-Phases 1–4 are built (branch `feat/catalog`); phase 5 is for later.
+Phases 1–4 are built (branch `feat/catalog`), plus a web explorer and a heuristic embedding; phase 5 is for later.
 
 - 33,960 cards, 98,595 printings, 689 sets, built in memory from `CardDb` after the cards load;
   `CatalogTest` checks it against `CardDb` and the format checks.
@@ -146,9 +146,47 @@ Everything is immutable and built once.
         JOIN 'tags.csv' t USING (card_id)
        WHERE l.format = 'Pauper' AND t.tag = 'removal';
 
+- **Web explorer**: `tools/dev/catalog-explorer.ps1` runs `bench catalog-serve` on http://localhost:8766/ (the
+  workspace launch config "catalog-explorer" starts it too). A JSON API over the live catalog
+  (`forge.bench.CatalogServer`: `/api/meta`, `/api/search`, `/api/card/{id}`, `/img/...`) and one page,
+  `res/catalog/explorer/index.html`, read from disk on each request (edit and reload, no rebuild):
+  - search names and rules text (all words must match; name matches first), filters for format, colors (identity or
+    card colors within), type, mana value, set, rarity and tags (all must match); every query takes a few ms;
+  - facets of the result: mana curve, colors, top tags (click to filter);
+  - card detail: faces and rules text, legal formats, tags, printings (click to switch picture), similar cards
+    (optionally only those legal in the chosen format) with the features they share, and "what the embedding sees";
+  - the URL keeps the query and the open card, so a link reopens the same view; `/` focuses search, arrow keys step
+    through the results in the detail view, Esc closes it;
+  - pictures: any printing in the local Forge image cache, else Scryfall's image server via the card's Scryfall id
+    (stored with the oracle ids; images there don't count against the API rate limit).
+
+### 4b. Heuristic embedding
+
+`forge.catalog.HeuristicEmbedding.of(catalog)`: one vector per card (157 dimensions with the 32 tags), built without training
+from what can be read off the card, in weighted blocks:
+
+| Block | Dimensions | Weight |
+|---|---|---|
+| colors | W, U, B, R, G, colorless, multicolor | 0.55 |
+| mana value | buckets 0–7+ (neighbours 0.4), a linear scale; empty for lands | 0.5 |
+| types | creature, instant, ..., legendary, equipment, aura, vehicle, saga, basic | 0.8 |
+| keywords | flying, trample, ..., kicker, flashback, cycling, equip (from the card script) | 0.6 |
+| stats | power, toughness, stats per mana, variable P/T | 0.35 |
+| effects | ~60 rules-text patterns: destroy creature, counter spell, draw cards, mana, token, bounce, enter trigger... | 1.0 |
+| tags | the Scryfall tags | 0.8 |
+
+Each block is scaled to unit length before its weight, so the big effects block can't drown the small color block.
+Similarity is the cosine of two vectors (`Vectors.nearest`, `similarity`); every dimension has a name, so
+`explain(a, b, n)` lists what two cards share most. Tested in `CatalogTest`: the 10 nearest cards to Lightning Bolt
+are red damage spells (Shock, Galvanic Blast, Searing Touch...), to Llanowar Elves mana creatures (Elvish Mystic,
+Fyndhorn Elves...), to Counterspell counterspells, to Wrath of God sweepers (Day of Judgment, Doomskar...).
+
+Limits: patterns read English rules text, so odd templating is missed; cards with identical vectors (many vanilla
+counterspells) tie and come out in name order. A trained embedding can replace it behind the same `Vectors` store.
+
 ### 5. Later, once 1–4 have proved useful
 
-- Embeddings and "cards like this one".
+- A trained embedding (from decklists or game logs) next to the heuristic one.
 - Card features for a machine-learning AI.
 - Moving older code to the catalog where it makes things simpler.
 - Proposing the catalog upstream: it is a new package plus one hook, with tests, so it's a reviewable pull request.
@@ -184,6 +222,9 @@ value is an array access.
 
 **Consistency test**: a test that checks two ways of computing something give the same answer, here the catalog and
 the existing code.
+
+**Cosine similarity**: how alike two vectors are by direction, from 1 (same direction) down; it ignores length, so a
+card with many features isn't "more similar" to everything.
 
 **CSV**: comma-separated values, plain text tables that spreadsheets and database tools read directly.
 

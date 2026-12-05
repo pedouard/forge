@@ -86,6 +86,7 @@ public class StaticData {
         this.customCardReader = customCardReader;
         this.tokenReader = tokenReader;
         this.editions = new CardEdition.Collection(new CardEdition.Reader(new File(editionFolder)));
+        this.catalogDataFolder = new File(new File(editionFolder).getAbsoluteFile().getParentFile(), "catalog"); //custom: res/catalog, next to res/editions
         editions.loadPrintTags(new File(blockDataFolder, "printtags.txt"));
         this.blockDataFolder = blockDataFolder;
         this.allowCustomCardsInDecksConformance = allowCustomCardsInDecksConformance;
@@ -247,6 +248,35 @@ public class StaticData {
 
     public void attemptToLoadCard(String cardName) {
         this.attemptToLoadCard(cardName, null);
+    }
+
+    //custom: the card catalog (docs/custom/catalog.md), built on first use and rebuilt when the cards change
+    private volatile forge.catalog.Catalog catalog;
+    private int catalogPrintCount = -1;
+    private int catalogVersion;
+    private java.io.File catalogDataFolder;
+
+    /** The folder of the catalog's data files (oracle ids, tags), read when the catalog is built; res/catalog by default. */
+    public void setCatalogDataFolder(java.io.File folder) {
+        this.catalogDataFolder = folder;
+    }
+
+    /** The card catalog: every card, printing and set with dense ids. Loads every card first when loading lazily. */
+    public forge.catalog.Catalog catalog() {
+        ensureAllCardsLoaded();
+        forge.catalog.Catalog current = catalog;
+        int printCount = commonCards.getPrintingCount();
+        if (current != null && printCount == catalogPrintCount)
+            return current;
+        synchronized (this) {
+            if (catalog == null || commonCards.getPrintingCount() != catalogPrintCount) {
+                catalogPrintCount = commonCards.getPrintingCount();
+                forge.catalog.Catalog built = forge.catalog.CatalogBuilder.build(commonCards, editions, ++catalogVersion);
+                forge.catalog.CatalogData.load(built, catalogDataFolder);
+                catalog = built;
+            }
+            return catalog;
+        }
     }
 
     public void ensureAllCardsLoaded() {

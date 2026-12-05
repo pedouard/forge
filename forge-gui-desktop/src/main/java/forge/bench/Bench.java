@@ -29,6 +29,7 @@ import forge.model.FModel;
  * With --claims, several JVMs share one jobs file: a job is played by whichever JVM creates its claim file first.
  * Exit code 3 means a timed-out game refused to stop; the caller restarts the worker, which skips claimed jobs.
  * hash: prints the content hash and name of decks (same hash as in the results).
+ * scryfall-import, catalog-export: card catalog data and export, see CatalogTools.
  * New benchmark tools become subcommands here, so the desktop Main needs no further edits.
  */
 public final class Bench {
@@ -60,8 +61,14 @@ public final class Bench {
                     }
                     code = 0;
                     break;
+                case "scryfall-import":
+                    code = CatalogTools.scryfallImport(opt);
+                    break;
+                case "catalog-export":
+                    code = CatalogTools.catalogExport(opt);
+                    break;
                 default:
-                    System.out.println("Usage: bench play --jobs F --out F [--decks DIR] [--profiles DIR] [--claims DIR] | bench hash FILES");
+                    System.out.println("Usage: bench play --jobs F --out F [--decks DIR] [--profiles DIR] [--claims DIR] | bench hash FILES | bench scryfall-import [--out DIR] | bench catalog-export --out DIR");
                     code = 2;
             }
         } catch (Exception e) {
@@ -111,7 +118,7 @@ public final class Bench {
         return 0;
     }
 
-    private static String require(final Map<String, String> opt, final String key) {
+    static String require(final Map<String, String> opt, final String key) {
         final String v = opt.get(key);
         if (v == null) {
             throw new IllegalArgumentException("missing --" + key);

@@ -1452,6 +1452,7 @@ public class AdventureDeckEditor extends FDeckEditor {
         protected void addDefaultFilters() {
             this.addFilter(new CardColorFilter(this));
             this.addFilter(new CardTypeFilter(this));
+            this.addFilter(new forge.itemmanager.filters.EventFormatFilter(this)); //custom: event format legality (catalog)
         }
 
         /** Extra text after the card name, e.g. the copy counts in the deck lists. */

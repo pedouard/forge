@@ -131,6 +131,9 @@ public abstract class ItemManager<T extends InventoryItem> extends FContainer im
             //a chip is as wide as its text, so a new sort order needs a new layout
             cbxSortOptions.setChangedHandler(lamplightLayout ? e -> revalidate() : null);
         }
+        for (ItemFilter<? extends T> filter : filters.get()) //custom: chip filters (format)
+            if (filter instanceof forge.itemmanager.filters.ChipFilter chip)
+                chip.setLamplightStyle(lamplightLayout);
         revalidate();
     }
 
@@ -444,6 +447,9 @@ public abstract class ItemManager<T extends InventoryItem> extends FContainer im
                 if (filter instanceof ToggleButtonsFilter) {
                     toggles.add(filter.getWidget());
                     toggleWidths.add(filter.getPreferredWidth(rowWidth, fieldHeight));
+                } else if (filter instanceof forge.itemmanager.filters.ChipFilter chip) { //custom: format chip
+                    chips.add(filter.getWidget());
+                    chipWidths.add(chip.getChipWidth());
                 } else {
                     otherFilters.add(filter);
                 }

@@ -1390,6 +1390,11 @@ public final class CardDb implements ICardDatabase, IDeckGenPool {
         return hiddenCards.contains(rules.getName()) && !rules.getType().isBasicLand();
     }
 
+    /** custom: the number of printings, hidden ones included; cheap, the catalog compares it to know when to rebuild */
+    public int getPrintingCount() {
+        return allCardsByRules.size();
+    }
+
     @Override
     public Collection<PaperCard> getAllCards() {
         if (hiddenCards.isEmpty())

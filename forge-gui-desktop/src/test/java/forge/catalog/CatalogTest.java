@@ -161,6 +161,47 @@ public class CatalogTest extends AITest {
         assertTrue(e.similarity(catalog, bolt, shock) > e.similarity(catalog, bolt, catalog.findCard("Llanowar Elves").getId()));
     }
 
+    @Test
+    public void tagEmbeddingKeepsTagSimilarity() throws Exception {
+        Catalog catalog = catalog();
+        CardAttributes a = catalog.attributes();
+        TagEmbedding e = TagEmbedding.build(catalog, 64, 5, 1);
+        assertTrue(e.getDimension() > 0);
+        // tags on the same cards point the same way (a low-rank fit shrinks dot products, but keeps their order)
+        String x = "removal", y = "creature-removal";
+        BitSet bx = a.getTagged(x), by = a.getTagged(y);
+        BitSet both = (BitSet) bx.clone();
+        both.and(by);
+        double cosine = both.cardinality() / Math.sqrt((double) bx.cardinality() * by.cardinality());
+        float[] vx = e.get(x), vy = e.get(y);
+        double dot = 0, nx = 0, ny = 0;
+        for (int i = 0; i < vx.length; i++) {
+            dot += vx[i] * vy[i];
+            nx += vx[i] * vx[i];
+            ny += vy[i] * vy[i];
+        }
+        assertTrue(cosine > 0.5, "removal and creature-removal share most cards: " + cosine);
+        assertTrue(dot / Math.sqrt(nx * ny) > 0.8, "vectors of removal / creature-removal: " + dot / Math.sqrt(nx * ny));
+        assertTrue(e.nearest("creature-removal", 3).stream().anyMatch(n -> n.getKey().equals("removal")),
+                "near creature-removal: " + e.nearest("creature-removal", 3));
+
+        java.io.File f = java.io.File.createTempFile("tag-vectors", ".csv");
+        try {
+            e.save(f);
+            TagEmbedding loaded = TagEmbedding.load(f);
+            assertEquals(loaded.getTags(), e.getTags());
+            assertEquals(loaded.get(x)[0], e.get(x)[0], 1e-3);
+        } finally {
+            f.delete();
+        }
+        if (a.getTagCounts().size() > 1000) { // the full Tagger import
+            List<String> near = new ArrayList<>();
+            for (java.util.Map.Entry<String, Double> n : TagEmbedding.build(catalog, 64, 5, 1).nearest("counterspell", 8))
+                near.add(n.getKey());
+            assertTrue(near.stream().anyMatch(t -> t.contains("counter")), "near counterspell: " + near);
+        }
+    }
+
     private static String text(CatalogCard c) {
         return c.getRules().getOracleText().toLowerCase();
     }

@@ -95,6 +95,8 @@ final class CatalogServer {
             Map<String, String> q = query(ex.getRequestURI().getRawQuery());
             if (path.equals("/api/meta")) {
                 json(ex, meta());
+            } else if (path.equals("/api/tags/near")) {
+                json(ex, nearTags(q.getOrDefault("tag", "")));
             } else if (path.equals("/api/search")) {
                 json(ex, search(q));
             } else if (path.startsWith("/api/card/")) {
@@ -263,6 +265,22 @@ final class CatalogServer {
             topTags.add(j);
         });
         o.add("topTags", topTags);
+        return o;
+    }
+
+    /** The tags closest to a tag in the tag embedding (forge.catalog.TagEmbedding); empty without tag vectors. */
+    private JsonObject nearTags(String tag) {
+        JsonObject o = new JsonObject();
+        JsonArray near = new JsonArray();
+        Map<String, Integer> counts = catalog.attributes().getTagCounts();
+        for (Map.Entry<String, Double> e : forge.catalog.TagEmbedding.of(catalog).nearest(tag, 10)) {
+            JsonObject j = new JsonObject();
+            j.addProperty("tag", e.getKey());
+            j.addProperty("score", Math.round(e.getValue() * 100) / 100.0);
+            j.addProperty("cards", counts.getOrDefault(e.getKey(), 0));
+            near.add(j);
+        }
+        o.add("near", near);
         return o;
     }
 

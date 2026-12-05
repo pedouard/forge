@@ -198,8 +198,11 @@
       </select>
     </div>
     <div class="field">
-      <span class="label">Tags <span class="muted" style="text-transform:none;letter-spacing:0">(all must match)</span></span>
+      <span class="label">Tags <span class="muted" style="text-transform:none;letter-spacing:0">(all must match; <span id="tagCount"></span>)</span></span>
+      <input type="text" id="tagSearch" list="tagList" placeholder="Find a tag… e.g. force-draw" autocomplete="off" style="margin-bottom:8px">
+      <datalist id="tagList"></datalist>
       <div class="chips" id="tags"></div>
+      <div id="related" style="margin-top:10px"></div>
     </div>
     <button class="reset" id="reset">Clear filters</button>
     <div class="note">
@@ -354,11 +357,27 @@ function toggleTag(tag) {
   if (i >= 0) state.tags.splice(i, 1); else state.tags.push(tag);
   renderTagChips(); search();
 }
+
+// tags near the last picked one, from the tag embedding (cards that share tags make the tags close)
+async function renderRelated() {
+  const last = state.tags[state.tags.length - 1];
+  if (!last) { $('related').innerHTML = ''; return; }
+  const data = await (await fetch('/api/tags/near?tag=' + encodeURIComponent(last))).json();
+  if (state.tags[state.tags.length - 1] !== last) return;
+  $('related').innerHTML = data.near.length ? `<span class="label" style="display:block;font-size:11px;color:var(--faint);margin-bottom:5px">Related to ${esc(last)}</span><div class="chips">` +
+    data.near.map(t => `<button class="chip" data-tag="${esc(t.tag)}" title="similarity ${t.score}, ${t.cards} cards">${esc(t.tag)}<small>${t.cards}</small></button>`).join('') + '</div>' : '';
+  $('related').querySelectorAll('.chip').forEach(b => b.onclick = () => toggleTag(b.dataset.tag));
+}
 function renderTagChips() {
-  $('tags').innerHTML = meta.tags.map(t =>
+  // selected tags, then the most common ones; the search box reaches the rest
+  const counts = Object.fromEntries(meta.tags.map(t => [t.tag, t.cards]));
+  const shown = [...state.tags.map(tag => ({ tag, cards: counts[tag] ?? 0 })),
+    ...meta.tags.filter(t => !state.tags.includes(t.tag)).slice(0, 40)];
+  $('tags').innerHTML = shown.map(t =>
     `<button class="chip ${state.tags.includes(t.tag) ? 'on' : ''}" data-tag="${esc(t.tag)}">${esc(t.tag)}<small>${t.cards}</small></button>`).join('');
   $('tags').querySelectorAll('.chip').forEach(b => b.onclick = () => toggleTag(b.dataset.tag));
 }
+  renderRelated();
 function renderPips() {
   $('pips').innerHTML = ['W', 'U', 'B', 'R', 'G'].map(c =>
     `<button class="pip ${state.colors.includes(c) ? 'on' : ''}" data-c="${c}" style="background:${COLORS[c]}" title="${COLOR_NAMES[c]}">${c}</button>`).join('');
@@ -471,6 +490,13 @@ async function init() {
   meta = await (await fetch('/api/meta')).json();
   $('stats').textContent = `${meta.cards.toLocaleString()} cards · ${meta.printings.toLocaleString()} printings · ${meta.sets.length} sets`;
   $('format').innerHTML += meta.formats.map(f => `<option value="${esc(f.name)}">${esc(f.name)} (${f.cards.toLocaleString()})</option>`).join('');
+  $('tagCount').textContent = meta.tags.length.toLocaleString() + ' tags';
+  $('tagList').innerHTML = meta.tags.map(t => `<option value="${esc(t.tag)}">${t.cards} cards</option>`).join('');
+  $('tagSearch').onchange = () => {
+    const tag = $('tagSearch').value.trim();
+    if (meta.tags.some(t => t.tag === tag) && !state.tags.includes(tag)) toggleTag(tag);
+    $('tagSearch').value = '';
+  };
   $('type').innerHTML += meta.types.map(t => `<option value="${t}">${t}</option>`).join('');
   $('set').innerHTML += meta.sets.map(s => `<option value="${esc(s.code)}">${esc(s.name)} (${esc(s.code)}${s.date ? ', ' + s.date.slice(0, 4) : ''})</option>`).join('');
   const openId = readHash();

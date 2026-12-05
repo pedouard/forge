@@ -29,7 +29,7 @@ import forge.model.FModel;
  * With --claims, several JVMs share one jobs file: a job is played by whichever JVM creates its claim file first.
  * Exit code 3 means a timed-out game refused to stop; the caller restarts the worker, which skips claimed jobs.
  * hash: prints the content hash and name of decks (same hash as in the results).
- * scryfall-import, catalog-export, catalog-serve: card catalog data, export and web explorer, see CatalogTools and CatalogServer.
+ * scryfall-import, catalog-embed, catalog-export, catalog-serve: card catalog data, tag embedding, export and web explorer, see CatalogTools and CatalogServer.
  * New benchmark tools become subcommands here, so the desktop Main needs no further edits.
  */
 public final class Bench {
@@ -67,11 +67,14 @@ public final class Bench {
                 case "catalog-serve":
                     code = CatalogServer.serve(opt);
                     break;
+                case "catalog-embed":
+                    code = CatalogTools.catalogEmbed(opt);
+                    break;
                 case "catalog-export":
                     code = CatalogTools.catalogExport(opt);
                     break;
                 default:
-                    System.out.println("Usage: bench play --jobs F --out F [--decks DIR] [--profiles DIR] [--claims DIR] | bench hash FILES | bench scryfall-import [--out DIR] [--skip-tags yes] | bench catalog-export --out DIR | bench catalog-serve [--port N] [--web DIR]");
+                    System.out.println("Usage: bench play --jobs F --out F [--decks DIR] [--profiles DIR] [--claims DIR] | bench hash FILES | bench scryfall-import [--out DIR] [--tags all|a,b] [--skip-tags yes] [--skip-oracle yes] | bench catalog-embed [--out DIR] [--dim 64] [--min-cards 5] | bench catalog-export --out DIR | bench catalog-serve [--port N] [--web DIR]");
                     code = 2;
             }
         } catch (Exception e) {

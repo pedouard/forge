@@ -29,8 +29,19 @@ public final class CatalogData {
     public static void load(Catalog catalog, File folder) {
         if (folder == null || !folder.isDirectory())
             return;
-        Map<String, Integer> cardByOracleId = loadOracleIds(catalog, new File(folder, "oracle-ids.csv"));
-        loadTags(catalog, new File(folder, "tags.csv"), cardByOracleId);
+        Map<String, Integer> cardByOracleId = loadOracleIds(catalog, dataFile(folder, "oracle-ids.csv"));
+        loadTags(catalog, dataFile(folder, "tags.csv"), cardByOracleId);
+        TagEmbedding tagVectors = TagEmbedding.load(dataFile(folder, TagEmbedding.FILE));
+        catalog.derived(TagEmbedding.KEY, c -> tagVectors);
+        if (!tagVectors.isEmpty())
+            System.out.println("Catalog: " + tagVectors.getTags().size() + " tag vectors of " + tagVectors.getDimension());
+    }
+
+    /** The file, or its gzipped copy (name.gz) when only that exists. */
+    private static File dataFile(File folder, String name) {
+        File plain = new File(folder, name);
+        File gz = new File(folder, name + ".gz");
+        return !plain.isFile() && gz.isFile() ? gz : plain;
     }
 
     private static Map<String, Integer> loadOracleIds(Catalog catalog, File file) {
@@ -70,8 +81,11 @@ public final class CatalogData {
                 continue;
             Integer id = cardByOracleId.get(row[0]);
             if (id != null) {
-                catalog.attributes().addTag(row[1], id);
-                count++;
+                for (String tag : row[1].split(" ")) // "oracle_id,tag" or the compact "oracle_id,tag tag tag"
+                    if (!tag.isEmpty()) {
+                        catalog.attributes().addTag(tag, id);
+                        count++;
+                    }
             }
         }
         System.out.println("Catalog: " + count + " tags on cards");
@@ -98,7 +112,9 @@ public final class CatalogData {
     /** Reads a CSV file with a header line; fields may be quoted with "". */
     static List<String[]> readCsv(File file) {
         List<String[]> rows = new ArrayList<>();
-        try (BufferedReader in = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
+        try (BufferedReader in = new BufferedReader(new java.io.InputStreamReader(file.getName().endsWith(".gz")
+                ? new java.util.zip.GZIPInputStream(Files.newInputStream(file.toPath()), 1 << 16) : Files.newInputStream(file.toPath()),
+                StandardCharsets.UTF_8))) {
             in.readLine();
             String line;
             while ((line = in.readLine()) != null)

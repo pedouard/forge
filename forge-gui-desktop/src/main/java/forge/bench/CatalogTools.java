@@ -38,7 +38,7 @@ import java.util.TreeSet;
 /**
  * custom: card catalog tools (docs/custom/catalog.md).
  * <ul>
- *     <li>{@code scryfall-import [--out DIR] [--skip-tags yes]}: downloads Scryfall's oracle cards and community tags into
+ *     <li>{@code scryfall-import [--out DIR] [--skip-tags yes] [--skip-oracle yes] [--tags all|a,b]}: downloads Scryfall's oracle cards and community tags into
  *     res/catalog (oracle-ids.csv, tags.csv). Follows Scryfall's API rules: an identifying User-Agent and at most
  *     two requests a second, waiting when told to (429).</li>
  *     <li>{@code catalog-export --out DIR}: writes the catalog (cards, printings, sets, legality, tags) as CSV files.</li>
@@ -66,6 +66,18 @@ final class CatalogTools {
         out.mkdirs();
 
         // 1. oracle ids from the bulk "Oracle Cards" file (one entry per card)
+        if (!opt.containsKey("skip-oracle"))
+            importOracleIds(out);
+
+        // 2. community tags, one search per tag (slow: Scryfall rate-limits searches)
+        if (opt.containsKey("skip-tags")) {
+            System.out.println("Tags skipped, tags.csv kept");
+            return 0;
+        }
+        return importTags(out, opt.getOrDefault("tags", ""));
+    }
+
+    private static void importOracleIds(File out) throws IOException, InterruptedException {
         String bulk = getText("https://api.scryfall.com/bulk-data/oracle_cards");
         // the bulk entry used to offer a JSON array (download_uri); now it offers gzipped JSON lines
         String uri = jsonField(bulk, "jsonl_download_uri");
@@ -100,57 +112,109 @@ final class CatalogTools {
         } finally {
             Files.deleteIfExists(tmp);
         }
+    }
 
-        // 2. community tags, one search per tag (slow: Scryfall rate-limits searches)
-        if (opt.containsKey("skip-tags")) {
-            System.out.println("Tags skipped, tags.csv kept");
-            return 0;
-        }
-        TreeSet<String> rows = new TreeSet<>();
+    private static int importTags(File out, String tagSpec) throws IOException, InterruptedException {
+        List<String> tags = tagList(tagSpec);
+        // one line per finished tag, so a long run can stop and resume: tag <TAB> oracle ids separated by spaces
+        File partial = new File(out, "tags.partial.txt");
+        Map<String, List<String>> done = new TreeMap<>();
+        if (partial.isFile())
+            for (String line : Files.readAllLines(partial.toPath(), StandardCharsets.UTF_8)) {
+                String[] p = line.split("\t", -1);
+                if (p.length == 2)
+                    done.put(p[0], p[1].isEmpty() ? List.of() : List.of(p[1].split(" ")));
+            }
         List<String> skipped = new ArrayList<>();
-        for (String tag : TAGS) {
-            int count = 0;
-            String next = "https://api.scryfall.com/cards/search?unique=cards&order=name&q="
-                    + URLEncoder.encode("otag:" + tag, StandardCharsets.UTF_8);
-            while (next != null) {
-                HttpResponse<String> res = get(next);
-                if (res.statusCode() == 404 || res.statusCode() == 400)
-                    break;
-                if (res.statusCode() != 200)
-                    throw new IOException("Scryfall " + res.statusCode() + " for " + next);
-                next = null;
-                try (JsonReader r = new JsonReader(new java.io.StringReader(res.body()))) {
-                    r.beginObject();
-                    while (r.hasNext()) {
-                        String field = r.nextName();
-                        if ("data".equals(field)) {
-                            r.beginArray();
-                            while (r.hasNext()) {
-                                String[] card = readOracleCard(r);
-                                if (card != null) {
-                                    rows.add(card[0] + "," + tag);
-                                    count++;
-                                }
-                            }
-                            r.endArray();
-                        } else if ("next_page".equals(field) && r.peek() == JsonToken.STRING) {
-                            next = r.nextString();
-                        } else {
-                            r.skipValue();
+        long start = System.currentTimeMillis();
+        int fetched = 0;
+        try (PrintWriter log = new PrintWriter(new java.io.FileWriter(partial, StandardCharsets.UTF_8, true), true)) {
+            for (int i = 0; i < tags.size(); i++) {
+                String tag = tags.get(i);
+                if (done.containsKey(tag))
+                    continue;
+                List<String> ids = searchTag(tag);
+                done.put(tag, ids);
+                log.println(tag + "\t" + String.join(" ", ids));
+                fetched++;
+                if (ids.isEmpty())
+                    skipped.add(tag);
+                long left = (System.currentTimeMillis() - start) / fetched * (tags.size() - done.size()) / 60000;
+                System.out.println("[" + done.size() + "/" + tags.size() + "] " + tag + ": " + ids.size() + " cards (~" + left + " min left)");
+            }
+        }
+        // compact file: one line per card, its tags separated by spaces (tags have none)
+        Map<String, TreeSet<String>> byCard = new TreeMap<>();
+        int pairs = 0;
+        for (String tag : tags)
+            for (String id : done.getOrDefault(tag, List.of())) {
+                byCard.computeIfAbsent(id, k -> new TreeSet<>()).add(tag);
+                pairs++;
+            }
+        try (PrintWriter w = new PrintWriter(new File(out, "tags.csv"), StandardCharsets.UTF_8)) {
+            w.println("oracle_id,tags");
+            byCard.forEach((id, t) -> w.println(id + "," + String.join(" ", t)));
+        }
+        Files.deleteIfExists(partial.toPath());
+        System.out.println("Wrote " + pairs + " card tags (" + tags.size() + " tags) on " + byCard.size() + " cards"
+                + (skipped.isEmpty() ? "" : "; tags without cards: " + skipped));
+        return 0;
+    }
+
+    /**
+     * The tags to import: "all" for every oracle (function) tag on Scryfall's tag list page, minus the "cycle-*" tags
+     * (they only group cards of one cycle); a comma list; or {@link #TAGS} by default.
+     */
+    private static List<String> tagList(String spec) throws IOException, InterruptedException {
+        if (spec.isBlank())
+            return List.of(TAGS);
+        if (!spec.equals("all"))
+            return List.of(spec.split(","));
+        String page = getText("https://scryfall.com/docs/tagger-tags");
+        TreeSet<String> tags = new TreeSet<>(List.of(TAGS));
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("search[?]q=oracletag%3A([^\"&]+)").matcher(page);
+        while (m.find()) {
+            String tag = java.net.URLDecoder.decode(m.group(1), StandardCharsets.UTF_8);
+            if (!tag.startsWith("cycle-") && tag.matches("[a-z0-9-]+"))
+                tags.add(tag);
+        }
+        System.out.println(tags.size() + " tags on Scryfall's tag list");
+        return new ArrayList<>(tags);
+    }
+
+    /** The oracle ids of the cards with the tag (all result pages), empty when Scryfall doesn't know it. */
+    private static List<String> searchTag(String tag) throws IOException, InterruptedException {
+        List<String> ids = new ArrayList<>();
+        String next = "https://api.scryfall.com/cards/search?unique=cards&order=name&q="
+                + URLEncoder.encode("otag:" + tag, StandardCharsets.UTF_8);
+        while (next != null) {
+            HttpResponse<String> res = get(next);
+            if (res.statusCode() == 404 || res.statusCode() == 400)
+                break;
+            if (res.statusCode() != 200)
+                throw new IOException("Scryfall " + res.statusCode() + " for " + next);
+            next = null;
+            try (JsonReader r = new JsonReader(new java.io.StringReader(res.body()))) {
+                r.beginObject();
+                while (r.hasNext()) {
+                    String field = r.nextName();
+                    if ("data".equals(field)) {
+                        r.beginArray();
+                        while (r.hasNext()) {
+                            String[] card = readOracleCard(r);
+                            if (card != null)
+                                ids.add(card[0]);
                         }
+                        r.endArray();
+                    } else if ("next_page".equals(field) && r.peek() == JsonToken.STRING) {
+                        next = r.nextString();
+                    } else {
+                        r.skipValue();
                     }
                 }
             }
-            if (count == 0)
-                skipped.add(tag);
-            System.out.println("Tag " + tag + ": " + count + " cards");
         }
-        try (PrintWriter w = new PrintWriter(new File(out, "tags.csv"), StandardCharsets.UTF_8)) {
-            w.println("oracle_id,tag");
-            rows.forEach(w::println);
-        }
-        System.out.println("Wrote " + rows.size() + " card tags" + (skipped.isEmpty() ? "" : "; unknown tags: " + skipped));
-        return 0;
+        return ids;
     }
 
     /** Reads one Scryfall card object; returns {oracle_id, name, scryfall_id}, or null for tokens, emblems and art cards. */
@@ -196,7 +260,7 @@ final class CatalogTools {
         for (int attempt = 1; ; attempt++) {
             throttle();
             HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (res.statusCode() != 429 || attempt == 4)
+            if (res.statusCode() != 429 || attempt == 10)
                 return res;
             long wait = res.headers().firstValueAsLong("Retry-After").orElse(30);
             System.out.println("Rate limited, waiting " + wait + " s");
@@ -225,7 +289,7 @@ final class CatalogTools {
 
     /** At most two requests a second: Scryfall's search answers 429 well before its documented 10 a second. */
     private static synchronized void throttle() throws InterruptedException {
-        long wait = lastRequest + 500 - System.currentTimeMillis();
+        long wait = lastRequest + 600 - System.currentTimeMillis();
         if (wait > 0)
             Thread.sleep(wait);
         lastRequest = System.currentTimeMillis();
@@ -242,6 +306,32 @@ final class CatalogTools {
             }
         }
         return null;
+    }
+
+    /**
+     * Builds the tag embedding (forge.catalog.TagEmbedding) from the tags on the cards and writes
+     * tag-vectors.csv; prints the nearest tags of a few tags to eyeball the result.
+     */
+    static int catalogEmbed(Map<String, String> opt) throws IOException {
+        File out = new File(opt.getOrDefault("out", "res/catalog"));
+        int dim = Integer.parseInt(opt.getOrDefault("dim", "64"));
+        int minCards = Integer.parseInt(opt.getOrDefault("min-cards", "5"));
+        FModel.initialize(null, null);
+        Catalog catalog = StaticData.instance().catalog();
+        long t0 = System.currentTimeMillis();
+        forge.catalog.TagEmbedding e = forge.catalog.TagEmbedding.build(catalog, dim, minCards, 1);
+        System.out.println("Tag embedding: " + e.getTags().size() + " tags (on " + minCards + "+ cards) x " + e.getDimension()
+                + " in " + (System.currentTimeMillis() - t0) + " ms");
+        for (String tag : new String[]{"counterspell", "force-draw", "removal", "ramp", "reanimate", "lifegain"}) {
+            List<String> near = new ArrayList<>();
+            for (Map.Entry<String, Double> n : e.nearest(tag, 6))
+                near.add(n.getKey() + String.format(java.util.Locale.ROOT, " %.2f", n.getValue()));
+            System.out.println("  " + tag + " -> " + near);
+        }
+        out.mkdirs();
+        e.save(new File(out, forge.catalog.TagEmbedding.FILE));
+        System.out.println("Wrote " + new File(out, forge.catalog.TagEmbedding.FILE));
+        return 0;
     }
 
     static int catalogExport(Map<String, String> opt) throws IOException {

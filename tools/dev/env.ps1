@@ -31,3 +31,23 @@ function Copy-ForgeSaves([string]$From) {
     Remove-Item -Recurse -Force "$td\adventure", "$td\preferences" -ErrorAction SilentlyContinue
     foreach ($sub in 'adventure', 'preferences') { if (Test-Path "$From\$sub") { Copy-Item -Recurse "$From\$sub" "$td\$sub" } }
 }
+
+# A folder under $ForgeTestData to run the desktop jar from without touching the checkout or the real user data:
+# a copy of the jar (rebuilding stays possible while it runs), a forge.profile.properties pointing at
+# $ForgeTestData\Forge-catalog, and a junction `res` to the checkout's forge-gui\res (writes to res\catalog land in
+# the checkout). Returns the folder; the jar copy is <folder>\<JarName>.
+function Initialize-CatalogRunDir([string]$Repo, [string]$Name, [string]$JarName = 'forge-desktop.jar') {
+    $run = Join-Path $ForgeTestData $Name
+    $userDir = Join-Path $ForgeTestData 'Forge-catalog'
+    New-Item -ItemType Directory -Force $run, $userDir | Out-Null
+    $jar = Get-ChildItem (Join-Path $Repo 'forge-gui-desktop\target') -Filter '*jar-with-dependencies.jar' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $jar) { throw "no desktop jar in $Repo\forge-gui-desktop\target: build it first (docs/custom/building.md)" }
+    Copy-Item $jar.FullName (Join-Path $run $JarName) -Force
+    $res = Join-Path $run 'res'
+    $target = Join-Path $Repo 'forge-gui\res'
+    if (-not (Test-Path $res)) { New-Item -ItemType Junction -Path $res -Target $target | Out-Null }
+    elseif (@((Get-Item $res).Target) -notcontains $target) { throw "$res links to $((Get-Item $res).Target), not $target; remove the link (rmdir) to switch checkouts" }
+    # image cache left at the default (the shared %LOCALAPPDATA%\Forge\Cache), only read
+    "userDir=$($userDir.Replace('\', '/'))/`ncacheDir=`ncardPicsDir=`n" | Set-Content -Encoding ascii (Join-Path $run 'forge.profile.properties')
+    return $run
+}

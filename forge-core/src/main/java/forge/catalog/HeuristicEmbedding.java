@@ -12,7 +12,8 @@ import java.util.regex.Pattern;
 
 /**
  * custom: a hand-made card embedding (docs/custom/catalog.md): one vector per card from what can be read off the
- * card: colors, mana value, types, keywords, power/toughness, effects found in the rules text, and the Scryfall tags.
+ * card: colors, mana value, types, keywords, power/toughness, effects found in the rules text, and the Scryfall tags
+ * (their {@link TagEmbedding} vectors when res/catalog/tag-vectors.csv exists, else one dimension per common tag).
  * Each block is scaled to unit length and then weighted, so a big block (effects) can't drown a small one (colors).
  * Cosine similarity between vectors then reads as "plays a similar role". No training, so every dimension has a name
  * and a match can be explained.
@@ -102,12 +103,22 @@ public final class HeuristicEmbedding {
     private static final float W_COLORS = 0.55f, W_MV = 0.5f, W_TYPES = 0.8f, W_KEYWORDS = 0.6f, W_STATS = 0.35f,
             W_EFFECTS = 1.0f, W_TAGS = 0.8f;
 
+    /** Without tag vectors: one dimension per tag, for the MAX_TAGS most common tags with at least MIN_TAG_CARDS cards. */
+    private static final int MAX_TAGS = 400, MIN_TAG_CARDS = 20;
+
     private final List<String> names = new ArrayList<>();
     private final List<String> tags;
+    private final java.util.Map<String, Integer> tagIndex = new java.util.HashMap<>();
+    private final TagEmbedding dense; // tag vectors (TagEmbedding), or EMPTY for one-hot tags
+    private final java.util.Map<String, Integer> tagCounts;
+    private final int taggedCards;
     private final int colorsAt, mvAt, typesAt, keywordsAt, statsAt, effectsAt, tagsAt, dimension;
 
-    private HeuristicEmbedding(List<String> tags) {
+    private HeuristicEmbedding(List<String> tags, TagEmbedding dense, java.util.Map<String, Integer> tagCounts, int taggedCards) {
         this.tags = tags;
+        this.dense = dense;
+        this.tagCounts = tagCounts;
+        this.taggedCards = taggedCards;
         colorsAt = add("color: ", COLORS);
         mvAt = add("mana value: ", new String[]{"0", "1", "2", "3", "4", "5", "6", "7+", "scale"});
         typesAt = add("type: ", TYPES);
@@ -117,7 +128,16 @@ public final class HeuristicEmbedding {
         for (int i = 0; i < EFFECTS.length; i++)
             effects[i] = EFFECTS[i][0];
         effectsAt = add("effect: ", effects);
-        tagsAt = add("tag: ", tags.toArray(new String[0]));
+        if (!dense.isEmpty()) {
+            String[] axes = new String[dense.getDimension()];
+            for (int i = 0; i < axes.length; i++)
+                axes[i] = String.valueOf(i + 1);
+            tagsAt = add("tag axis ", axes);
+        } else {
+            tagsAt = add("tag: ", tags.toArray(new String[0]));
+        }
+        for (int i = 0; i < tags.size(); i++)
+            tagIndex.put(tags.get(i), i);
         dimension = names.size();
     }
 
@@ -131,9 +151,21 @@ public final class HeuristicEmbedding {
     /** The embedding for this catalog, computed once (memoized on the catalog) and stored in its attributes. */
     public static HeuristicEmbedding of(Catalog catalog) {
         return catalog.derived(ATTRIBUTE, c -> {
-            List<String> tags = new ArrayList<>(c.attributes().getTagCounts().keySet());
+            // the most common tags only: thousands of rare ones would make the vectors huge and mostly empty
+            List<String> tags = new ArrayList<>();
+            c.attributes().getTagCounts().entrySet().stream()
+                    .filter(t -> t.getValue() >= MIN_TAG_CARDS)
+                    .sorted(java.util.Map.Entry.<String, Integer>comparingByValue().reversed())
+                    .limit(MAX_TAGS)
+                    .forEach(t -> tags.add(t.getKey()));
             tags.sort(null);
-            HeuristicEmbedding e = new HeuristicEmbedding(tags);
+            TagEmbedding dense = TagEmbedding.of(c);
+            java.util.Map<String, Integer> counts = c.attributes().getTagCounts();
+            int tagged = 0;
+            for (CatalogCard card : c.getCards())
+                if (!c.attributes().getTags(card.getId()).isEmpty())
+                    tagged++;
+            HeuristicEmbedding e = new HeuristicEmbedding(dense.isEmpty() ? tags : List.of(), dense, counts, tagged);
             CardAttributes.Vectors v = c.attributes().vectors(ATTRIBUTE, e.dimension);
             for (CatalogCard card : c.getCards())
                 v.set(card.getId(), e.embed(card, c.attributes()));
@@ -154,17 +186,28 @@ public final class HeuristicEmbedding {
         return catalog.attributes().vectors(ATTRIBUTE);
     }
 
-    /** The features two cards share most (largest products of their vector entries), most important first. */
+    /**
+     * Why two cards are close: the named features they share most (largest products of their vector entries), then,
+     * when tags are dense vectors (whose axes have no names), up to three tags both cards carry, rarest first.
+     */
     public List<String> explain(Catalog catalog, int a, int b, int count) {
         CardAttributes.Vectors v = vectors(catalog);
         float[] x = v.get(a), y = v.get(b);
-        Integer[] order = new Integer[dimension];
-        for (int i = 0; i < dimension; i++)
+        int named = dense.isEmpty() ? dimension : tagsAt;
+        Integer[] order = new Integer[named];
+        for (int i = 0; i < named; i++)
             order[i] = i;
         Arrays.sort(order, (i, j) -> Float.compare(x[j] * y[j], x[i] * y[i]));
         List<String> out = new ArrayList<>();
-        for (int i = 0; i < count && x[order[i]] * y[order[i]] > 0; i++)
+        for (int i = 0; i < Math.min(count, named) && x[order[i]] * y[order[i]] > 0; i++)
             out.add(names.get(order[i]));
+        if (!dense.isEmpty()) {
+            List<String> shared = new ArrayList<>(catalog.attributes().getTags(a));
+            shared.retainAll(catalog.attributes().getTags(b));
+            shared.sort(java.util.Comparator.comparingInt(t -> tagCounts.getOrDefault(t, Integer.MAX_VALUE)));
+            for (String t : shared.subList(0, Math.min(3, shared.size())))
+                out.add("tag: " + t);
+        }
         return out;
     }
 
@@ -250,10 +293,16 @@ public final class HeuristicEmbedding {
                 v[effectsAt + i] = 1;
         scale(v, effectsAt, tagsAt, W_EFFECTS);
 
-        for (String tag : attrs.getTags(card.getId())) {
-            int i = tags.indexOf(tag);
-            if (i >= 0)
-                v[tagsAt + i] = 1;
+        if (!dense.isEmpty()) {
+            float[] tv = dense.cardVector(attrs, card.getId(), tagCounts, taggedCards);
+            if (tv != null)
+                System.arraycopy(tv, 0, v, tagsAt, tv.length);
+        } else {
+            for (String tag : attrs.getTags(card.getId())) {
+                Integer i = tagIndex.get(tag);
+                if (i != null)
+                    v[tagsAt + i] = 1;
+            }
         }
         scale(v, tagsAt, dimension, W_TAGS);
         return v;

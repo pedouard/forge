@@ -7,7 +7,7 @@ and tooling for AI vs AI games. Code changes are marked with `//custom:` comment
 - [building.md](building.md): build, run the dev build, and the dev tools in `tools/dev`
 - [architecture.md](architecture.md): how Forge is structured and where our changes live
 - [bench.md](bench.md): AI vs AI games and deck ratings
-- [catalog.md](catalog.md): the card catalog (cards, printings, legality, tags) and its plan
+- [catalog.md](catalog.md): the card catalog: architecture (cards, printings, legality, Scryfall tags, embeddings), tools, maintenance
 
 ## Features
 
